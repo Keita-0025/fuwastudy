@@ -1,0 +1,38 @@
+language: ja-JP
+reviews:
+  profile: chill
+  request_changes_workflow: true
+  high_level_summary: true
+  poem: false
+  review_status: true
+  path_filters:
+    - "!docs/**"
+    - "!**/*.md"
+    - "!pnpm-lock.yaml"
+    - "!**/gen/**"
+  auto_review:
+    enabled: true
+    drafts: false
+    ignore_usernames:
+      - "renovate"
+      - "renovate[bot]"
+      - "dependabot[bot]"
+  path_instructions:
+    - path: "apps/api/**"
+      instructions: |
+        以下を重点的にチェックしてください：
+        1. モジュラーモノリスの境界違反（他モジュールの内部実装やテーブルへの直接依存）がないか確認すること。
+        2. 関数名・変数名・型名が曖昧で意図が伝わりにくい命名や、不要な説明コメント・コメントアウト残骸があれば指摘すること。
+        3. SQLインジェクション・認証/親PINの抜け・秘密情報のハードコード・境界値バグ（反応時間・PDCA状態遷移・ガチャ天井計算など）を優先的に指摘すること。
+        4. スタイルの好みなどノイズの多い指摘は控えること。
+    - path: "apps/web/src/**"
+      instructions: |
+        以下を重点的にチェックしてください：
+        1. 不要な説明コメント・コメントアウト残骸・巨大なバレルファイル（index.ts での一括 re-export）を指摘すること。
+        2. 子ども向けUIの原則違反（赤いバツ❌表示、ヒント押しクリア、文字前提の操作、ローカル専用カスタム画像のサーバー送信）がないか確認すること。
+        3. 明らかなバグ・状態管理漏れ・アクセシビリティ/タッチ操作の不具合を優先的に指摘すること。
+    - path: "**/*test*"
+      instructions: |
+        実時間待ち（sleep / 実タイマー）や、モックの呼び出し回数だけを確認する無意味なテスト、UIスナップショットテストが含まれていたら指摘すること。
+chat:
+  auto_reply: true

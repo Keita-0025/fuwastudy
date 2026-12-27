@@ -1,0 +1,24 @@
+# OS & Editor
+.DS_Store
+.idea/
+.vscode/
+
+# Env & Secrets
+.env
+.env.*
+!.env.example
+
+# Node / Web
+node_modules/
+apps/web/dist/
+.pnpm-store/
+
+# Go
+apps/api/bin/
+*.test
+*.out
+coverage.txt
+
+# Local Dev Data
+.data/
+*.sqlite3
