@@ -1,17 +1,46 @@
 package family
 
-import "time"
+import (
+	"errors"
+	"strings"
+	"time"
+)
+
+const (
+	LineFrequencyDaily    = "daily"
+	LineFrequencyWeekdays = "weekdays"
+	LineFrequencyWeekly   = "weekly"
+	LineFrequencyOff      = "off"
+
+	LineTriggerManual    = "manual"
+	LineTriggerScheduled = "scheduled"
+)
+
+var (
+	ErrInvalidLineReportFrequency = errors.New("LINE配信頻度の指定が正しくありません（daily / weekdays / weekly / off）")
+	ErrDuplicateScheduledReport   = errors.New("当日の定期LINEレポートはすでに送信済みです")
+)
+
+func IsValidLineReportFrequency(freq string) bool {
+	switch strings.TrimSpace(freq) {
+	case LineFrequencyDaily, LineFrequencyWeekdays, LineFrequencyWeekly, LineFrequencyOff:
+		return true
+	default:
+		return false
+	}
+}
 
 type Account struct {
-	ID              string
-	Email           string
-	PasswordHash    string
-	ParentPINHash   string
-	ChildID         string
-	ChildName       string
-	Timezone        string
-	DayRolloverHour int
-	StartedAt       time.Time
+	ID                  string
+	Email               string
+	PasswordHash        string
+	ParentPINHash       string
+	ChildID             string
+	ChildName           string
+	Timezone            string
+	DayRolloverHour     int
+	LineReportFrequency string
+	StartedAt           time.Time
 }
 
 func (a Account) EffectiveTimezone() string {
@@ -29,6 +58,14 @@ func (a Account) EffectiveDayRolloverHour() int {
 		return DefaultDayRolloverHour
 	}
 	return a.DayRolloverHour
+}
+
+func (a Account) EffectiveLineReportFrequency() string {
+	freq := strings.TrimSpace(a.LineReportFrequency)
+	if IsValidLineReportFrequency(freq) {
+		return freq
+	}
+	return LineFrequencyDaily
 }
 
 type ChildProfile struct {
@@ -64,7 +101,10 @@ type AuthSessionView struct {
 type LineReportRecord struct {
 	ID                  string `json:"id"`
 	FamilyID            string `json:"-"`
+	ChildID             string `json:"child_id"`
 	Date                string `json:"date"`
+	TriggerSource       string `json:"trigger_source"`
+	RetryKey            string `json:"-"`
 	DeliveryMode        string `json:"delivery_mode"`
 	Status              string `json:"status"`
 	Highlights          string `json:"highlights"`
@@ -77,6 +117,15 @@ type LineReportRecord struct {
 }
 
 type LineReportPreviewResponse struct {
-	Preview LineReportRecord   `json:"preview"`
-	History []LineReportRecord `json:"history"`
+	Frequency string             `json:"frequency"`
+	Preview   LineReportRecord   `json:"preview"`
+	History   []LineReportRecord `json:"history"`
+}
+
+type DailyJobResult struct {
+	SentCount             int               `json:"sent_count"`
+	SkippedFrequencyCount int               `json:"skipped_frequency_count"`
+	SkippedDuplicateCount int               `json:"skipped_duplicate_count"`
+	FailedCount           int               `json:"failed_count"`
+	LastReport            *LineReportRecord `json:"last_report,omitempty"`
 }

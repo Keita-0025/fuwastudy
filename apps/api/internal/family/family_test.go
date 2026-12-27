@@ -2,7 +2,9 @@ package family_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -36,12 +38,40 @@ func (r *stubRandom) NewID(prefix string) string {
 	return fmt.Sprintf("%s_%04d", prefix, r.seq)
 }
 
-type stubNotifier struct{}
+type stubNotifier struct {
+	calls []notifierCall
+	err   error
+}
 
-func (stubNotifier) Mode() string { return "preview_stub" }
+type notifierCall struct {
+	text     string
+	imageURL string
+	retryKey string
+}
 
-func (stubNotifier) PushMessage(_ context.Context, _ string, _ string) (string, string, error) {
+func (s *stubNotifier) Mode() string { return "preview_stub" }
+
+func (s *stubNotifier) PushMessage(_ context.Context, text string, imageURL string, retryKey string) (string, string, error) {
+	s.calls = append(s.calls, notifierCall{text: text, imageURL: imageURL, retryKey: retryKey})
+	if s.err != nil {
+		return "line", "error", s.err
+	}
 	return "preview_stub", "preview_saved", nil
+}
+
+type stubPresigner struct {
+	url string
+	err error
+}
+
+func (p stubPresigner) PresignGet(_ context.Context, key string, _ time.Duration) (string, error) {
+	if p.err != nil {
+		return "", p.err
+	}
+	if p.url != "" {
+		return p.url, nil
+	}
+	return "/api/v1/assets/" + key, nil
 }
 
 type stubSummaryReader struct {
@@ -106,7 +136,8 @@ func TestTwoLayerLineReportIsStrictlyPositive(t *testing.T) {
 			TopConfusionHint:   "「ぬ」と「め」の見分けにチャレンジ中！",
 		},
 	}
-	svc := family.NewReportService(store, reader, stubNotifier{}, clk, &stubRandom{}, "https://fuwastudy.example.com")
+	notifier := &stubNotifier{}
+	svc := family.NewReportService(store, reader, notifier, stubPresigner{}, clk, &stubRandom{}, "https://fuwastudy.example.com")
 	rec, err := svc.SendDailyReport(ctx, family.Account{ID: "fam1", ChildID: "c1", ChildName: "ひまり"})
 	if err != nil {
 		t.Fatalf("SendDailyReport failed: %v", err)
@@ -372,7 +403,7 @@ func TestLineReportUsesFamilyLearningDayBoundary(t *testing.T) {
 	clk := &fixedClock{current: time.Date(2026, 12, 9, 18, 59, 59, 0, time.UTC)}
 	store := family.NewMemoryStore()
 	reader := &stubSummaryReader{}
-	svc := family.NewReportService(store, reader, stubNotifier{}, clk, &stubRandom{}, "https://fuwastudy.example.com")
+	svc := family.NewReportService(store, reader, &stubNotifier{}, stubPresigner{}, clk, &stubRandom{}, "https://fuwastudy.example.com")
 
 	acc := family.Account{
 		ID:              "fam1",
@@ -405,5 +436,125 @@ func TestLineReportUsesFamilyLearningDayBoundary(t *testing.T) {
 	}
 	if recAfter.Date != "2026-12-10" || reader.lastTargetDay != "2026-12-10" {
 		t.Fatalf("report date at 04:00 JST = %q (target=%q), want 2026-12-10", recAfter.Date, reader.lastTargetDay)
+	}
+}
+
+func TestReportServicePresignsAssetURLWithoutPersistingSignature(t *testing.T) {
+	ctx := context.Background()
+	clk := &fixedClock{current: time.Date(2026, 12, 18, 11, 0, 0, 0, time.UTC)}
+	store := family.NewMemoryStore()
+	reader := &stubSummaryReader{
+		summary: analytics.DailyPositiveSummary{
+			TodayAttempts:      5,
+			BestHandwritingURL: "/api/v1/assets/handwriting/c1/hw1.png",
+			BestHandwritingChr: "あ",
+		},
+	}
+	presignedURL := "https://acct.r2.cloudflarestorage.com/bucket/handwriting/c1/hw1.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=sig123"
+	notifier := &stubNotifier{}
+	svc := family.NewReportService(store, reader, notifier, stubPresigner{url: presignedURL}, clk, &stubRandom{}, "https://fuwastudy.example.com")
+
+	rec, err := svc.SendDailyReport(ctx, family.Account{ID: "fam1", ChildID: "c1", ChildName: "ひまり"})
+	if err != nil {
+		t.Fatalf("SendDailyReport failed: %v", err)
+	}
+	if len(notifier.calls) != 1 || notifier.calls[0].imageURL != presignedURL {
+		t.Fatalf("expected presigned URL to be sent to LINE notifier, got %+v", notifier.calls)
+	}
+	if rec.BestHandwritingURL != "/api/v1/assets/handwriting/c1/hw1.png" || strings.Contains(rec.BestHandwritingURL, "X-Amz-Signature") {
+		t.Fatalf("persisted/returned BestHandwritingURL must never contain presigned signature: %q", rec.BestHandwritingURL)
+	}
+	history, err := store.ListLineReports(ctx, "fam1")
+	if err != nil || len(history) != 1 || history[0].BestHandwritingURL != "/api/v1/assets/handwriting/c1/hw1.png" {
+		t.Fatalf("history must store original asset path without signature, got %+v err=%v", history, err)
+	}
+}
+
+func TestReportServiceFrequencyRulesAndScheduledIdempotency(t *testing.T) {
+	ctx := context.Background()
+	uuidV4Re := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+
+	satJST := time.Date(2026, 12, 19, 11, 0, 0, 0, time.UTC)
+	sunJST := time.Date(2026, 12, 20, 11, 0, 0, 0, time.UTC)
+	monJST := time.Date(2026, 12, 21, 11, 0, 0, 0, time.UTC)
+
+	store := family.NewMemoryStore()
+	for _, acc := range []family.Account{
+		{ID: "fam_daily", Email: "d@example.com", ChildID: "c_daily", ChildName: "あかり", Timezone: "Asia/Tokyo", DayRolloverHour: 4, LineReportFrequency: family.LineFrequencyDaily},
+		{ID: "fam_weekdays", Email: "w@example.com", ChildID: "c_weekdays", ChildName: "みなと", Timezone: "Asia/Tokyo", DayRolloverHour: 4, LineReportFrequency: family.LineFrequencyWeekdays},
+		{ID: "fam_weekly", Email: "wk@example.com", ChildID: "c_weekly", ChildName: "ゆい", Timezone: "Asia/Tokyo", DayRolloverHour: 4, LineReportFrequency: family.LineFrequencyWeekly},
+		{ID: "fam_off", Email: "o@example.com", ChildID: "c_off", ChildName: "りく", Timezone: "Asia/Tokyo", DayRolloverHour: 4, LineReportFrequency: family.LineFrequencyOff},
+	} {
+		if err := store.UpsertAccount(ctx, acc); err != nil {
+			t.Fatalf("upsert %s: %v", acc.ID, err)
+		}
+	}
+
+	clk := &fixedClock{current: satJST}
+	notifier := &stubNotifier{}
+	svc := family.NewReportService(store, &stubSummaryReader{}, notifier, stubPresigner{}, clk, &stubRandom{}, "https://fuwastudy.example.com")
+
+	resSat, err := svc.RunDailyJob(ctx)
+	if err != nil {
+		t.Fatalf("RunDailyJob Saturday: %v", err)
+	}
+	if resSat.SentCount != 1 || resSat.SkippedFrequencyCount != 3 || resSat.SkippedDuplicateCount != 0 {
+		t.Fatalf("Saturday job unexpected result: %+v", resSat)
+	}
+	if !uuidV4Re.MatchString(notifier.calls[0].retryKey) {
+		t.Fatalf("scheduled retryKey is not UUIDv4: %q", notifier.calls[0].retryKey)
+	}
+
+	resSatDup, err := svc.RunDailyJob(ctx)
+	if err != nil {
+		t.Fatalf("RunDailyJob Saturday repeat: %v", err)
+	}
+	if resSatDup.SentCount != 0 || resSatDup.SkippedDuplicateCount != 1 || resSatDup.SkippedFrequencyCount != 3 {
+		t.Fatalf("Saturday duplicate job unexpected result: %+v", resSatDup)
+	}
+
+	offAcc, _, _ := store.GetAccountByID(ctx, "fam_off")
+	if _, err := svc.SendDailyReport(ctx, offAcc); err != nil {
+		t.Fatalf("manual test send must still work when frequency=off: %v", err)
+	}
+
+	clk.current = sunJST
+	notifier.err = errors.New("temporary network glitch")
+	resSunFail, err := svc.RunDailyJob(ctx)
+	if err == nil || resSunFail.FailedCount != 2 {
+		t.Fatalf("Sunday failed job expected 2 failures (daily+weekly), got %+v err=%v", resSunFail, err)
+	}
+	failedKeyDaily := notifier.calls[len(notifier.calls)-2].retryKey
+	failedKeyWeekly := notifier.calls[len(notifier.calls)-1].retryKey
+
+	notifier.err = nil
+	resSunRetry, err := svc.RunDailyJob(ctx)
+	if err != nil {
+		t.Fatalf("Sunday retry job failed: %v", err)
+	}
+	if resSunRetry.SentCount != 2 || resSunRetry.SkippedFrequencyCount != 2 {
+		t.Fatalf("Sunday retry unexpected result: %+v", resSunRetry)
+	}
+	retryKeyDaily := notifier.calls[len(notifier.calls)-2].retryKey
+	retryKeyWeekly := notifier.calls[len(notifier.calls)-1].retryKey
+	if retryKeyDaily != failedKeyDaily || retryKeyWeekly != failedKeyWeekly {
+		t.Fatalf("retry must reuse deterministic X-Line-Retry-Key: got (%q,%q) want (%q,%q)",
+			retryKeyDaily, retryKeyWeekly, failedKeyDaily, failedKeyWeekly)
+	}
+
+	clk.current = monJST
+	resMon, err := svc.RunDailyJob(ctx)
+	if err != nil {
+		t.Fatalf("Monday job failed: %v", err)
+	}
+	if resMon.SentCount != 2 || resMon.SkippedFrequencyCount != 2 {
+		t.Fatalf("Monday expected daily+weekdays (2 sent, 2 skipped), got %+v", resMon)
+	}
+
+	if _, err := svc.UpdateLineReportFrequency(ctx, "fam_daily", "invalid"); !errors.Is(err, family.ErrInvalidLineReportFrequency) {
+		t.Fatalf("expected ErrInvalidLineReportFrequency, got %v", err)
+	}
+	if saved, err := svc.UpdateLineReportFrequency(ctx, "fam_daily", family.LineFrequencyWeekdays); err != nil || saved != family.LineFrequencyWeekdays {
+		t.Fatalf("UpdateLineReportFrequency failed: saved=%q err=%v", saved, err)
 	}
 }

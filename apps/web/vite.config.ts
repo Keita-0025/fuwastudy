@@ -31,6 +31,24 @@ export default defineConfig({
           },
         ],
       },
+      workbox: {
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/internal\//,
+          /^\/healthz(?:\/|$)/,
+          /^\/content\//,
+        ],
+        runtimeCaching: [
+          {
+            urlPattern: ({ sameOrigin, url }) =>
+              sameOrigin &&
+              (url.pathname.startsWith('/api/') ||
+                url.pathname.startsWith('/internal/') ||
+                url.pathname === '/healthz'),
+            handler: 'NetworkOnly',
+          },
+        ],
+      },
     }),
   ],
   server: {

@@ -13,6 +13,7 @@ type Store interface {
 	GetAccountByEmail(ctx context.Context, email string) (Account, bool, error)
 	GetAccountByID(ctx context.Context, id string) (Account, bool, error)
 	ListAccounts(ctx context.Context) ([]Account, error)
+	UpdateLineReportFrequency(ctx context.Context, familyID, frequency string) error
 
 	ListChildren(ctx context.Context, familyID string) ([]ChildProfile, error)
 	CreateChild(ctx context.Context, child ChildProfile) error
@@ -25,6 +26,7 @@ type Store interface {
 	DeleteSession(ctx context.Context, tokenHash string) error
 
 	SaveLineReport(ctx context.Context, rec LineReportRecord) error
+	HasScheduledLineReport(ctx context.Context, familyID, childID, reportDate string) (bool, error)
 	ListLineReports(ctx context.Context, familyID string) ([]LineReportRecord, error)
 }
 
@@ -50,6 +52,7 @@ func (s *MemoryStore) UpsertAccount(_ context.Context, acc Account) error {
 	defer s.mu.Unlock()
 	acc.Timezone = acc.EffectiveTimezone()
 	acc.DayRolloverHour = acc.EffectiveDayRolloverHour()
+	acc.LineReportFrequency = acc.EffectiveLineReportFrequency()
 	s.accounts[acc.ID] = acc
 	return nil
 }
@@ -79,7 +82,20 @@ func (s *MemoryStore) ListAccounts(_ context.Context) ([]Account, error) {
 	for _, a := range s.accounts {
 		out = append(out, a)
 	}
+	slices.SortFunc(out, func(a, b Account) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
 	return out, nil
+}
+
+func (s *MemoryStore) UpdateLineReportFrequency(_ context.Context, familyID, frequency string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if acc, ok := s.accounts[familyID]; ok {
+		acc.LineReportFrequency = frequency
+		s.accounts[familyID] = acc
+	}
+	return nil
 }
 
 func (s *MemoryStore) ListChildren(_ context.Context, familyID string) ([]ChildProfile, error) {
@@ -164,11 +180,42 @@ func (s *MemoryStore) DeleteSession(_ context.Context, tokenHash string) error {
 	return nil
 }
 
+func isDeliveredScheduledStatus(status string) bool {
+	return status == "sent" || status == "preview_saved"
+}
+
 func (s *MemoryStore) SaveLineReport(_ context.Context, rec LineReportRecord) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if rec.TriggerSource == "" {
+		rec.TriggerSource = LineTriggerManual
+	}
+	if rec.TriggerSource == LineTriggerScheduled && isDeliveredScheduledStatus(rec.Status) {
+		for _, existing := range s.reports[rec.FamilyID] {
+			if existing.ChildID == rec.ChildID &&
+				existing.Date == rec.Date &&
+				existing.TriggerSource == LineTriggerScheduled &&
+				isDeliveredScheduledStatus(existing.Status) {
+				return ErrDuplicateScheduledReport
+			}
+		}
+	}
 	s.reports[rec.FamilyID] = append([]LineReportRecord{rec}, s.reports[rec.FamilyID]...)
 	return nil
+}
+
+func (s *MemoryStore) HasScheduledLineReport(_ context.Context, familyID, childID, reportDate string) (bool, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, existing := range s.reports[familyID] {
+		if existing.ChildID == childID &&
+			existing.Date == reportDate &&
+			existing.TriggerSource == LineTriggerScheduled &&
+			isDeliveredScheduledStatus(existing.Status) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (s *MemoryStore) ListLineReports(_ context.Context, familyID string) ([]LineReportRecord, error) {

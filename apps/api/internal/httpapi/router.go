@@ -3,7 +3,6 @@ package httpapi
 import (
 	"bytes"
 	"context"
-	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -34,6 +33,7 @@ type Dependencies struct {
 	DBMode       string
 	Storage      platform.Storage
 	Notifier     platform.Notifier
+	OIDCVerifier platform.OIDCVerifier
 	Curriculum   *curriculum.Repository
 	PDCA         *pdca.Engine
 	Analytics    *analytics.Service
@@ -56,6 +56,13 @@ const (
 )
 
 func NewServer(deps Dependencies) *Server {
+	if deps.OIDCVerifier == nil && deps.Config.CloudSchedulerAudience != "" && deps.Config.CloudSchedulerServiceAccount != "" {
+		deps.OIDCVerifier = platform.NewGoogleOIDCVerifier(
+			deps.Config.CloudSchedulerAudience,
+			deps.Config.CloudSchedulerServiceAccount,
+			deps.Clock,
+		)
+	}
 	s := &Server{deps: deps}
 	s.router = s.buildRouter()
 	return s
@@ -105,6 +112,7 @@ func (s *Server) buildRouter() http.Handler {
 			parent.Get("/api/v1/parent/analytics", s.handleParentAnalytics)
 			parent.Put("/api/v1/parent/rewards/tickets", s.handleSaveRealTickets)
 			parent.Get("/api/v1/parent/line-report/preview", s.handleLineReportPreview)
+			parent.Put("/api/v1/parent/line-report/settings", s.handleUpdateLineReportSettings)
 			parent.Post("/api/v1/parent/line-report/send-test", s.handleLineReportSendTest)
 		})
 	})
@@ -578,27 +586,6 @@ func (s *Server) handleLineReportSendTest(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		log.Printf("line report send failed: %v", err)
 		writeError(w, http.StatusBadGateway, "LINEレポートの送信に失敗しました")
-		return
-	}
-	writeJSON(w, http.StatusOK, rec)
-}
-
-func (s *Server) handleDailyLineReportJob(w http.ResponseWriter, r *http.Request) {
-	secret := s.deps.Config.InternalJobSecret
-	if secret != "" {
-		provided := r.Header.Get("X-Internal-Job-Secret")
-		if subtle.ConstantTimeCompare([]byte(provided), []byte(secret)) != 1 {
-			writeError(w, http.StatusForbidden, "invalid job secret")
-			return
-		}
-	} else if !s.deps.Config.DevMode {
-		writeError(w, http.StatusForbidden, "INTERNAL_JOB_SECRET is required outside dev mode")
-		return
-	}
-
-	rec, err := s.deps.FamilyReport.RunDailyJob(r.Context())
-	if err != nil {
-		writeInternalError(w, "daily line job", err)
 		return
 	}
 	writeJSON(w, http.StatusOK, rec)

@@ -88,24 +88,30 @@
     - PDCA履歴（つまずき → 攻略 → リベンジ結果）
     - 手書き文字の履歴ギャラリー
     - 親の裏目安（2ヶ月ゴール進捗バー）
-  - リアルご褒美設定・テーマ/カスタムキャラ設定・LINEレポートプレビュー＆手動テスト送信
+  - リアルご褒美設定・テーマ/カスタムキャラ設定（保存時 `navigator.storage.persist()` ベストエフォート要求＋長辺最大 512px クライアント側リサイズ圧縮、端末内 IndexedDB 限定・サーバー非送信および Safari データ消去/長期未使用時の消失リスクを明記）・LINEレポートプレビュー＆配信頻度設定＆手動テスト送信
 - **家族LINEグループ自動レポート**（Cloud Scheduler → Go API `POST /internal/jobs/daily-line-report`）：
   - 子どもが覗いても傷つかないポジティブ構成：
     - `🌟 きょうのがんばり`（遊んだ時間・新しく自力クリア/リベンジ成功したスキル）
-    - `✍️ 今日いちばん上手な手書き文字画像 1枚`
+    - `✍️ 今日いちばん上手な手書き文字画像 1枚`（R2 非公開バケット時は AWS SigV4 Query-String 短命署名付き GET URL［30分・最大3600秒］を都度生成して送信し、DB 履歴・プレビューには元の `/api/v1/assets/...` 参照のみを保持して期限切れ署名 URL を永続化しない。手書き PNG はストローク単独描画とし、カスタムマスコットやおてほん文字を一切合成しない）
     - `🔍 いま挑戦中（あと一歩）`（よく分かってないところ・混同しやすいところを前向き表現で簡潔に）
     - `▶ パパ・ママ専用くわしい分析URL`
+  - **配信頻度と無料枠（月200通・グループ人数分消費）対策**：
+    - `families.line_report_frequency`（`daily` 毎日 / `weekdays` 月〜金 / `weekly` 日曜のみ / `off` 定期停止）を親画面 `PUT /api/v1/parent/line-report/settings`（要親 PIN）から変更可能（`off` でも手動テスト送信は利用可能）。
+  - **冪等性・重複防止**：
+    - `line_reports` の `(family_id, child_id, report_date)` に対する部分ユニークインデックス（`trigger_source = 'scheduled' AND status IN ('sent', 'preview_saved')`）と、決定論的 UUIDv4 形式の `X-Line-Retry-Key` ヘッダにより、リトライや多重起動による二重送信を防止する。
 
 ---
 
 ## 3. 技術・インフラ・CI/CD 仕様
 
 - **フロントエンド (`apps/web`)**: React 19 + Vite + TypeScript + Tailwind CSS + Framer Motion + PWA (`vite-plugin-pwa`)。1セット先読みキャッシュ＋解答イベントの非同期バッチ送信（オフライン時は IndexedDB キューで再送）。
-- **バックエンド (`apps/api`)**: Go 1.23+ モジュラーモノリス（`chi` 等軽量ルーター + `pgx/v5` + `sqlc`）。本番コンテナではビルド済み `apps/web/dist` も Go サーバーから同一オリジン配信（Cloud Run 1サービス完結、CORS問題ゼロ、HttpOnly Cookie 認証）。
+  - **iPad Safari / PWA 最適化**: Workbox の `navigateFallbackDenylist`（`/api/`, `/internal/`, `/healthz`）および `runtimeCaching` の `NetworkOnly` により、Service Worker が認証・API・内部ジョブ経路をキャッシュ／横取りしない。初回ユーザー操作（`pointerdown` / `touchstart` / `keydown`）時に `AudioContext.resume()`＋無音バッファ再生＋`speechSynthesis.getVoices()`（`voiceschanged` 対応）を事前ウォームアップし、iOS Safari での自動読み上げ・効果音の無音化を防ぐ。
+- **バックエンド (`apps/api`)**: Go 1.24 モジュラーモノリス（`chi` 等軽量ルーター + `pgx/v5`）。本番コンテナではビルド済み `apps/web/dist` も Go サーバーから同一オリジン配信（Cloud Run 1サービス完結、CORS問題ゼロ、HttpOnly Cookie 認証）。
 - **API契約 (`api/openapi.yaml`)**: OpenAPI 3.1 を正本に型を共有。
 - **DB & マイグレーション (`db/`)**: PostgreSQL + **Atlas**（`atlas.hcl` + `db/migrations/`）。初期は Neon 無料枠、スケール時は `DATABASE_URL` 差し替えだけで Cloud SQL へ移行可能。
-- **ストレージ**: `platform/storage` インターフェース（本番＝Cloudflare R2 S3互換、ローカル＝`./.data/storage` ファイル保存）。
-- **通知**: `platform/line` インターフェース（本番＝LINE Messaging API、未設定時＝DB記録＆親画面プレビュー）。
+- **ストレージ**: `platform/storage` インターフェース（本番＝Cloudflare R2 S3互換・標準ライブラリのみの SigV4 署名および短命 Query Presigned GET URL 対応、ローカル＝`./.data/storage` ファイル保存）。
+- **通知**: `platform/line` インターフェース（本番＝LINE Messaging API・クエリ付き HTTPS 署名画像 URL と `X-Line-Retry-Key` 対応、未設定時＝DB記録＆親画面プレビュー）。
+- **定期ジョブ認証**: `POST /internal/jobs/daily-line-report` は `platform/oidc.go` の標準ライブラリのみ RS256 検証器（Google JWKS キャッシュ＆`kid` 未一致時リフレッシュ、`iss` / `aud` / `email` / `email_verified` / `exp` / `nbf` / `iat` 検証、`alg: none` 等拒否）で Cloud Scheduler OIDC ID トークンを優先許可し、`INTERNAL_JOB_SECRET` との併用もサポートする。本番（`!DevMode`）で両方未設定の場合は Fail-Closed で `403 Forbidden` を返す。
 - **CI (`.github/workflows/ci.yml`)**:
   - Go: `go test ./...`, `go vet ./...`
   - Web: `pnpm typecheck`, `pnpm test`, `pnpm build`

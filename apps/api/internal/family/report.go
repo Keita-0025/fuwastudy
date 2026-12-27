@@ -2,6 +2,7 @@ package family
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"strings"
@@ -12,13 +13,19 @@ import (
 
 var jstLoc = time.FixedZone("Asia/Tokyo", 9*60*60)
 
+const presignedHandwritingTTL = 30 * time.Minute
+
 type SummaryReader interface {
 	BuildDailyPositiveSummaryForDay(ctx context.Context, childID, targetDay string, dayOf func(time.Time) string) (analytics.DailyPositiveSummary, error)
 }
 
 type Notifier interface {
-	PushMessage(ctx context.Context, text string, imageURL string) (deliveryMode string, status string, err error)
+	PushMessage(ctx context.Context, text string, imageURL string, retryKey string) (deliveryMode string, status string, err error)
 	Mode() string
+}
+
+type AssetPresigner interface {
+	PresignGet(ctx context.Context, key string, ttl time.Duration) (string, error)
 }
 
 type IDGenerator interface {
@@ -29,20 +36,74 @@ type ReportService struct {
 	store         Store
 	summaryReader SummaryReader
 	notifier      Notifier
+	presigner     AssetPresigner
 	clock         Clock
 	ids           IDGenerator
 	publicBaseURL string
 }
 
-func NewReportService(store Store, summaryReader SummaryReader, notifier Notifier, clock Clock, ids IDGenerator, publicBaseURL string) *ReportService {
+func NewReportService(
+	store Store,
+	summaryReader SummaryReader,
+	notifier Notifier,
+	presigner AssetPresigner,
+	clock Clock,
+	ids IDGenerator,
+	publicBaseURL string,
+) *ReportService {
 	return &ReportService{
 		store:         store,
 		summaryReader: summaryReader,
 		notifier:      notifier,
+		presigner:     presigner,
 		clock:         clock,
 		ids:           ids,
 		publicBaseURL: strings.TrimRight(publicBaseURL, "/"),
 	}
+}
+
+func ShouldSendScheduledReport(frequency, reportDate string) bool {
+	parsed, err := time.Parse("2006-01-02", reportDate)
+	if err != nil {
+		return false
+	}
+	wd := parsed.Weekday()
+	switch strings.TrimSpace(frequency) {
+	case LineFrequencyOff:
+		return false
+	case LineFrequencyWeekdays:
+		return wd >= time.Monday && wd <= time.Friday
+	case LineFrequencyWeekly:
+		return wd == time.Sunday
+	case LineFrequencyDaily, "":
+		return true
+	default:
+		return true
+	}
+}
+
+func ScheduledRetryKey(familyID, childID, reportDate string) string {
+	return deterministicUUIDv4("fuwastudy:line-report:scheduled:" + familyID + ":" + childID + ":" + reportDate)
+}
+
+func deterministicUUIDv4(seed string) string {
+	sum := sha256.Sum256([]byte(seed))
+	var b [16]byte
+	copy(b[:], sum[:16])
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+}
+
+func (s *ReportService) UpdateLineReportFrequency(ctx context.Context, familyID, frequency string) (string, error) {
+	freq := strings.TrimSpace(frequency)
+	if !IsValidLineReportFrequency(freq) {
+		return "", ErrInvalidLineReportFrequency
+	}
+	if err := s.store.UpdateLineReportFrequency(ctx, familyID, freq); err != nil {
+		return "", err
+	}
+	return freq, nil
 }
 
 func (s *ReportService) BuildPreview(ctx context.Context, acc Account) (LineReportRecord, error) {
@@ -54,7 +115,10 @@ func (s *ReportService) BuildPreview(ctx context.Context, acc Account) (LineRepo
 }
 
 func (s *ReportService) BuildPreviewForChild(ctx context.Context, acc Account, child ChildProfile) (LineReportRecord, error) {
-	rawNow := s.clock.Now()
+	return s.buildPreviewForChildAt(ctx, acc, child, s.clock.Now())
+}
+
+func (s *ReportService) buildPreviewForChildAt(ctx context.Context, acc Account, child ChildProfile, rawNow time.Time) (LineReportRecord, error) {
 	tz := acc.EffectiveTimezone()
 	rollover := acc.EffectiveDayRolloverHour()
 	reportDate := LearningDayOrDefault(rawNow, tz, rollover)
@@ -117,7 +181,9 @@ func (s *ReportService) BuildPreviewForChild(ctx context.Context, acc Account, c
 	return LineReportRecord{
 		ID:                  s.ids.NewID("rep"),
 		FamilyID:            acc.ID,
+		ChildID:             child.ID,
 		Date:                reportDate,
+		TriggerSource:       LineTriggerManual,
 		DeliveryMode:        s.notifier.Mode(),
 		Status:              "preview",
 		Highlights:          highlights,
@@ -139,15 +205,29 @@ func (s *ReportService) SendDailyReport(ctx context.Context, acc Account) (LineR
 }
 
 func (s *ReportService) SendDailyReportForChild(ctx context.Context, acc Account, child ChildProfile) (LineReportRecord, error) {
-	rec, err := s.BuildPreviewForChild(ctx, acc, child)
+	return s.sendReportForChildAt(ctx, acc, child, s.clock.Now(), LineTriggerManual, "")
+}
+
+func (s *ReportService) sendReportForChildAt(
+	ctx context.Context,
+	acc Account,
+	child ChildProfile,
+	rawNow time.Time,
+	triggerSource string,
+	retryKey string,
+) (LineReportRecord, error) {
+	rec, err := s.buildPreviewForChildAt(ctx, acc, child, rawNow)
 	if err != nil {
 		return LineReportRecord{}, err
 	}
-	imgURL := ""
-	if strings.HasPrefix(rec.BestHandwritingURL, "https://") {
-		imgURL = rec.BestHandwritingURL
+	rec.TriggerSource = triggerSource
+	if retryKey == "" {
+		retryKey = deterministicUUIDv4("fuwastudy:line-report:manual:" + rec.ID)
 	}
-	mode, status, err := s.notifier.PushMessage(ctx, rec.MessageText, imgURL)
+	rec.RetryKey = retryKey
+
+	imgURL := s.resolveDeliveryImageURL(ctx, rec.BestHandwritingURL)
+	mode, status, err := s.notifier.PushMessage(ctx, rec.MessageText, imgURL, retryKey)
 	rec.DeliveryMode = mode
 	rec.Status = status
 	if err != nil {
@@ -159,6 +239,32 @@ func (s *ReportService) SendDailyReportForChild(ctx context.Context, acc Account
 		return rec, saveErr
 	}
 	return rec, nil
+}
+
+func (s *ReportService) resolveDeliveryImageURL(ctx context.Context, rawURL string) string {
+	trimmed := strings.TrimSpace(rawURL)
+	if trimmed == "" {
+		return ""
+	}
+	const assetPrefix = "/api/v1/assets/"
+	if strings.HasPrefix(trimmed, assetPrefix) {
+		if s.presigner == nil {
+			return ""
+		}
+		key := strings.TrimPrefix(trimmed, assetPrefix)
+		signed, err := s.presigner.PresignGet(ctx, key, presignedHandwritingTTL)
+		if err != nil {
+			return ""
+		}
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(signed)), "https://") {
+			return strings.TrimSpace(signed)
+		}
+		return ""
+	}
+	if strings.HasPrefix(strings.ToLower(trimmed), "https://") {
+		return trimmed
+	}
+	return ""
 }
 
 func (s *ReportService) GetPreviewAndHistory(ctx context.Context, acc Account) (LineReportPreviewResponse, error) {
@@ -181,33 +287,74 @@ func (s *ReportService) GetPreviewAndHistoryForChild(ctx context.Context, acc Ac
 	if history == nil {
 		history = []LineReportRecord{}
 	}
-	return LineReportPreviewResponse{Preview: preview, History: history}, nil
+	return LineReportPreviewResponse{
+		Frequency: acc.EffectiveLineReportFrequency(),
+		Preview:   preview,
+		History:   history,
+	}, nil
 }
 
-func (s *ReportService) RunDailyJob(ctx context.Context) (LineReportRecord, error) {
+func (s *ReportService) RunDailyJob(ctx context.Context) (DailyJobResult, error) {
 	accounts, err := s.store.ListAccounts(ctx)
 	if err != nil {
-		return LineReportRecord{}, err
+		return DailyJobResult{}, err
 	}
-	var last LineReportRecord
+	runNow := s.clock.Now()
+	var result DailyJobResult
 	var errs []error
 	for _, acc := range accounts {
 		children, err := s.store.ListChildren(ctx, acc.ID)
 		if err != nil {
+			result.FailedCount++
 			errs = append(errs, err)
 			continue
 		}
 		if len(children) == 0 {
 			children = []ChildProfile{{ID: acc.ChildID, FamilyID: acc.ID, Name: acc.ChildName}}
 		}
+		reportDate := LearningDayOrDefault(runNow, acc.EffectiveTimezone(), acc.EffectiveDayRolloverHour())
+		if !ShouldSendScheduledReport(acc.EffectiveLineReportFrequency(), reportDate) {
+			result.SkippedFrequencyCount += len(children)
+			continue
+		}
 		for _, child := range children {
-			rec, err := s.SendDailyReportForChild(ctx, acc, child)
-			if err != nil {
+			if err := s.runScheduledForChild(ctx, acc, child, runNow, reportDate, &result); err != nil {
 				errs = append(errs, err)
-				continue
 			}
-			last = rec
 		}
 	}
-	return last, errors.Join(errs...)
+	return result, errors.Join(errs...)
+}
+
+func (s *ReportService) runScheduledForChild(
+	ctx context.Context,
+	acc Account,
+	child ChildProfile,
+	runNow time.Time,
+	reportDate string,
+	result *DailyJobResult,
+) error {
+	exists, err := s.store.HasScheduledLineReport(ctx, acc.ID, child.ID, reportDate)
+	if err != nil {
+		result.FailedCount++
+		return err
+	}
+	if exists {
+		result.SkippedDuplicateCount++
+		return nil
+	}
+	retryKey := ScheduledRetryKey(acc.ID, child.ID, reportDate)
+	rec, err := s.sendReportForChildAt(ctx, acc, child, runNow, LineTriggerScheduled, retryKey)
+	if errors.Is(err, ErrDuplicateScheduledReport) {
+		result.SkippedDuplicateCount++
+		return nil
+	}
+	if err != nil {
+		result.FailedCount++
+		return err
+	}
+	result.SentCount++
+	recCopy := rec
+	result.LastReport = &recCopy
+	return nil
 }

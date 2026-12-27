@@ -411,14 +411,35 @@ paths:
 
   /api/v1/parent/line-report/preview:
     get:
-      summary: 家族LINE日次レポートのプレビューを取得（2層分離：ポジティブ構成のみ）
+      summary: 家族LINE日次レポートのプレビュー・配信頻度設定・履歴を取得（2層分離：ポジティブ構成のみ）
       responses:
         '200':
-          description: LINEレポートプレビューと履歴
+          description: LINEレポートプレビュー・配信頻度設定と履歴
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/LineReportPreviewResponse'
+
+  /api/v1/parent/line-report/settings:
+    put:
+      summary: 家族LINEレポートの定期配信頻度を更新する（要 家族認証＋親PIN）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineReportSettingsRequest'
+      responses:
+        '200':
+          description: 更新後の配信頻度設定
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineReportSettingsResponse'
+        '400':
+          description: 配信頻度の指定不正
+        '403':
+          description: 親PIN未認証
 
   /api/v1/parent/line-report/send-test:
     post:
@@ -433,21 +454,28 @@ paths:
 
   /internal/jobs/daily-line-report:
     post:
-      summary: Cloud Scheduler等からの定期実行ジョブ（日次LINEレポート配信）
+      summary: Cloud Scheduler等からの定期実行ジョブ（日次LINEレポート配信・OIDC RS256優先検証またはシークレット認証）
       parameters:
+        - name: Authorization
+          in: header
+          required: false
+          description: Google Cloud Scheduler 発行の OIDC ID トークン（Bearer <jwt>）
+          schema: { type: string }
         - name: X-Internal-Job-Secret
           in: header
           required: false
           schema: { type: string }
       responses:
         '200':
-          description: 配信結果
+          description: 配信・スキップ集計結果
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LineReportRecord'
+                $ref: '#/components/schemas/DailyJobResult'
         '403':
-          description: シークレット不一致
+          description: OIDCトークン検証失敗・シークレット不一致・本番未設定による拒否
+        '500':
+          description: 一部または全体の配信処理で内部エラーが発生
 
 components:
   schemas:
@@ -1050,12 +1078,30 @@ components:
               target: { type: integer }
               percent: { type: number }
 
+    LineReportFrequency:
+      type: string
+      enum: [daily, weekdays, weekly, off]
+
+    LineReportSettingsRequest:
+      type: object
+      required: [frequency]
+      properties:
+        frequency: { $ref: '#/components/schemas/LineReportFrequency' }
+
+    LineReportSettingsResponse:
+      type: object
+      required: [frequency]
+      properties:
+        frequency: { $ref: '#/components/schemas/LineReportFrequency' }
+
     LineReportRecord:
       type: object
-      required: [id, date, delivery_mode, status, highlights, best_handwriting_url, best_handwriting_char, trying_now, parent_url, message_text, created_at]
+      required: [id, child_id, date, trigger_source, delivery_mode, status, highlights, best_handwriting_url, best_handwriting_char, trying_now, parent_url, message_text, created_at]
       properties:
         id: { type: string }
+        child_id: { type: string }
         date: { type: string }
+        trigger_source: { type: string, enum: [manual, scheduled] }
         delivery_mode: { type: string }
         status: { type: string }
         highlights: { type: string }
@@ -1068,9 +1114,20 @@ components:
 
     LineReportPreviewResponse:
       type: object
-      required: [preview, history]
+      required: [frequency, preview, history]
       properties:
+        frequency: { $ref: '#/components/schemas/LineReportFrequency' }
         preview: { $ref: '#/components/schemas/LineReportRecord' }
         history:
           type: array
           items: { $ref: '#/components/schemas/LineReportRecord' }
+
+    DailyJobResult:
+      type: object
+      required: [sent_count, skipped_frequency_count, skipped_duplicate_count, failed_count]
+      properties:
+        sent_count: { type: integer }
+        skipped_frequency_count: { type: integer }
+        skipped_duplicate_count: { type: integer }
+        failed_count: { type: integer }
+        last_report: { $ref: '#/components/schemas/LineReportRecord' }

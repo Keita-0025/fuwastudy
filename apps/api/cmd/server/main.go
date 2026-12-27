@@ -76,7 +76,12 @@ func main() {
 	analyticsSvc := analytics.NewService(repo, pdcaEngine)
 	rewardSvc := reward.NewService(repo, rewardStore, pdcaEngine, clock, rng)
 	authSvc := family.NewAuthService(familyStore, clock, rng, cfg.DevMode)
-	reportSvc := family.NewReportService(familyStore, analyticsSvc, notifier, clock, rng, cfg.PublicBaseURL)
+	reportSvc := family.NewReportService(familyStore, analyticsSvc, notifier, storage, clock, rng, cfg.PublicBaseURL)
+
+	var oidcVerifier platform.OIDCVerifier
+	if cfg.CloudSchedulerAudience != "" && cfg.CloudSchedulerServiceAccount != "" {
+		oidcVerifier = platform.NewGoogleOIDCVerifier(cfg.CloudSchedulerAudience, cfg.CloudSchedulerServiceAccount, clock)
+	}
 
 	bootstrapFamilyAndSeed(ctx, cfg, clock, rng, storage, pdcaEngine, authSvc)
 
@@ -86,6 +91,7 @@ func main() {
 		DBMode:       dbMode,
 		Storage:      storage,
 		Notifier:     notifier,
+		OIDCVerifier: oidcVerifier,
 		Curriculum:   repo,
 		PDCA:         pdcaEngine,
 		Analytics:    analyticsSvc,
