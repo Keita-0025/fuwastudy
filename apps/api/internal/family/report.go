@@ -1,0 +1,163 @@
+package family
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/Keita-0025/fuwastudy/apps/api/internal/analytics"
+	"github.com/Keita-0025/fuwastudy/apps/api/internal/platform"
+)
+
+var jstLoc = time.FixedZone("Asia/Tokyo", 9*60*60)
+
+type SummaryReader interface {
+	BuildDailyPositiveSummary(ctx context.Context, childID string, day time.Time) (analytics.DailyPositiveSummary, error)
+}
+
+type ReportService struct {
+	store         Store
+	summaryReader SummaryReader
+	notifier      platform.Notifier
+	clock         platform.Clock
+	publicBaseURL string
+}
+
+func NewReportService(store Store, summaryReader SummaryReader, notifier platform.Notifier, clock platform.Clock, publicBaseURL string) *ReportService {
+	return &ReportService{
+		store:         store,
+		summaryReader: summaryReader,
+		notifier:      notifier,
+		clock:         clock,
+		publicBaseURL: strings.TrimRight(publicBaseURL, "/"),
+	}
+}
+
+func (s *ReportService) BuildPreview(ctx context.Context, acc Account) (LineReportRecord, error) {
+	now := s.clock.Now().In(jstLoc)
+	summary, err := s.summaryReader.BuildDailyPositiveSummary(ctx, acc.ChildID, now)
+	if err != nil {
+		return LineReportRecord{}, err
+	}
+
+	var highlightParts []string
+	if summary.TodayAttempts > 0 {
+		highlightParts = append(highlightParts, fmt.Sprintf("きょうは %dもん チャレンジしました！", summary.TodayAttempts))
+	} else {
+		highlightParts = append(highlightParts, "まいにち コツコツ ふわスタで あそんでいます！")
+	}
+	if len(summary.NewlyClearedLabels) > 0 {
+		limit := min(4, len(summary.NewlyClearedLabels))
+		highlightParts = append(highlightParts, "あたらしく できたよ: "+strings.Join(summary.NewlyClearedLabels[:limit], "・"))
+	}
+	if len(summary.RevengeLabels) > 0 {
+		highlightParts = append(highlightParts, "リベンジせいこう👑: "+strings.Join(summary.RevengeLabels, "・"))
+	}
+	highlights := strings.Join(highlightParts, " ")
+
+	trying := "つぎの おうかんチャレンジに むけて わくわく ちょうせんちゅう！"
+	if summary.TopConfusionHint != "" {
+		trying = summary.TopConfusionHint
+	} else if len(summary.TryingSkillLabels) > 0 {
+		trying = strings.Join(summary.TryingSkillLabels, "・") + " を あと一歩で マスターできそうです！"
+	}
+
+	parentURL := s.publicBaseURL + "/?parent=1"
+
+	handwritingLine := "✍️ きょうの手書き：つぎの ひらがな書きをお楽しみに！"
+	if summary.BestHandwritingChr != "" {
+		handwritingLine = fmt.Sprintf("✍️ きょういちばん上手な手書き：「%s」を のびのび書けました！", summary.BestHandwritingChr)
+	}
+
+	messageText := strings.Join([]string{
+		fmt.Sprintf("【ふわスタ きょうの %s レポート】", acc.ChildName),
+		"🌟 きょうのがんばり",
+		highlights,
+		"",
+		handwritingLine,
+		"",
+		"🔍 いま挑戦中（あと一歩）",
+		trying,
+		"",
+		"▶ パパ・ママ専用くわしい分析",
+		parentURL,
+	}, "\n")
+
+	return LineReportRecord{
+		ID:                  newReportID(),
+		FamilyID:            acc.ID,
+		Date:                now.Format("2006-01-02"),
+		DeliveryMode:        s.notifier.Mode(),
+		Status:              "preview",
+		Highlights:          highlights,
+		BestHandwritingURL:  summary.BestHandwritingURL,
+		BestHandwritingChar: summary.BestHandwritingChr,
+		TryingNow:           trying,
+		ParentURL:           parentURL,
+		MessageText:         messageText,
+		CreatedAt:           now.Format(time.RFC3339),
+	}, nil
+}
+
+func (s *ReportService) SendDailyReport(ctx context.Context, acc Account) (LineReportRecord, error) {
+	rec, err := s.BuildPreview(ctx, acc)
+	if err != nil {
+		return LineReportRecord{}, err
+	}
+	imgURL := ""
+	if strings.HasPrefix(rec.BestHandwritingURL, "https://") {
+		imgURL = rec.BestHandwritingURL
+	}
+	mode, status, err := s.notifier.PushMessage(ctx, rec.MessageText, imgURL)
+	rec.DeliveryMode = mode
+	rec.Status = status
+	if err != nil {
+		rec.Status = "failed"
+		_ = s.store.SaveLineReport(ctx, rec)
+		return rec, err
+	}
+	if saveErr := s.store.SaveLineReport(ctx, rec); saveErr != nil {
+		return rec, saveErr
+	}
+	return rec, nil
+}
+
+func (s *ReportService) GetPreviewAndHistory(ctx context.Context, acc Account) (LineReportPreviewResponse, error) {
+	preview, err := s.BuildPreview(ctx, acc)
+	if err != nil {
+		return LineReportPreviewResponse{}, err
+	}
+	history, err := s.store.ListLineReports(ctx, acc.ID)
+	if err != nil {
+		return LineReportPreviewResponse{}, err
+	}
+	if history == nil {
+		history = []LineReportRecord{}
+	}
+	return LineReportPreviewResponse{Preview: preview, History: history}, nil
+}
+
+func (s *ReportService) RunDailyJob(ctx context.Context) (LineReportRecord, error) {
+	accounts, err := s.store.ListAccounts(ctx)
+	if err != nil {
+		return LineReportRecord{}, err
+	}
+	var last LineReportRecord
+	for _, acc := range accounts {
+		rec, err := s.SendDailyReport(ctx, acc)
+		if err != nil {
+			return rec, err
+		}
+		last = rec
+	}
+	return last, nil
+}
+
+func newReportID() string {
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	return "rep_" + hex.EncodeToString(b)
+}

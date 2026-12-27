@@ -1,0 +1,613 @@
+{
+  "letters": [
+    {
+      "id": "ltr_01",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "あいたかったよ",
+      "body": "あいたいな。いいこ いっぱい えらいね。",
+      "required_chars": [
+        "あ",
+        "い"
+      ]
+    },
+    {
+      "id": "ltr_02",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "おいわい",
+      "body": "あおい おほしさま いいな。いっしょに あそぼう。",
+      "required_chars": [
+        "あ",
+        "い",
+        "う"
+      ]
+    },
+    {
+      "id": "ltr_03",
+      "sender_type": "character",
+      "sender_name": "マカロン",
+      "rare_envelope": false,
+      "title": "うたおう",
+      "body": "うきうき。あかい けーき いいな。",
+      "required_chars": [
+        "あ",
+        "い",
+        "う",
+        "え",
+        "お"
+      ]
+    },
+    {
+      "id": "ltr_04",
+      "sender_type": "papa",
+      "sender_name": "パパ",
+      "rare_envelope": true,
+      "title": "パパからの レアてがみ",
+      "body": "あさから いっぱい がんばって えらいね。パパ うれしいよ。",
+      "required_chars": [
+        "あ",
+        "い",
+        "か",
+        "き"
+      ]
+    },
+    {
+      "id": "ltr_05",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "かめさんと おさんぽ",
+      "body": "かめと いぬが あくしゅ。きらきら いいね。",
+      "required_chars": [
+        "か",
+        "き",
+        "く",
+        "け",
+        "こ"
+      ]
+    },
+    {
+      "id": "ltr_06",
+      "sender_type": "character",
+      "sender_name": "ラベンダー",
+      "rare_envelope": false,
+      "title": "さくらの はな",
+      "body": "さくらが きれい。すてきな せかいだね。",
+      "required_chars": [
+        "さ",
+        "く",
+        "ら",
+        "き",
+        "れ",
+        "い",
+        "す",
+        "て"
+      ]
+    },
+    {
+      "id": "ltr_07",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "たいよう ぽかぽか",
+      "body": "たのしいな。ちいさな つきと てをつなごう。",
+      "required_chars": [
+        "た",
+        "の",
+        "し",
+        "い",
+        "な",
+        "ち",
+        "さ",
+        "つ"
+      ]
+    },
+    {
+      "id": "ltr_08",
+      "sender_type": "mama",
+      "sender_name": "ママ",
+      "rare_envelope": true,
+      "title": "ママからの レアてがみ",
+      "body": "いつも にこにこ えらいね。ママのだいすきな たからものだよ。",
+      "required_chars": [
+        "い",
+        "つ",
+        "も",
+        "に",
+        "こ",
+        "え",
+        "ら",
+        "ね"
+      ]
+    },
+    {
+      "id": "ltr_09",
+      "sender_type": "character",
+      "sender_name": "マカロン",
+      "rare_envelope": false,
+      "title": "ねこちゃんの ひみつ",
+      "body": "ねこと ぬいぐるみが なかよし。のんびり おちゃしよう。",
+      "required_chars": [
+        "ね",
+        "こ",
+        "と",
+        "ぬ",
+        "い",
+        "る",
+        "み",
+        "な"
+      ]
+    },
+    {
+      "id": "ltr_10",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "はなばたけ",
+      "body": "はなと ひよこ。ふうせんが ほしまで とんだよ。",
+      "required_chars": [
+        "は",
+        "な",
+        "と",
+        "ひ",
+        "よ",
+        "こ",
+        "ふ",
+        "う"
+      ]
+    },
+    {
+      "id": "ltr_11",
+      "sender_type": "character",
+      "sender_name": "ラベンダー",
+      "rare_envelope": false,
+      "title": "まかろん ぱーてぃー",
+      "body": "まかろんと みかんと もも。みんなで たべよう。",
+      "required_chars": [
+        "ま",
+        "か",
+        "ろ",
+        "ん",
+        "と",
+        "み",
+        "も",
+        "な"
+      ]
+    },
+    {
+      "id": "ltr_12",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "やまの てっぺん",
+      "body": "やまから ゆめが みえるよ。よし あしたも すすもう。",
+      "required_chars": [
+        "や",
+        "ま",
+        "か",
+        "ら",
+        "ゆ",
+        "め",
+        "み",
+        "え"
+      ]
+    },
+    {
+      "id": "ltr_13",
+      "sender_type": "character",
+      "sender_name": "マカロン",
+      "rare_envelope": false,
+      "title": "りんごの おやつ",
+      "body": "りんごと れもん。るんるん きぶんだね。",
+      "required_chars": [
+        "り",
+        "ん",
+        "と",
+        "れ",
+        "も",
+        "る",
+        "き",
+        "ね"
+      ]
+    },
+    {
+      "id": "ltr_14",
+      "sender_type": "papa",
+      "sender_name": "パパ",
+      "rare_envelope": true,
+      "title": "パパより すごいね！",
+      "body": "わくわく まいにち チャレンジして すごいね。つぎも おうえんしてるよ。",
+      "required_chars": [
+        "わ",
+        "く",
+        "ま",
+        "い",
+        "に",
+        "ち",
+        "し",
+        "て"
+      ]
+    },
+    {
+      "id": "ltr_15",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "あさひが きれい",
+      "body": "あさの そらが あおいよ。きょうも いいひに なるね。",
+      "required_chars": [
+        "あ",
+        "さ",
+        "の",
+        "そ",
+        "ら",
+        "お",
+        "い",
+        "よ"
+      ]
+    },
+    {
+      "id": "ltr_16",
+      "sender_type": "character",
+      "sender_name": "マカロン",
+      "rare_envelope": false,
+      "title": "いぬの おみみ",
+      "body": "いぬが しっぽを ふって おうえん しているよ。",
+      "required_chars": [
+        "い",
+        "ぬ",
+        "し",
+        "を",
+        "ふ",
+        "て",
+        "お",
+        "う"
+      ]
+    },
+    {
+      "id": "ltr_17",
+      "sender_type": "character",
+      "sender_name": "ラベンダー",
+      "rare_envelope": false,
+      "title": "おほしさまの ひみつ",
+      "body": "よぞらの ほしは きみの どりょくで きらきら ひかるんだよ。",
+      "required_chars": [
+        "よ",
+        "ら",
+        "の",
+        "ほ",
+        "し",
+        "は",
+        "き",
+        "み"
+      ]
+    },
+    {
+      "id": "ltr_18",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "くもの おしろ",
+      "body": "ふわふわの くもに のって せかいを たんけん しよう。",
+      "required_chars": [
+        "ふ",
+        "わ",
+        "の",
+        "く",
+        "も",
+        "に",
+        "て",
+        "せ"
+      ]
+    },
+    {
+      "id": "ltr_19",
+      "sender_type": "mama",
+      "sender_name": "ママ",
+      "rare_envelope": true,
+      "title": "ママより ありがとう",
+      "body": "じぶんで かんがえて かけるように なって ママ びっくりしたよ。",
+      "required_chars": [
+        "ん",
+        "か",
+        "え",
+        "て",
+        "け",
+        "る",
+        "よ",
+        "う"
+      ]
+    },
+    {
+      "id": "ltr_20",
+      "sender_type": "character",
+      "sender_name": "マカロン",
+      "rare_envelope": false,
+      "title": "すいか わり",
+      "body": "あまい すいかを みんなで わけて たべようね。",
+      "required_chars": [
+        "あ",
+        "ま",
+        "い",
+        "す",
+        "か",
+        "を",
+        "み",
+        "ん"
+      ]
+    },
+    {
+      "id": "ltr_21",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "たからさがし",
+      "body": "ちずを ひらいて ひみつの たからを みつけよう。",
+      "required_chars": [
+        "ち",
+        "を",
+        "ひ",
+        "ら",
+        "い",
+        "て",
+        "み",
+        "つ"
+      ]
+    },
+    {
+      "id": "ltr_22",
+      "sender_type": "character",
+      "sender_name": "ラベンダー",
+      "rare_envelope": false,
+      "title": "つきの うさぎ",
+      "body": "つきで おもちを ついている うさぎが 手を ふっているよ。",
+      "required_chars": [
+        "つ",
+        "き",
+        "お",
+        "も",
+        "ち",
+        "を",
+        "い",
+        "て"
+      ]
+    },
+    {
+      "id": "ltr_23",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "にじの はし",
+      "body": "あめあがりに にじが でたよ。いっしょに わたろうね。",
+      "required_chars": [
+        "あ",
+        "め",
+        "り",
+        "に",
+        "た",
+        "よ",
+        "い",
+        "し"
+      ]
+    },
+    {
+      "id": "ltr_24",
+      "sender_type": "character",
+      "sender_name": "マカロン",
+      "rare_envelope": false,
+      "title": "ぬいと おひるね",
+      "body": "ぬ と め の ちがいも もう ばっちりだね。",
+      "required_chars": [
+        "ぬ",
+        "と",
+        "め",
+        "の",
+        "ち",
+        "い",
+        "も",
+        "う"
+      ]
+    },
+    {
+      "id": "ltr_25",
+      "sender_type": "papa",
+      "sender_name": "パパ",
+      "rare_envelope": true,
+      "title": "パパと やくそく",
+      "body": "おうかんが たまったら だいすきな おみせに いこうね。",
+      "required_chars": [
+        "お",
+        "う",
+        "か",
+        "ん",
+        "た",
+        "ま",
+        "ら",
+        "い"
+      ]
+    },
+    {
+      "id": "ltr_26",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "はるの かぜ",
+      "body": "はなが さいて ちょうちょが ひらひら とんでいるよ。",
+      "required_chars": [
+        "は",
+        "な",
+        "さ",
+        "い",
+        "て",
+        "ち",
+        "う",
+        "ひ"
+      ]
+    },
+    {
+      "id": "ltr_27",
+      "sender_type": "character",
+      "sender_name": "ラベンダー",
+      "rare_envelope": false,
+      "title": "ひみつの まほう",
+      "body": "もじを よめると せかいの ひみつが どんどん わかるよ。",
+      "required_chars": [
+        "も",
+        "を",
+        "よ",
+        "め",
+        "る",
+        "と",
+        "せ",
+        "か"
+      ]
+    },
+    {
+      "id": "ltr_28",
+      "sender_type": "character",
+      "sender_name": "マカロン",
+      "rare_envelope": false,
+      "title": "まほうの すてっき",
+      "body": "きらきら すてっきを ふったら ほしの しずくが ふるよ。",
+      "required_chars": [
+        "き",
+        "ら",
+        "す",
+        "て",
+        "を",
+        "ふ",
+        "た",
+        "ほ"
+      ]
+    },
+    {
+      "id": "ltr_29",
+      "sender_type": "mama",
+      "sender_name": "ママ",
+      "rare_envelope": true,
+      "title": "ママより おうえん",
+      "body": "まちがえても もういちど チャレンジする すがたが いちばん かっこいいよ。",
+      "required_chars": [
+        "ま",
+        "ち",
+        "え",
+        "て",
+        "も",
+        "う",
+        "い",
+        "す"
+      ]
+    },
+    {
+      "id": "ltr_30",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "もりの おんがくかい",
+      "body": "とりが うたって くまが たいこを たたいているよ。",
+      "required_chars": [
+        "と",
+        "り",
+        "う",
+        "た",
+        "て",
+        "く",
+        "ま",
+        "い"
+      ]
+    },
+    {
+      "id": "ltr_31",
+      "sender_type": "character",
+      "sender_name": "マカロン",
+      "rare_envelope": false,
+      "title": "ゆきの けっしょう",
+      "body": "しろい ゆきが ほしの かたちで とても きれいだよ。",
+      "required_chars": [
+        "し",
+        "ろ",
+        "い",
+        "ゆ",
+        "き",
+        "ほ",
+        "の",
+        "か"
+      ]
+    },
+    {
+      "id": "ltr_32",
+      "sender_type": "character",
+      "sender_name": "ラベンダー",
+      "rare_envelope": false,
+      "title": "らいおんの おうかん",
+      "body": "おうかんを かぶった きみは もう りっぱな まほうつかいだね。",
+      "required_chars": [
+        "お",
+        "う",
+        "か",
+        "ん",
+        "を",
+        "た",
+        "き",
+        "み"
+      ]
+    },
+    {
+      "id": "ltr_33",
+      "sender_type": "character",
+      "sender_name": "ふわもこ",
+      "rare_envelope": false,
+      "title": "わくわくの あした",
+      "body": "あしたは どんな あたらしい ことばに であえるかな。",
+      "required_chars": [
+        "あ",
+        "し",
+        "た",
+        "は",
+        "ん",
+        "な",
+        "ら",
+        "い"
+      ]
+    },
+    {
+      "id": "ltr_34",
+      "sender_type": "papa",
+      "sender_name": "パパ",
+      "rare_envelope": true,
+      "title": "パパの じまん",
+      "body": "まいにち コツコツ つづけられるのは ほんとうに すごい ちからだよ。",
+      "required_chars": [
+        "ま",
+        "い",
+        "に",
+        "ち",
+        "つ",
+        "け",
+        "ら",
+        "れ"
+      ]
+    },
+    {
+      "id": "ltr_35",
+      "sender_type": "mama",
+      "sender_name": "ママ",
+      "rare_envelope": true,
+      "title": "ママから はなまる",
+      "body": "ひらがなを じぶんの めで よめるように なったね。はなまる 100てん！",
+      "required_chars": [
+        "ひ",
+        "ら",
+        "な",
+        "を",
+        "ん",
+        "の",
+        "め",
+        "よ"
+      ]
+    }
+  ]
+}

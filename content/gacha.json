@@ -1,0 +1,234 @@
+{
+  "items": [
+    {
+      "id": "stk_star",
+      "name": "きらきら ほしシール",
+      "rarity": 1,
+      "category": "sticker",
+      "emoji": "⭐",
+      "description": "シールちょうで ひかる ほしシール",
+      "shard_cost": 2
+    },
+    {
+      "id": "stk_ribbon",
+      "name": "ぴんく リボンシール",
+      "rarity": 1,
+      "category": "sticker",
+      "emoji": "🎀",
+      "description": "ふわふわ リボンの シール",
+      "shard_cost": 2
+    },
+    {
+      "id": "stk_strawberry",
+      "name": "いちご シール",
+      "rarity": 1,
+      "category": "sticker",
+      "emoji": "🍓",
+      "description": "あまい いちごの シール",
+      "shard_cost": 2
+    },
+    {
+      "id": "stk_rainbow",
+      "name": "にじいろ シール",
+      "rarity": 1,
+      "category": "sticker",
+      "emoji": "🌈",
+      "description": "7いろの にじシール",
+      "shard_cost": 2
+    },
+    {
+      "id": "stk_heart",
+      "name": "ゆめかわ ハート",
+      "rarity": 1,
+      "category": "sticker",
+      "emoji": "💖",
+      "description": "キラキラ ハートシール",
+      "shard_cost": 2
+    },
+    {
+      "id": "stk_cloud",
+      "name": "わたあめ くも",
+      "rarity": 1,
+      "category": "sticker",
+      "emoji": "☁️",
+      "description": "ふわもこ くもシール",
+      "shard_cost": 2
+    },
+    {
+      "id": "stk_flower",
+      "name": "さくら フラワー",
+      "rarity": 1,
+      "category": "sticker",
+      "emoji": "🌸",
+      "description": "はるの おはなシール",
+      "shard_cost": 2
+    },
+    {
+      "id": "stk_cake",
+      "name": "マカロン ケーキ",
+      "rarity": 1,
+      "category": "sticker",
+      "emoji": "🧁",
+      "description": "あまい おやつシール",
+      "shard_cost": 2
+    },
+    {
+      "id": "stk_moon",
+      "name": "みかづき シール",
+      "rarity": 1,
+      "category": "sticker",
+      "emoji": "🌙",
+      "description": "よぞらの みかづきシール",
+      "shard_cost": 2
+    },
+    {
+      "id": "stk_butterfly",
+      "name": "ちょうちょ シール",
+      "rarity": 1,
+      "category": "sticker",
+      "emoji": "🦋",
+      "description": "ひらひら ちょうちょシール",
+      "shard_cost": 2
+    },
+    {
+      "id": "acc_tiara",
+      "name": "プリンセス ティアラ",
+      "rarity": 2,
+      "category": "accessory",
+      "slot": "head",
+      "emoji": "👑",
+      "description": "あたまに のる キラキラ ティアラ",
+      "shard_cost": 5
+    },
+    {
+      "id": "acc_ribbon",
+      "name": "おおきな リボン",
+      "rarity": 2,
+      "category": "accessory",
+      "slot": "head",
+      "emoji": "🎀",
+      "description": "みみに つける かわいい リボン",
+      "shard_cost": 5
+    },
+    {
+      "id": "acc_glasses",
+      "name": "ほしぞら メガネ",
+      "rarity": 2,
+      "category": "accessory",
+      "slot": "face",
+      "emoji": "👓",
+      "description": "かしこく みえる おしゃれ メガネ",
+      "shard_cost": 5
+    },
+    {
+      "id": "acc_wand",
+      "name": "まほうの ステッキ",
+      "rarity": 2,
+      "category": "accessory",
+      "slot": "hand",
+      "emoji": "🪄",
+      "description": "せいかいで ひかる まほうステッキ",
+      "shard_cost": 5
+    },
+    {
+      "id": "acc_wings",
+      "name": "てんしの はね",
+      "rarity": 2,
+      "category": "accessory",
+      "slot": "back",
+      "emoji": "🪽",
+      "description": "ふわふわ うごく はね",
+      "shard_cost": 5
+    },
+    {
+      "id": "fur_bed",
+      "name": "くもの ふわふわベッド",
+      "rarity": 2,
+      "category": "furniture",
+      "slot": "floor",
+      "emoji": "🛋️",
+      "description": "おへやの ふわふわ ソファベッド",
+      "shard_cost": 5
+    },
+    {
+      "id": "fur_lamp",
+      "name": "おほしさま ランプ",
+      "rarity": 2,
+      "category": "furniture",
+      "slot": "wall",
+      "emoji": "🏮",
+      "description": "おへやを てらす ほしランプ",
+      "shard_cost": 5
+    },
+    {
+      "id": "fur_plush",
+      "name": "ミニ くまぬいぐるみ",
+      "rarity": 2,
+      "category": "furniture",
+      "slot": "table",
+      "emoji": "🧸",
+      "description": "いっしょに べんきょうする ぬいぐるみ",
+      "shard_cost": 5
+    },
+    {
+      "id": "fur_plant",
+      "name": "にじいろ フラワーポット",
+      "rarity": 2,
+      "category": "furniture",
+      "slot": "corner",
+      "emoji": "🪴",
+      "description": "キラキラ おはなが さく はちうえ",
+      "shard_cost": 5
+    },
+    {
+      "id": "fur_bookshelf",
+      "name": "ひみつの えほんだな",
+      "rarity": 2,
+      "category": "furniture",
+      "slot": "wall",
+      "emoji": "📚",
+      "description": "てがみが しまえる えほんだな",
+      "shard_cost": 5
+    },
+    {
+      "id": "rare_cloud_castle",
+      "name": "くもの おしろ ハウス",
+      "rarity": 3,
+      "category": "mascot_theme",
+      "slot": "house",
+      "emoji": "🏰",
+      "description": "そらに うかぶ ゆめの おしろ",
+      "shard_cost": 10
+    },
+    {
+      "id": "rare_macaron_palace",
+      "name": "マカロン パレス",
+      "rarity": 3,
+      "category": "mascot_theme",
+      "slot": "house",
+      "emoji": "🍰",
+      "description": "いちごミルクの おかしの おうち",
+      "shard_cost": 10
+    },
+    {
+      "id": "rare_star_observatory",
+      "name": "ほしぞら てんもんだい",
+      "rarity": 3,
+      "category": "mascot_theme",
+      "slot": "house",
+      "emoji": "🌌",
+      "description": "ラベンダーいろの ほしぞらルーム",
+      "shard_cost": 10
+    },
+    {
+      "id": "rare_unicorn_friend",
+      "name": "ゆめかわ ユニコーン",
+      "rarity": 3,
+      "category": "mascot_theme",
+      "slot": "friend",
+      "emoji": "🦄",
+      "description": "おへやに あそびにくる レアな ともだち",
+      "shard_cost": 10
+    }
+  ]
+}
