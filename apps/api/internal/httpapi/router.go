@@ -99,6 +99,9 @@ func (s *Server) buildRouter() http.Handler {
 
 		authed.Group(func(parent chi.Router) {
 			parent.Use(s.requireParentUnlocked)
+			parent.Get("/api/v1/parent/children", s.handleListChildren)
+			parent.Post("/api/v1/parent/children", s.handleCreateChild)
+			parent.Post("/api/v1/auth/active-child", s.handleSwitchActiveChild)
 			parent.Get("/api/v1/parent/analytics", s.handleParentAnalytics)
 			parent.Put("/api/v1/parent/rewards/tickets", s.handleSaveRealTickets)
 			parent.Get("/api/v1/parent/line-report/preview", s.handleLineReportPreview)
@@ -126,14 +129,14 @@ func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) handleGetAsset(w http.ResponseWriter, r *http.Request) {
-	acc := accountFromCtx(r.Context())
+	child := activeChildFromCtx(r.Context())
 	rawKey := chi.URLParam(r, "*")
 	safeKey, err := platform.SanitizeStorageKey(rawKey)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid asset key")
 		return
 	}
-	expectedPrefix := "handwriting/" + acc.ChildID + "/"
+	expectedPrefix := "handwriting/" + child.ID + "/"
 	if !strings.HasPrefix(safeKey, expectedPrefix) || !strings.HasSuffix(safeKey, ".png") {
 		writeError(w, http.StatusForbidden, "asset access denied")
 		return
@@ -197,33 +200,26 @@ func (s *Server) handleGetSession(w http.ResponseWriter, r *http.Request) {
 	if !ok && s.deps.Auth.DevMode() {
 		if token, devAcc, devErr := s.deps.Auth.EnsureDevSession(r.Context()); devErr == nil {
 			s.setSessionCookie(w, token)
-			writeJSON(w, http.StatusOK, family.AuthSessionView{
-				Authenticated:  true,
-				ParentUnlocked: false,
-				ChildID:        devAcc.ChildID,
-				ChildName:      devAcc.ChildName,
-				FamilyEmail:    devAcc.Email,
-				DevMode:        true,
-			})
+			devSess, _, _, _ := s.deps.Auth.ResolveSession(r.Context(), token)
+			view, viewErr := s.deps.Auth.BuildSessionView(r.Context(), devSess, devAcc)
+			if viewErr != nil {
+				writeInternalError(w, "build dev session view", viewErr)
+				return
+			}
+			writeJSON(w, http.StatusOK, view)
 			return
 		}
 	}
 	if !ok {
-		writeJSON(w, http.StatusOK, family.AuthSessionView{
-			Authenticated:  false,
-			ParentUnlocked: false,
-			DevMode:        s.deps.Auth.DevMode(),
-		})
+		writeJSON(w, http.StatusOK, s.unauthenticatedSessionView())
 		return
 	}
-	writeJSON(w, http.StatusOK, family.AuthSessionView{
-		Authenticated:  true,
-		ParentUnlocked: s.deps.Auth.IsParentUnlocked(sess),
-		ChildID:        acc.ChildID,
-		ChildName:      acc.ChildName,
-		FamilyEmail:    acc.Email,
-		DevMode:        s.deps.Auth.DevMode(),
-	})
+	view, err := s.deps.Auth.BuildSessionView(r.Context(), sess, acc)
+	if err != nil {
+		writeInternalError(w, "build session view", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, view)
 }
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -241,14 +237,13 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setSessionCookie(w, token)
-	writeJSON(w, http.StatusOK, family.AuthSessionView{
-		Authenticated:  true,
-		ParentUnlocked: false,
-		ChildID:        acc.ChildID,
-		ChildName:      acc.ChildName,
-		FamilyEmail:    acc.Email,
-		DevMode:        s.deps.Auth.DevMode(),
-	})
+	sess, _, _, _ := s.deps.Auth.ResolveSession(r.Context(), token)
+	view, err := s.deps.Auth.BuildSessionView(r.Context(), sess, acc)
+	if err != nil {
+		writeInternalError(w, "build login session view", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, view)
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
@@ -265,8 +260,7 @@ func (s *Server) handleVerifyParentPIN(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	token, _ := r.Context().Value(ctxTokenKey).(string)
-	view, err := s.deps.Auth.VerifyParentPIN(r.Context(), token, body.PIN)
+	view, err := s.deps.Auth.VerifyParentPIN(r.Context(), tokenFromCtx(r.Context()), body.PIN)
 	if err != nil {
 		writeError(w, http.StatusUnauthorized, err.Error())
 		return
@@ -275,8 +269,7 @@ func (s *Server) handleVerifyParentPIN(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleLockParentPIN(w http.ResponseWriter, r *http.Request) {
-	token, _ := r.Context().Value(ctxTokenKey).(string)
-	if err := s.deps.Auth.LockParentSession(r.Context(), token); err != nil {
+	if err := s.deps.Auth.LockParentSession(r.Context(), tokenFromCtx(r.Context())); err != nil {
 		writeInternalError(w, "lock parent session", err)
 		return
 	}
@@ -303,9 +296,15 @@ func (s *Server) requireFamilySession(next http.Handler) http.Handler {
 			writeError(w, http.StatusUnauthorized, "ログインが必要です")
 			return
 		}
+		activeChild, _, err := s.deps.Auth.ResolveActiveChild(r.Context(), sess, acc)
+		if err != nil {
+			writeInternalError(w, "active child resolution", err)
+			return
+		}
 		ctx := context.WithValue(r.Context(), ctxAccountKey, acc)
 		ctx = context.WithValue(ctx, ctxSessionKey, sess)
 		ctx = context.WithValue(ctx, ctxTokenKey, rawToken)
+		ctx = context.WithValue(ctx, ctxActiveChildKey, activeChild)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -323,18 +322,20 @@ func (s *Server) requireParentUnlocked(next http.Handler) http.Handler {
 
 func (s *Server) handleCurriculumTree(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
-	progMap, err := s.deps.PDCA.ProgressMap(r.Context(), acc.ChildID)
+	child := activeChildFromCtx(r.Context())
+	progMap, err := s.deps.PDCA.ProgressMap(r.Context(), child.ID)
 	if err != nil {
 		writeInternalError(w, "load progress", err)
 		return
 	}
-	introGear, err := s.deps.PDCA.IsIntroGearActive(r.Context(), acc.ChildID, acc.StartedAt)
+	introGear, err := s.deps.PDCA.IsIntroGearActive(r.Context(), child.ID, child.StartedAt)
 	if err != nil {
 		writeInternalError(w, "compute intro gear", err)
 		return
 	}
 
 	now := s.deps.Clock.Now()
+	dayFn := s.learningDayFunc(acc)
 	type skillNodeResp struct {
 		curriculum.Skill
 		MasteryState         pdca.MasteryState `json:"mastery_state"`
@@ -349,7 +350,7 @@ func (s *Server) handleCurriculumTree(w http.ResponseWriter, r *http.Request) {
 		due := false
 		if ok {
 			state = p.MasteryState
-			due = p.MasteryState == pdca.StateCrownReady && p.NextReviewAt != nil && !now.Before(*p.NextReviewAt)
+			due = pdca.IsDueForSurpriseMastery(p, now, dayFn)
 		}
 		skillsOut = append(skillsOut, skillNodeResp{
 			Skill:                sk,
@@ -388,6 +389,7 @@ func (s *Server) handleCurriculumTree(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleStartSession(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
+	child := activeChildFromCtx(r.Context())
 	var body struct {
 		SubjectID string           `json:"subject_id"`
 		UnitID    string           `json:"unit_id"`
@@ -397,7 +399,7 @@ func (s *Server) handleStartSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	sess, err := s.deps.PDCA.StartSession(r.Context(), acc.ChildID, acc.StartedAt, body.SubjectID, body.UnitID, body.Mode)
+	sess, err := s.deps.PDCA.StartSessionForDay(r.Context(), child.ID, child.StartedAt, body.SubjectID, body.UnitID, body.Mode, s.learningDayFunc(acc))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -407,6 +409,7 @@ func (s *Server) handleStartSession(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleAttemptBatch(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
+	child := activeChildFromCtx(r.Context())
 	var body struct {
 		Attempts []pdca.AttemptInput `json:"attempts"`
 	}
@@ -414,17 +417,23 @@ func (s *Server) handleAttemptBatch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	outcomes, awarded, err := s.deps.PDCA.RecordBatch(r.Context(), acc.ChildID, body.Attempts)
+	outcomes, awarded, err := s.deps.PDCA.RecordBatchForDay(
+		r.Context(),
+		child.ID,
+		body.Attempts,
+		s.learningDayFunc(acc),
+		s.nextLearningDayStartFunc(acc),
+	)
 	if err != nil {
 		writeInternalError(w, "record attempt batch", err)
 		return
 	}
-	stones, err := s.deps.Reward.AddStones(r.Context(), acc.ChildID, awarded)
+	stones, err := s.deps.Reward.AddStones(r.Context(), child.ID, awarded)
 	if err != nil {
 		writeInternalError(w, "add stones", err)
 		return
 	}
-	unlockedIDs, _ := s.deps.Reward.UnlockedLetterIDs(r.Context(), acc.ChildID)
+	unlockedIDs, _ := s.deps.Reward.UnlockedLetterIDs(r.Context(), child.ID)
 	if unlockedIDs == nil {
 		unlockedIDs = []string{}
 	}
@@ -437,7 +446,7 @@ func (s *Server) handleAttemptBatch(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleEvaluateHandwriting(w http.ResponseWriter, r *http.Request) {
-	acc := accountFromCtx(r.Context())
+	child := activeChildFromCtx(r.Context())
 	var body struct {
 		SkillID      string                     `json:"skill_id"`
 		TargetChar   string                     `json:"target_char"`
@@ -468,7 +477,7 @@ func (s *Server) handleEvaluateHandwriting(w http.ResponseWriter, r *http.Reques
 	hwID := platform.CryptoRandom{}.NewID("hw")
 	imageURL := ""
 	if rawImg, ok := decodePNGDataURL(body.ImageDataURL); ok {
-		key := "handwriting/" + acc.ChildID + "/" + hwID + ".png"
+		key := "handwriting/" + child.ID + "/" + hwID + ".png"
 		if savedURL, err := s.deps.Storage.Put(r.Context(), key, "image/png", rawImg); err == nil {
 			imageURL = savedURL
 		}
@@ -476,7 +485,7 @@ func (s *Server) handleEvaluateHandwriting(w http.ResponseWriter, r *http.Reques
 
 	_ = s.deps.PDCA.SaveHandwriting(r.Context(), pdca.HandwritingRecord{
 		ID:             hwID,
-		ChildID:        acc.ChildID,
+		ChildID:        child.ID,
 		SkillID:        body.SkillID,
 		TargetChar:     targetChar,
 		GuideMode:      body.GuideMode,
@@ -503,7 +512,8 @@ func (s *Server) handleEvaluateHandwriting(w http.ResponseWriter, r *http.Reques
 
 func (s *Server) handleRewardState(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
-	st, err := s.deps.Reward.GetState(r.Context(), acc.ChildID)
+	child := activeChildFromCtx(r.Context())
+	st, err := s.deps.Reward.GetStateForDay(r.Context(), child.ID, s.learningDay(acc))
 	if err != nil {
 		writeInternalError(w, "get reward state", err)
 		return
@@ -513,7 +523,8 @@ func (s *Server) handleRewardState(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleLoginBonus(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
-	res, err := s.deps.Reward.ClaimDailyLoginBonus(r.Context(), acc.ChildID)
+	child := activeChildFromCtx(r.Context())
+	res, err := s.deps.Reward.ClaimDailyLoginBonusForDay(r.Context(), child.ID, s.learningDay(acc))
 	if err != nil {
 		writeInternalError(w, "claim login bonus", err)
 		return
@@ -523,11 +534,12 @@ func (s *Server) handleLoginBonus(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleGachaPull(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
+	child := activeChildFromCtx(r.Context())
 	var body struct {
 		UseTicket bool `json:"use_ticket"`
 	}
 	_ = decodeJSON(r, &body)
-	res, err := s.deps.Reward.PullGacha(r.Context(), acc.ChildID, body.UseTicket)
+	res, err := s.deps.Reward.PullGachaForDay(r.Context(), child.ID, body.UseTicket, s.learningDay(acc))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -537,6 +549,7 @@ func (s *Server) handleGachaPull(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleGachaExchange(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
+	child := activeChildFromCtx(r.Context())
 	var body struct {
 		ItemID string `json:"item_id"`
 	}
@@ -544,7 +557,7 @@ func (s *Server) handleGachaExchange(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	st, err := s.deps.Reward.ExchangeShardItem(r.Context(), acc.ChildID, body.ItemID)
+	st, err := s.deps.Reward.ExchangeShardItemForDay(r.Context(), child.ID, body.ItemID, s.learningDay(acc))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -554,21 +567,28 @@ func (s *Server) handleGachaExchange(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleUpdateRewardProfile(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
+	child := activeChildFromCtx(r.Context())
 	var body reward.ProfileUpdate
 	if err := decodeJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	st, err := s.deps.Reward.UpdateProfile(r.Context(), acc.ChildID, body)
+	st, err := s.deps.Reward.UpdateProfileForDay(r.Context(), child.ID, body, s.learningDay(acc))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
+	}
+	if body.ThemeID != "" {
+		if syncErr := s.deps.Auth.UpdateChildTheme(r.Context(), acc.ID, child.ID, body.ThemeID); syncErr != nil {
+			log.Printf("sync child theme %s: %v", child.ID, syncErr)
+		}
 	}
 	writeJSON(w, http.StatusOK, st)
 }
 
 func (s *Server) handleSaveStickers(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
+	child := activeChildFromCtx(r.Context())
 	var body struct {
 		Placements []reward.StickerPlacement `json:"placements"`
 	}
@@ -576,7 +596,7 @@ func (s *Server) handleSaveStickers(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	st, err := s.deps.Reward.SaveStickerPlacements(r.Context(), acc.ChildID, body.Placements)
+	st, err := s.deps.Reward.SaveStickerPlacementsForDay(r.Context(), child.ID, body.Placements, s.learningDay(acc))
 	if err != nil {
 		writeInternalError(w, "save stickers", err)
 		return
@@ -586,8 +606,9 @@ func (s *Server) handleSaveStickers(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleMarkLetterRead(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
+	child := activeChildFromCtx(r.Context())
 	letterID := chi.URLParam(r, "letterId")
-	st, err := s.deps.Reward.MarkLetterRead(r.Context(), acc.ChildID, letterID)
+	st, err := s.deps.Reward.MarkLetterReadForDay(r.Context(), child.ID, letterID, s.learningDay(acc))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -596,8 +617,8 @@ func (s *Server) handleMarkLetterRead(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleParentAnalytics(w http.ResponseWriter, r *http.Request) {
-	acc := accountFromCtx(r.Context())
-	report, err := s.deps.Analytics.BuildDashboard(r.Context(), acc.ChildID)
+	child := activeChildFromCtx(r.Context())
+	report, err := s.deps.Analytics.BuildDashboard(r.Context(), child.ID)
 	if err != nil {
 		writeInternalError(w, "build analytics", err)
 		return
@@ -606,7 +627,7 @@ func (s *Server) handleParentAnalytics(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleSaveRealTickets(w http.ResponseWriter, r *http.Request) {
-	acc := accountFromCtx(r.Context())
+	child := activeChildFromCtx(r.Context())
 	var body struct {
 		Tickets []reward.RealRewardTicket `json:"tickets"`
 	}
@@ -614,7 +635,7 @@ func (s *Server) handleSaveRealTickets(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	saved, err := s.deps.Reward.SaveRealTickets(r.Context(), acc.ChildID, body.Tickets)
+	saved, err := s.deps.Reward.SaveRealTickets(r.Context(), child.ID, body.Tickets)
 	if err != nil {
 		writeInternalError(w, "save tickets", err)
 		return
@@ -624,7 +645,8 @@ func (s *Server) handleSaveRealTickets(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleLineReportPreview(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
-	resp, err := s.deps.FamilyReport.GetPreviewAndHistory(r.Context(), acc)
+	child := activeChildFromCtx(r.Context())
+	resp, err := s.deps.FamilyReport.GetPreviewAndHistoryForChild(r.Context(), acc, child)
 	if err != nil {
 		writeInternalError(w, "line report preview", err)
 		return
@@ -634,7 +656,8 @@ func (s *Server) handleLineReportPreview(w http.ResponseWriter, r *http.Request)
 
 func (s *Server) handleLineReportSendTest(w http.ResponseWriter, r *http.Request) {
 	acc := accountFromCtx(r.Context())
-	rec, err := s.deps.FamilyReport.SendDailyReport(r.Context(), acc)
+	child := activeChildFromCtx(r.Context())
+	rec, err := s.deps.FamilyReport.SendDailyReportForChild(r.Context(), acc, child)
 	if err != nil {
 		log.Printf("line report send failed: %v", err)
 		writeError(w, http.StatusBadGateway, "LINEレポートの送信に失敗しました")

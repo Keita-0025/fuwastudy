@@ -365,6 +365,18 @@ func buildTwoMonthGoals(subjectProgress, subjectTotals map[string]int) []TwoMont
 }
 
 func (s *Service) BuildDailyPositiveSummary(ctx context.Context, childID string, day time.Time) (DailyPositiveSummary, error) {
+	jstDay := func(t time.Time) string {
+		return t.In(jstLoc).Format("2006-01-02")
+	}
+	return s.BuildDailyPositiveSummaryForDay(ctx, childID, jstDay(day), jstDay)
+}
+
+func (s *Service) BuildDailyPositiveSummaryForDay(ctx context.Context, childID, targetDay string, dayOf func(time.Time) string) (DailyPositiveSummary, error) {
+	if dayOf == nil {
+		dayOf = func(t time.Time) string {
+			return t.In(jstLoc).Format("2006-01-02")
+		}
+	}
 	dash, err := s.BuildDashboard(ctx, childID)
 	if err != nil {
 		return DailyPositiveSummary{}, err
@@ -382,14 +394,13 @@ func (s *Service) BuildDailyPositiveSummary(ctx context.Context, childID string,
 		return DailyPositiveSummary{}, err
 	}
 
-	dayStr := day.In(jstLoc).Format("2006-01-02")
-	todayAttempts, newlyCleared := s.collectTodayAttempts(attempts, dayStr)
-	bestURL, bestChar := findBestTodayHandwriting(handwritings, dayStr)
+	todayAttempts, newlyCleared := s.collectTodayAttempts(attempts, targetDay, dayOf)
+	bestURL, bestChar := findBestTodayHandwriting(handwritings, targetDay, dayOf)
 
 	summary := DailyPositiveSummary{
 		TodayAttempts:      todayAttempts,
 		NewlyClearedLabels: newlyCleared,
-		RevengeLabels:      s.collectTodayRevenges(cycles, dayStr),
+		RevengeLabels:      s.collectTodayRevenges(cycles, targetDay, dayOf),
 		BestHandwritingURL: bestURL,
 		BestHandwritingChr: bestChar,
 		TryingSkillLabels:  collectTryingSkills(dash.SkillStats),
@@ -401,12 +412,12 @@ func (s *Service) BuildDailyPositiveSummary(ctx context.Context, childID string,
 	return summary, nil
 }
 
-func (s *Service) collectTodayAttempts(attempts []pdca.AttemptRecord, dayStr string) (int, []string) {
+func (s *Service) collectTodayAttempts(attempts []pdca.AttemptRecord, dayStr string, dayOf func(time.Time) string) (int, []string) {
 	count := 0
 	var newlyCleared []string
 	clearedSet := map[string]bool{}
 	for _, a := range attempts {
-		if a.IgnoredRapidTap || a.AnsweredAt.In(jstLoc).Format("2006-01-02") != dayStr {
+		if a.IgnoredRapidTap || dayOf(a.AnsweredAt) != dayStr {
 			continue
 		}
 		count++
@@ -421,13 +432,13 @@ func (s *Service) collectTodayAttempts(attempts []pdca.AttemptRecord, dayStr str
 	return count, newlyCleared
 }
 
-func (s *Service) collectTodayRevenges(cycles []pdca.PDCACycle, dayStr string) []string {
+func (s *Service) collectTodayRevenges(cycles []pdca.PDCACycle, dayStr string, dayOf func(time.Time) string) []string {
 	var labels []string
 	for _, c := range cycles {
 		if len(labels) >= 3 {
 			break
 		}
-		if !c.RevengePassed || c.RevengePassedAt == nil || c.RevengePassedAt.In(jstLoc).Format("2006-01-02") != dayStr {
+		if !c.RevengePassed || c.RevengePassedAt == nil || dayOf(*c.RevengePassedAt) != dayStr {
 			continue
 		}
 		label := c.SkillID
@@ -439,11 +450,11 @@ func (s *Service) collectTodayRevenges(cycles []pdca.PDCACycle, dayStr string) [
 	return labels
 }
 
-func findBestTodayHandwriting(handwritings []pdca.HandwritingRecord, dayStr string) (string, string) {
+func findBestTodayHandwriting(handwritings []pdca.HandwritingRecord, dayStr string, dayOf func(time.Time) string) (string, string) {
 	bestScore := -1
 	var bestURL, bestChar string
 	for _, hw := range handwritings {
-		if hw.CreatedAt.In(jstLoc).Format("2006-01-02") == dayStr && hw.Score > bestScore && hw.ImageURL != "" {
+		if dayOf(hw.CreatedAt) == dayStr && hw.Score > bestScore && hw.ImageURL != "" {
 			bestScore = hw.Score
 			bestURL = hw.ImageURL
 			bestChar = hw.TargetChar

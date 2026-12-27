@@ -7,11 +7,29 @@ export type SessionMode = 'practice' | 'crown_test' | 'revenge' | 'surprise_mast
 
 export type HandwritingGuideMode = 'trace' | 'faint' | 'blank';
 
+export interface ChildProfile {
+  id: string;
+  family_id: string;
+  name: string;
+  theme_id: ThemeId;
+  started_at: string;
+  created_at: string;
+}
+
+export interface ParentChildrenResponse {
+  children: ChildProfile[];
+  active_child_id: string;
+}
+
 export interface AuthSession {
   authenticated: boolean;
   parent_unlocked: boolean;
   child_id: string;
   child_name: string;
+  active_child_id: string;
+  timezone: string;
+  day_rollover_hour: number;
+  children: ChildProfile[];
   family_email: string;
   dev_mode: boolean;
 }

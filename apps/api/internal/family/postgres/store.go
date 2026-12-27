@@ -21,24 +21,28 @@ func NewStore(pool *pgxpool.Pool) *Store {
 }
 
 func (s *Store) UpsertAccount(ctx context.Context, acc family.Account) error {
+	tz := acc.EffectiveTimezone()
+	rollover := acc.EffectiveDayRolloverHour()
 	_, err := s.pool.Exec(ctx, `
-		INSERT INTO families (id, email, password_hash, parent_pin_hash, child_id, child_name, started_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7)
+		INSERT INTO families (id, email, password_hash, parent_pin_hash, child_id, child_name, timezone, day_rollover_hour, started_at)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
 		ON CONFLICT (id) DO UPDATE SET
 			email = EXCLUDED.email,
 			password_hash = EXCLUDED.password_hash,
 			parent_pin_hash = EXCLUDED.parent_pin_hash,
-			child_name = EXCLUDED.child_name`,
-		acc.ID, acc.Email, acc.PasswordHash, acc.ParentPINHash, acc.ChildID, acc.ChildName, acc.StartedAt)
+			child_name = EXCLUDED.child_name,
+			timezone = EXCLUDED.timezone,
+			day_rollover_hour = EXCLUDED.day_rollover_hour`,
+		acc.ID, acc.Email, acc.PasswordHash, acc.ParentPINHash, acc.ChildID, acc.ChildName, tz, rollover, acc.StartedAt)
 	return err
 }
 
 func (s *Store) GetAccountByEmail(ctx context.Context, email string) (family.Account, bool, error) {
 	var a family.Account
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, email, password_hash, parent_pin_hash, child_id, child_name, started_at
+		SELECT id, email, password_hash, parent_pin_hash, child_id, child_name, timezone, day_rollover_hour, started_at
 		FROM families WHERE email = $1`, email).
-		Scan(&a.ID, &a.Email, &a.PasswordHash, &a.ParentPINHash, &a.ChildID, &a.ChildName, &a.StartedAt)
+		Scan(&a.ID, &a.Email, &a.PasswordHash, &a.ParentPINHash, &a.ChildID, &a.ChildName, &a.Timezone, &a.DayRolloverHour, &a.StartedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return family.Account{}, false, nil
@@ -51,9 +55,9 @@ func (s *Store) GetAccountByEmail(ctx context.Context, email string) (family.Acc
 func (s *Store) GetAccountByID(ctx context.Context, id string) (family.Account, bool, error) {
 	var a family.Account
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, email, password_hash, parent_pin_hash, child_id, child_name, started_at
+		SELECT id, email, password_hash, parent_pin_hash, child_id, child_name, timezone, day_rollover_hour, started_at
 		FROM families WHERE id = $1`, id).
-		Scan(&a.ID, &a.Email, &a.PasswordHash, &a.ParentPINHash, &a.ChildID, &a.ChildName, &a.StartedAt)
+		Scan(&a.ID, &a.Email, &a.PasswordHash, &a.ParentPINHash, &a.ChildID, &a.ChildName, &a.Timezone, &a.DayRolloverHour, &a.StartedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return family.Account{}, false, nil
@@ -65,7 +69,7 @@ func (s *Store) GetAccountByID(ctx context.Context, id string) (family.Account, 
 
 func (s *Store) ListAccounts(ctx context.Context) ([]family.Account, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, email, password_hash, parent_pin_hash, child_id, child_name, started_at
+		SELECT id, email, password_hash, parent_pin_hash, child_id, child_name, timezone, day_rollover_hour, started_at
 		FROM families ORDER BY created_at ASC`)
 	if err != nil {
 		return nil, err
@@ -74,7 +78,7 @@ func (s *Store) ListAccounts(ctx context.Context) ([]family.Account, error) {
 	out := make([]family.Account, 0)
 	for rows.Next() {
 		var a family.Account
-		if err := rows.Scan(&a.ID, &a.Email, &a.PasswordHash, &a.ParentPINHash, &a.ChildID, &a.ChildName, &a.StartedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Email, &a.PasswordHash, &a.ParentPINHash, &a.ChildID, &a.ChildName, &a.Timezone, &a.DayRolloverHour, &a.StartedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, a)
@@ -82,20 +86,55 @@ func (s *Store) ListAccounts(ctx context.Context) ([]family.Account, error) {
 	return out, rows.Err()
 }
 
+func (s *Store) ListChildren(ctx context.Context, familyID string) ([]family.ChildProfile, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, family_id, name, theme_id, started_at, created_at
+		FROM children WHERE family_id = $1 ORDER BY created_at ASC, id ASC`, familyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]family.ChildProfile, 0)
+	for rows.Next() {
+		var c family.ChildProfile
+		if err := rows.Scan(&c.ID, &c.FamilyID, &c.Name, &c.ThemeID, &c.StartedAt, &c.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) CreateChild(ctx context.Context, child family.ChildProfile) error {
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO children (id, family_id, name, theme_id, started_at, created_at)
+		VALUES ($1,$2,$3,$4,$5,$6)
+		ON CONFLICT (id) DO NOTHING`,
+		child.ID, child.FamilyID, child.Name, child.ThemeID, child.StartedAt, child.CreatedAt)
+	return err
+}
+
+func (s *Store) UpdateChildTheme(ctx context.Context, familyID, childID, themeID string) error {
+	_, err := s.pool.Exec(ctx, `
+		UPDATE children SET theme_id = $1 WHERE family_id = $2 AND id = $3`,
+		themeID, familyID, childID)
+	return err
+}
+
 func (s *Store) CreateSession(ctx context.Context, sess family.Session) error {
 	_, err := s.pool.Exec(ctx, `
-		INSERT INTO family_sessions (token_hash, family_id, parent_unlocked_until, expires_at)
-		VALUES ($1,$2,$3,$4)`,
-		sess.TokenHash, sess.FamilyID, sess.ParentUnlockedUntil, sess.ExpiresAt)
+		INSERT INTO family_sessions (token_hash, family_id, active_child_id, parent_unlocked_until, expires_at)
+		VALUES ($1,$2,$3,$4,$5)`,
+		sess.TokenHash, sess.FamilyID, sess.ActiveChildID, sess.ParentUnlockedUntil, sess.ExpiresAt)
 	return err
 }
 
 func (s *Store) GetSession(ctx context.Context, tokenHash string) (family.Session, bool, error) {
 	var sess family.Session
 	err := s.pool.QueryRow(ctx, `
-		SELECT token_hash, family_id, parent_unlocked_until, expires_at
+		SELECT token_hash, family_id, active_child_id, parent_unlocked_until, expires_at
 		FROM family_sessions WHERE token_hash = $1`, tokenHash).
-		Scan(&sess.TokenHash, &sess.FamilyID, &sess.ParentUnlockedUntil, &sess.ExpiresAt)
+		Scan(&sess.TokenHash, &sess.FamilyID, &sess.ActiveChildID, &sess.ParentUnlockedUntil, &sess.ExpiresAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return family.Session{}, false, nil
@@ -107,6 +146,11 @@ func (s *Store) GetSession(ctx context.Context, tokenHash string) (family.Sessio
 
 func (s *Store) UpdateSessionParentUnlock(ctx context.Context, tokenHash string, until *time.Time) error {
 	_, err := s.pool.Exec(ctx, `UPDATE family_sessions SET parent_unlocked_until = $1 WHERE token_hash = $2`, until, tokenHash)
+	return err
+}
+
+func (s *Store) UpdateSessionActiveChild(ctx context.Context, tokenHash string, childID string) error {
+	_, err := s.pool.Exec(ctx, `UPDATE family_sessions SET active_child_id = $1 WHERE token_hash = $2`, childID, tokenHash)
 	return err
 }
 

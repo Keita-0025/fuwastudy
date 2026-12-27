@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { findActiveChild } from '../domain/childProfiles';
 import { apiClient } from '../lib/apiClient';
 import {
   type LocalCustomAsset,
@@ -9,16 +10,25 @@ import {
   validateLocalAssetFile,
 } from '../lib/customAssets';
 import type {
+  ChildProfile,
   LineReportPreviewResponse,
   ParentAnalyticsResponse,
   RealRewardTicket,
+  ThemeId,
 } from '../types/api';
+import { ParentChildSwitcher } from './ParentChildSwitcher';
 
 interface ParentDashboardProps {
   childName: string;
+  activeChildId: string;
+  childrenList: ChildProfile[];
+  timezone: string;
+  dayRolloverHour: number;
   initialTickets: RealRewardTicket[];
   localAssets: LocalCustomAsset[];
   onLocalAssetsChange: (assets: LocalCustomAsset[]) => void;
+  onSwitchChild: (childId: string) => Promise<void>;
+  onCreateChild: (name: string, themeId: ThemeId) => Promise<void>;
   onTicketsSaved: () => void;
   onExit: () => void;
 }
@@ -497,9 +507,15 @@ function SettingsTab({
 
 export function ParentDashboard({
   childName,
+  activeChildId,
+  childrenList,
+  timezone,
+  dayRolloverHour,
   initialTickets,
   localAssets,
   onLocalAssetsChange,
+  onSwitchChild,
+  onCreateChild,
   onTicketsSaved,
   onExit,
 }: ParentDashboardProps) {
@@ -522,6 +538,10 @@ export function ParentDashboard({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setAnalytics(null);
+    setLineData(null);
+    setErrorMsg('');
+    void activeChildId;
     Promise.all([apiClient.getParentAnalytics(), apiClient.getLineReportPreview()])
       .then(([a, l]) => {
         if (!active) return;
@@ -537,7 +557,22 @@ export function ParentDashboard({
     return () => {
       active = false;
     };
-  }, []);
+  }, [activeChildId]);
+
+  const handleSwitchChild = async (childId: string) => {
+    setStatusMsg('');
+    setErrorMsg('');
+    await onSwitchChild(childId);
+    const target = findActiveChild(childrenList, childId);
+    setStatusMsg(`「${target?.name ?? 'お子さま'}」に切り替えました。`);
+  };
+
+  const handleCreateChild = async (name: string, themeId: ThemeId) => {
+    setStatusMsg('');
+    setErrorMsg('');
+    await onCreateChild(name, themeId);
+    setStatusMsg(`「${name}」を追加しました。上のボタンから切り替えできます。`);
+  };
 
   const handleSendTestLine = async () => {
     setStatusMsg('');
@@ -668,6 +703,15 @@ export function ParentDashboard({
       </header>
 
       <main className="max-w-6xl mx-auto px-4 mt-6 flex flex-col gap-6">
+        <ParentChildSwitcher
+          childrenList={childrenList}
+          activeChildId={activeChildId}
+          timezone={timezone}
+          dayRolloverHour={dayRolloverHour}
+          onSwitchChild={handleSwitchChild}
+          onCreateChild={handleCreateChild}
+        />
+
         {statusMsg && (
           <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-bold text-emerald-800">
             {statusMsg}

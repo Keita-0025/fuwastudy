@@ -107,7 +107,21 @@ func (e *Engine) CrownCount(ctx context.Context, childID string) (int, error) {
 	return count, nil
 }
 
+func IsDueForSurpriseMastery(p SkillProgress, now time.Time, learningDayFn func(time.Time) string) bool {
+	if p.MasteryState != StateCrownReady || p.NextReviewAt == nil {
+		return false
+	}
+	if learningDayFn != nil {
+		return learningDayFn(now) >= learningDayFn(*p.NextReviewAt)
+	}
+	return !now.Before(*p.NextReviewAt)
+}
+
 func (e *Engine) StartSession(ctx context.Context, childID string, startedAt time.Time, subjectID, unitID string, mode SessionMode) (PlaySession, error) {
+	return e.StartSessionForDay(ctx, childID, startedAt, subjectID, unitID, mode, nil)
+}
+
+func (e *Engine) StartSessionForDay(ctx context.Context, childID string, startedAt time.Time, subjectID, unitID string, mode SessionMode, learningDayFn func(time.Time) string) (PlaySession, error) {
 	if _, ok := e.repo.Subject(subjectID); !ok {
 		return PlaySession{}, fmt.Errorf("unknown subject: %s", subjectID)
 	}
@@ -133,7 +147,7 @@ func (e *Engine) StartSession(ctx context.Context, childID string, startedAt tim
 	case ModeRevenge:
 		questions = e.buildRevengeSet(subjectSkills, progMap)
 	case ModeSurpriseMastery:
-		questions = e.buildSurpriseMasterySet(subjectSkills, progMap)
+		questions = e.buildSurpriseMasterySet(subjectSkills, progMap, learningDayFn)
 	default:
 		return PlaySession{}, fmt.Errorf("unsupported mode: %s", mode)
 	}
@@ -320,7 +334,7 @@ func (e *Engine) buildRevengeSet(subjectSkills []curriculum.Skill, progMap map[s
 	return qs
 }
 
-func (e *Engine) buildSurpriseMasterySet(subjectSkills []curriculum.Skill, progMap map[string]SkillProgress) []curriculum.Question {
+func (e *Engine) buildSurpriseMasterySet(subjectSkills []curriculum.Skill, progMap map[string]SkillProgress, learningDayFn func(time.Time) string) []curriculum.Question {
 	now := e.clock.Now()
 	qs := make([]curriculum.Question, 0)
 	for i, sk := range subjectSkills {
@@ -328,7 +342,7 @@ func (e *Engine) buildSurpriseMasterySet(subjectSkills []curriculum.Skill, progM
 		if !ok {
 			continue
 		}
-		if p.MasteryState == StateCrownReady && p.NextReviewAt != nil && !now.Before(*p.NextReviewAt) {
+		if IsDueForSurpriseMastery(p, now, learningDayFn) {
 			q := e.pickQuestionForSkill(sk.ID, sk.SubjectID == "japanese" && i%2 == 1, false)
 			q.Role = "surprise_mastery"
 			if q.Format == "handwriting" {
@@ -364,12 +378,16 @@ func (e *Engine) pickQuestionForSkill(skillID string, preferHandwriting bool, in
 }
 
 func (e *Engine) RecordBatch(ctx context.Context, childID string, inputs []AttemptInput) ([]AttemptOutcome, int, error) {
+	return e.RecordBatchForDay(ctx, childID, inputs, nil, nil)
+}
+
+func (e *Engine) RecordBatchForDay(ctx context.Context, childID string, inputs []AttemptInput, learningDayFn func(time.Time) string, nextReviewFn func(time.Time) time.Time) ([]AttemptOutcome, int, error) {
 	outcomes := make([]AttemptOutcome, 0, len(inputs))
 	totalStones := 0
 	now := e.clock.Now()
 
 	for _, in := range inputs {
-		outcome, err := e.recordSingleAttempt(ctx, childID, in, now)
+		outcome, err := e.recordSingleAttempt(ctx, childID, in, now, learningDayFn, nextReviewFn)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -389,7 +407,7 @@ type evaluatedAttempt struct {
 	answeredAt    time.Time
 }
 
-func (e *Engine) recordSingleAttempt(ctx context.Context, childID string, in AttemptInput, now time.Time) (AttemptOutcome, error) {
+func (e *Engine) recordSingleAttempt(ctx context.Context, childID string, in AttemptInput, now time.Time, learningDayFn func(time.Time) string, nextReviewFn func(time.Time) time.Time) (AttemptOutcome, error) {
 	clientEventID, dupOutcome, isDup, err := e.resolveClientEvent(ctx, childID, in)
 	if err != nil || isDup {
 		return dupOutcome, err
@@ -446,7 +464,7 @@ func (e *Engine) recordSingleAttempt(ctx context.Context, childID string, in Att
 	if !ev.isCorrect {
 		e.applyIncorrectAttempt(ctx, childID, in.SkillID, ev.discoveryType, ev.answeredAt, &prog, &outcome)
 	} else {
-		e.applyCorrectAttempt(ctx, childID, in, ev.answeredAt, &prog, &outcome)
+		e.applyCorrectAttempt(ctx, childID, in, ev.answeredAt, learningDayFn, nextReviewFn, &prog, &outcome)
 	}
 
 	if err := e.store.UpsertProgress(ctx, prog); err != nil {
@@ -540,17 +558,17 @@ func (e *Engine) applyIncorrectAttempt(ctx context.Context, childID, skillID, di
 	e.ensureOpenCycle(ctx, childID, skillID, discoveryType, answeredAt)
 }
 
-func (e *Engine) applyCorrectAttempt(ctx context.Context, childID string, in AttemptInput, answeredAt time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
+func (e *Engine) applyCorrectAttempt(ctx context.Context, childID string, in AttemptInput, answeredAt time.Time, learningDayFn func(time.Time) string, nextReviewFn func(time.Time) time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
 	prog.ConsecutiveMisses = 0
 	switch SessionMode(in.Mode) {
 	case ModePractice:
 		applyPracticeSuccess(in.UsedHint, prog, outcome)
 	case ModeCrownTest:
-		applyCrownTestSuccess(in.UsedHint, answeredAt, prog, outcome)
+		applyCrownTestSuccess(in.UsedHint, answeredAt, nextReviewFn, prog, outcome)
 	case ModeRevenge:
-		e.applyRevengeSuccess(ctx, childID, in, answeredAt, prog, outcome)
+		e.applyRevengeSuccess(ctx, childID, in, answeredAt, nextReviewFn, prog, outcome)
 	case ModeSurpriseMastery:
-		e.applySurpriseMasterySuccess(ctx, childID, in, answeredAt, prog, outcome)
+		e.applySurpriseMasterySuccess(ctx, childID, in, answeredAt, learningDayFn, nextReviewFn, prog, outcome)
 	default:
 	}
 }
@@ -572,7 +590,14 @@ func applyPracticeSuccess(usedHint bool, prog *SkillProgress, outcome *AttemptOu
 	outcome.Message = "やったね！かりクリア🌱"
 }
 
-func applyCrownTestSuccess(usedHint bool, answeredAt time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
+func computeNextReviewAt(answeredAt time.Time, nextReviewFn func(time.Time) time.Time) time.Time {
+	if nextReviewFn != nil {
+		return nextReviewFn(answeredAt)
+	}
+	return answeredAt.Add(DelayedReviewWaitDuration)
+}
+
+func applyCrownTestSuccess(usedHint bool, answeredAt time.Time, nextReviewFn func(time.Time) time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
 	if usedHint {
 		if prog.MasteryState == StateNew {
 			prog.MasteryState = StatePracticing
@@ -582,7 +607,7 @@ func applyCrownTestSuccess(usedHint bool, answeredAt time.Time, prog *SkillProgr
 		return
 	}
 	prog.PracticeCleared = true
-	nextRev := answeredAt.Add(DelayedReviewWaitDuration)
+	nextRev := computeNextReviewAt(answeredAt, nextReviewFn)
 	prog.NextReviewAt = &nextRev
 	if prog.MasteryState != StateMastered {
 		prog.MasteryState = StateCrownReady
@@ -591,7 +616,7 @@ func applyCrownTestSuccess(usedHint bool, answeredAt time.Time, prog *SkillProgr
 	outcome.Message = "すごい！おうかん チャレンジ とっぱ👑"
 }
 
-func (e *Engine) applyRevengeSuccess(ctx context.Context, childID string, in AttemptInput, answeredAt time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
+func (e *Engine) applyRevengeSuccess(ctx context.Context, childID string, in AttemptInput, answeredAt time.Time, nextReviewFn func(time.Time) time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
 	if in.UsedHint || !in.DiscoveryCompleted {
 		outcome.NeedsDiscovery = !in.DiscoveryCompleted
 		outcome.StonesAwarded = 0
@@ -599,7 +624,7 @@ func (e *Engine) applyRevengeSuccess(ctx context.Context, childID string, in Att
 		return
 	}
 	prog.PracticeCleared = true
-	nextRev := answeredAt.Add(DelayedReviewWaitDuration)
+	nextRev := computeNextReviewAt(answeredAt, nextReviewFn)
 	prog.NextReviewAt = &nextRev
 	prog.MasteryState = StateCrownReady
 	outcome.StonesAwarded = RewardRevengeStones
@@ -607,8 +632,8 @@ func (e *Engine) applyRevengeSuccess(ctx context.Context, childID string, in Att
 	e.markLatestCycleRevenge(ctx, childID, in.SkillID, answeredAt)
 }
 
-func (e *Engine) applySurpriseMasterySuccess(ctx context.Context, childID string, in AttemptInput, answeredAt time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
-	isEligible := prog.MasteryState == StateCrownReady && prog.NextReviewAt != nil && !answeredAt.Before(*prog.NextReviewAt)
+func (e *Engine) applySurpriseMasterySuccess(ctx context.Context, childID string, in AttemptInput, answeredAt time.Time, learningDayFn func(time.Time) string, nextReviewFn func(time.Time) time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
+	isEligible := IsDueForSurpriseMastery(*prog, answeredAt, learningDayFn)
 	isFastEnough := in.ResponseMs <= SurpriseMasteryFastMs
 	if !in.UsedHint && isEligible && isFastEnough {
 		prog.PracticeCleared = true
@@ -621,7 +646,7 @@ func (e *Engine) applySurpriseMasterySuccess(ctx context.Context, childID string
 		return
 	}
 	if prog.MasteryState == StateCrownReady {
-		nextRev := answeredAt.Add(DelayedReviewWaitDuration)
+		nextRev := computeNextReviewAt(answeredAt, nextReviewFn)
 		prog.NextReviewAt = &nextRev
 	}
 	outcome.StonesAwarded = RewardPracticeStones

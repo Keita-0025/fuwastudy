@@ -2,6 +2,7 @@ package family
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -12,7 +13,7 @@ import (
 var jstLoc = time.FixedZone("Asia/Tokyo", 9*60*60)
 
 type SummaryReader interface {
-	BuildDailyPositiveSummary(ctx context.Context, childID string, day time.Time) (analytics.DailyPositiveSummary, error)
+	BuildDailyPositiveSummaryForDay(ctx context.Context, childID, targetDay string, dayOf func(time.Time) string) (analytics.DailyPositiveSummary, error)
 }
 
 type Notifier interface {
@@ -45,8 +46,27 @@ func NewReportService(store Store, summaryReader SummaryReader, notifier Notifie
 }
 
 func (s *ReportService) BuildPreview(ctx context.Context, acc Account) (LineReportRecord, error) {
-	now := s.clock.Now().In(jstLoc)
-	summary, err := s.summaryReader.BuildDailyPositiveSummary(ctx, acc.ChildID, now)
+	return s.BuildPreviewForChild(ctx, acc, ChildProfile{
+		ID:       acc.ChildID,
+		FamilyID: acc.ID,
+		Name:     acc.ChildName,
+	})
+}
+
+func (s *ReportService) BuildPreviewForChild(ctx context.Context, acc Account, child ChildProfile) (LineReportRecord, error) {
+	rawNow := s.clock.Now()
+	tz := acc.EffectiveTimezone()
+	rollover := acc.EffectiveDayRolloverHour()
+	reportDate := LearningDayOrDefault(rawNow, tz, rollover)
+	loc, err := loadTimezone(tz)
+	if err != nil {
+		loc = jstLoc
+	}
+	now := rawNow.In(loc)
+
+	summary, err := s.summaryReader.BuildDailyPositiveSummaryForDay(ctx, child.ID, reportDate, func(t time.Time) string {
+		return LearningDayOrDefault(t, tz, rollover)
+	})
 	if err != nil {
 		return LineReportRecord{}, err
 	}
@@ -81,7 +101,7 @@ func (s *ReportService) BuildPreview(ctx context.Context, acc Account) (LineRepo
 	}
 
 	messageText := strings.Join([]string{
-		fmt.Sprintf("【ふわスタ きょうの %s レポート】", acc.ChildName),
+		fmt.Sprintf("【ふわスタ きょうの %s レポート】", child.Name),
 		"🌟 きょうのがんばり",
 		highlights,
 		"",
@@ -97,7 +117,7 @@ func (s *ReportService) BuildPreview(ctx context.Context, acc Account) (LineRepo
 	return LineReportRecord{
 		ID:                  s.ids.NewID("rep"),
 		FamilyID:            acc.ID,
-		Date:                now.Format("2006-01-02"),
+		Date:                reportDate,
 		DeliveryMode:        s.notifier.Mode(),
 		Status:              "preview",
 		Highlights:          highlights,
@@ -111,7 +131,15 @@ func (s *ReportService) BuildPreview(ctx context.Context, acc Account) (LineRepo
 }
 
 func (s *ReportService) SendDailyReport(ctx context.Context, acc Account) (LineReportRecord, error) {
-	rec, err := s.BuildPreview(ctx, acc)
+	return s.SendDailyReportForChild(ctx, acc, ChildProfile{
+		ID:       acc.ChildID,
+		FamilyID: acc.ID,
+		Name:     acc.ChildName,
+	})
+}
+
+func (s *ReportService) SendDailyReportForChild(ctx context.Context, acc Account, child ChildProfile) (LineReportRecord, error) {
+	rec, err := s.BuildPreviewForChild(ctx, acc, child)
 	if err != nil {
 		return LineReportRecord{}, err
 	}
@@ -134,7 +162,15 @@ func (s *ReportService) SendDailyReport(ctx context.Context, acc Account) (LineR
 }
 
 func (s *ReportService) GetPreviewAndHistory(ctx context.Context, acc Account) (LineReportPreviewResponse, error) {
-	preview, err := s.BuildPreview(ctx, acc)
+	return s.GetPreviewAndHistoryForChild(ctx, acc, ChildProfile{
+		ID:       acc.ChildID,
+		FamilyID: acc.ID,
+		Name:     acc.ChildName,
+	})
+}
+
+func (s *ReportService) GetPreviewAndHistoryForChild(ctx context.Context, acc Account, child ChildProfile) (LineReportPreviewResponse, error) {
+	preview, err := s.BuildPreviewForChild(ctx, acc, child)
 	if err != nil {
 		return LineReportPreviewResponse{}, err
 	}
@@ -154,12 +190,24 @@ func (s *ReportService) RunDailyJob(ctx context.Context) (LineReportRecord, erro
 		return LineReportRecord{}, err
 	}
 	var last LineReportRecord
+	var errs []error
 	for _, acc := range accounts {
-		rec, err := s.SendDailyReport(ctx, acc)
+		children, err := s.store.ListChildren(ctx, acc.ID)
 		if err != nil {
-			return rec, err
+			errs = append(errs, err)
+			continue
 		}
-		last = rec
+		if len(children) == 0 {
+			children = []ChildProfile{{ID: acc.ChildID, FamilyID: acc.ID, Name: acc.ChildName}}
+		}
+		for _, child := range children {
+			rec, err := s.SendDailyReportForChild(ctx, acc, child)
+			if err != nil {
+				errs = append(errs, err)
+				continue
+			}
+			last = rec
+		}
 	}
-	return last, nil
+	return last, errors.Join(errs...)
 }

@@ -20,13 +20,20 @@ import (
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/reward"
 )
 
-func newTestServer(t *testing.T) (*httpapi.Server, string) {
+type testEnv struct {
+	srv       *httpapi.Server
+	clk       *platform.FixedClock
+	famStore  *family.MemoryStore
+	jobSecret string
+}
+
+func newTestEnv(t *testing.T, start time.Time) *testEnv {
 	t.Helper()
 	repo, err := curriculum.LoadFromDir(filepath.Join("..", "..", "..", "..", "content"))
 	if err != nil {
 		t.Fatalf("load content: %v", err)
 	}
-	clk := &platform.FixedClock{Current: time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)}
+	clk := &platform.FixedClock{Current: start}
 	rng := platform.CryptoRandom{}
 	cfg := platform.Config{
 		StorageMode:       "local",
@@ -65,7 +72,34 @@ func newTestServer(t *testing.T) (*httpapi.Server, string) {
 		Auth:         authSvc,
 		FamilyReport: reportSvc,
 	})
-	return srv, cfg.InternalJobSecret
+	return &testEnv{srv: srv, clk: clk, famStore: famStore, jobSecret: cfg.InternalJobSecret}
+}
+
+func newTestServer(t *testing.T) (*httpapi.Server, string) {
+	t.Helper()
+	env := newTestEnv(t, time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC))
+	return env.srv, env.jobSecret
+}
+
+func loginAndUnlockParent(t *testing.T, srv *httpapi.Server) *http.Cookie {
+	t.Helper()
+	loginBody, _ := json.Marshal(map[string]string{"email": "mom@example.com", "password": "pw-unit-test"})
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(loginBody)))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login status = %d", rec.Code)
+	}
+	cookie := rec.Result().Cookies()[0]
+
+	pinBody, _ := json.Marshal(map[string]string{"pin": "7391"})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/parent-pin/verify", bytes.NewReader(pinBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PIN verify failed: %d", rec.Code)
+	}
+	return cookie
 }
 
 func TestSecurityAuthPINLockoutAssetsAndSVGBan(t *testing.T) {
@@ -150,5 +184,346 @@ func TestSecurityAuthPINLockoutAssetsAndSVGBan(t *testing.T) {
 	srv.ServeHTTP(rec, jobReq)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("internal job status = %d", rec.Code)
+	}
+}
+
+func TestMultiChildIsolationAndCrossFamilySwitchRejection(t *testing.T) {
+	env := newTestEnv(t, time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC))
+	rng := platform.CryptoRandom{}
+	pwHash, _ := family.HashSecret("other-pw", rng.Bytes)
+	pinHash, _ := family.HashSecret("9999", rng.Bytes)
+	_ = env.famStore.UpsertAccount(context.Background(), family.Account{
+		ID:              "fam_other",
+		Email:           "other@example.com",
+		PasswordHash:    pwHash,
+		ParentPINHash:   pinHash,
+		ChildID:         "child_other_family",
+		ChildName:       "ゆうと",
+		Timezone:        "Asia/Tokyo",
+		DayRolloverHour: 4,
+		StartedAt:       env.clk.Now(),
+	})
+	_ = env.famStore.CreateChild(context.Background(), family.ChildProfile{
+		ID:        "child_other_family",
+		FamilyID:  "fam_other",
+		Name:      "ゆうと",
+		ThemeID:   "sky",
+		StartedAt: env.clk.Now(),
+		CreatedAt: env.clk.Now(),
+	})
+
+	loginOnlyBody, _ := json.Marshal(map[string]string{"email": "mom@example.com", "password": "pw-unit-test"})
+	rec := httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(loginOnlyBody)))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login status = %d", rec.Code)
+	}
+	lockedCookie := rec.Result().Cookies()[0]
+	for _, check := range []struct {
+		method string
+		path   string
+		body   string
+	}{
+		{http.MethodGet, "/api/v1/parent/children", ""},
+		{http.MethodPost, "/api/v1/parent/children", `{"name":"そうた","theme_id":"sky"}`},
+		{http.MethodPost, "/api/v1/auth/active-child", `{"child_id":"child_primary"}`},
+	} {
+		req := httptest.NewRequest(check.method, check.path, bytes.NewBufferString(check.body))
+		req.AddCookie(lockedCookie)
+		rec = httptest.NewRecorder()
+		env.srv.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("%s %s without parent PIN = %d, want 403", check.method, check.path, rec.Code)
+		}
+	}
+
+	cookie := loginAndUnlockParent(t, env.srv)
+
+	createBody, _ := json.Marshal(map[string]string{"name": "そうた", "theme_id": "lavender"})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/parent/children", bytes.NewReader(createBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create child status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var child2 family.ChildProfile
+	if err := json.Unmarshal(rec.Body.Bytes(), &child2); err != nil {
+		t.Fatalf("decode child2: %v", err)
+	}
+	if child2.ID == "" || child2.Name != "そうた" || child2.ThemeID != "lavender" {
+		t.Fatalf("unexpected child2: %+v", child2)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/parent/children", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("list children status = %d", rec.Code)
+	}
+	var listResp struct {
+		Children      []family.ChildProfile `json:"children"`
+		ActiveChildID string                `json:"active_child_id"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &listResp)
+	if len(listResp.Children) != 2 || listResp.ActiveChildID != "child_primary" {
+		t.Fatalf("unexpected children list: %+v", listResp)
+	}
+
+	batchBody, _ := json.Marshal(map[string]any{
+		"attempts": []map[string]any{{
+			"client_event_id": "ev_c1_1",
+			"session_id":      "sess_c1",
+			"question_id":     "q_jp_hira_あ_listen",
+			"skill_id":        "jp_hira_あ",
+			"subject_id":      "japanese",
+			"mode":            "crown_test",
+			"selected_id":     "opt_あ",
+			"expected_id":     "opt_あ",
+			"is_correct":      true,
+			"response_ms":     1200,
+			"answered_at":     env.clk.Now().Format(time.RFC3339),
+		}},
+	})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/pdca/attempts/batch", bytes.NewReader(batchBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("attempt batch status = %d", rec.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/rewards/login-bonus", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login bonus status = %d", rec.Code)
+	}
+
+	switchBody, _ := json.Marshal(map[string]string{"child_id": child2.ID})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth/active-child", bytes.NewReader(switchBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("switch child status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var sessView family.AuthSessionView
+	_ = json.Unmarshal(rec.Body.Bytes(), &sessView)
+	if sessView.ActiveChildID != child2.ID || sessView.ChildID != child2.ID || sessView.ChildName != "そうた" || sessView.Timezone != "Asia/Tokyo" || sessView.DayRolloverHour != 4 {
+		t.Fatalf("unexpected session view after switch: %+v", sessView)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/assets/handwriting/child_primary/sample.png", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 when accessing sibling handwriting asset, got %d", rec.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/rewards/state", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	var child2Reward reward.RewardState
+	_ = json.Unmarshal(rec.Body.Bytes(), &child2Reward)
+	if child2Reward.ThemeID != "lavender" || child2Reward.ClaimedToday || child2Reward.Stones != 60 {
+		t.Fatalf("child2 reward state must be isolated from child1, got %+v", child2Reward)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/parent/analytics", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	var child2Analytics analytics.DashboardReport
+	_ = json.Unmarshal(rec.Body.Bytes(), &child2Analytics)
+	if len(child2Analytics.SkillStats) != 0 {
+		t.Fatalf("child2 analytics must be empty, got %d skill stats", len(child2Analytics.SkillStats))
+	}
+
+	crossBody, _ := json.Marshal(map[string]string{"child_id": "child_other_family"})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth/active-child", bytes.NewReader(crossBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for cross-family child switch, got %d", rec.Code)
+	}
+
+	switchBackBody, _ := json.Marshal(map[string]string{"child_id": "child_primary"})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth/active-child", bytes.NewReader(switchBackBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("switch back to child1 failed: %d", rec.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/rewards/state", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	var child1Reward reward.RewardState
+	_ = json.Unmarshal(rec.Body.Bytes(), &child1Reward)
+	if !child1Reward.ClaimedToday || child1Reward.Stones != 120 {
+		t.Fatalf("child1 reward state must remain intact (claimed_today=true, stones=120), got %+v", child1Reward)
+	}
+}
+
+func TestLearningDayRolloverIntegrationAcrossEndpoints(t *testing.T) {
+	jst, err := time.LoadLocation("Asia/Tokyo")
+	if err != nil {
+		t.Fatalf("load jst: %v", err)
+	}
+	env := newTestEnv(t, time.Date(2026, 12, 10, 20, 0, 0, 0, jst))
+	cookie := loginAndUnlockParent(t, env.srv)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/rewards/login-bonus", nil)
+	req.AddCookie(cookie)
+	rec := httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	var bonus1 reward.LoginBonusResult
+	_ = json.Unmarshal(rec.Body.Bytes(), &bonus1)
+	if bonus1.AlreadyClaimed || bonus1.LoginStreak != 1 {
+		t.Fatalf("initial login bonus unexpected: %+v", bonus1)
+	}
+
+	crownBody, _ := json.Marshal(map[string]any{
+		"attempts": []map[string]any{{
+			"client_event_id": "ev_crown_roll",
+			"session_id":      "sess_crown",
+			"question_id":     "q_jp_hira_あ_listen",
+			"skill_id":        "jp_hira_あ",
+			"subject_id":      "japanese",
+			"mode":            "crown_test",
+			"selected_id":     "opt_あ",
+			"expected_id":     "opt_あ",
+			"is_correct":      true,
+			"response_ms":     1200,
+			"answered_at":     env.clk.Now().Format(time.RFC3339),
+		}},
+	})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/pdca/attempts/batch", bytes.NewReader(crownBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("crown attempt status = %d", rec.Code)
+	}
+
+	env.clk.Current = time.Date(2026, 12, 11, 3, 59, 59, 0, jst)
+
+	pinBody, _ := json.Marshal(map[string]string{"pin": "7391"})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth/parent-pin/verify", bytes.NewReader(pinBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("re-verify PIN status = %d", rec.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/rewards/login-bonus", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	var bonusBefore reward.LoginBonusResult
+	_ = json.Unmarshal(rec.Body.Bytes(), &bonusBefore)
+	if !bonusBefore.AlreadyClaimed {
+		t.Fatalf("03:59:59 JST must still be same learning day: %+v", bonusBefore)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/parent/line-report/preview", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("LINE preview before 04:00 status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var lineBefore family.LineReportPreviewResponse
+	_ = json.Unmarshal(rec.Body.Bytes(), &lineBefore)
+	if lineBefore.Preview.Date != "2026-12-10" {
+		t.Fatalf("LINE report before 04:00 JST date = %q, want 2026-12-10", lineBefore.Preview.Date)
+	}
+
+	surpEarlyBody, _ := json.Marshal(map[string]any{
+		"attempts": []map[string]any{{
+			"client_event_id": "ev_surp_early",
+			"session_id":      "sess_surp_1",
+			"question_id":     "q_jp_hira_あ_listen",
+			"skill_id":        "jp_hira_あ",
+			"subject_id":      "japanese",
+			"mode":            "surprise_mastery",
+			"selected_id":     "opt_あ",
+			"expected_id":     "opt_あ",
+			"is_correct":      true,
+			"response_ms":     1200,
+			"answered_at":     env.clk.Now().Format(time.RFC3339),
+		}},
+	})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/pdca/attempts/batch", bytes.NewReader(surpEarlyBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	var surpEarlyResp struct {
+		Outcomes []pdca.AttemptOutcome `json:"outcomes"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &surpEarlyResp)
+	if surpEarlyResp.Outcomes[0].MasteryState == pdca.StateMastered {
+		t.Fatal("must not master before 04:00 JST rollover")
+	}
+
+	env.clk.Current = time.Date(2026, 12, 11, 4, 0, 0, 0, jst)
+
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/rewards/login-bonus", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	var bonusAfter reward.LoginBonusResult
+	_ = json.Unmarshal(rec.Body.Bytes(), &bonusAfter)
+	if bonusAfter.AlreadyClaimed || bonusAfter.LoginStreak != 2 {
+		t.Fatalf("04:00:00 JST must roll over to next day streak=2: %+v", bonusAfter)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/parent/line-report/preview", nil)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("LINE preview at 04:00 status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var lineAfter family.LineReportPreviewResponse
+	_ = json.Unmarshal(rec.Body.Bytes(), &lineAfter)
+	if lineAfter.Preview.Date != "2026-12-11" {
+		t.Fatalf("LINE report at 04:00 JST date = %q, want 2026-12-11", lineAfter.Preview.Date)
+	}
+
+	surpAfterBody, _ := json.Marshal(map[string]any{
+		"attempts": []map[string]any{{
+			"client_event_id": "ev_surp_after",
+			"session_id":      "sess_surp_2",
+			"question_id":     "q_jp_hira_あ_listen",
+			"skill_id":        "jp_hira_あ",
+			"subject_id":      "japanese",
+			"mode":            "surprise_mastery",
+			"selected_id":     "opt_あ",
+			"expected_id":     "opt_あ",
+			"is_correct":      true,
+			"response_ms":     1200,
+			"answered_at":     env.clk.Now().Format(time.RFC3339),
+		}},
+	})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/pdca/attempts/batch", bytes.NewReader(surpAfterBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	var surpAfterResp struct {
+		Outcomes []pdca.AttemptOutcome `json:"outcomes"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &surpAfterResp)
+	if surpAfterResp.Outcomes[0].MasteryState != pdca.StateMastered {
+		t.Fatalf("expected StateMastered at 04:00 JST rollover, got %+v", surpAfterResp.Outcomes[0])
 	}
 }
