@@ -101,3 +101,10 @@ export function computeSessionProgressPct(currentIndex: number, totalQuestions: 
   }
   return Math.min(100, Math.max(0, ((currentIndex + 1) / totalQuestions) * 100));
 }
+
+export function isQuestionAudioDisabled(question: {
+  audio_off: boolean;
+  allow_audio_read?: boolean;
+}): boolean {
+  return question.audio_off || question.allow_audio_read === false;
+}

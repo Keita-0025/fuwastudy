@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type AdventureUnitNode,
+  canStartStageSession,
+  computeUnitProgressPct,
+  getStageStatusMeta,
+  pickDefaultAdventureUnitId,
+  sortAdventureUnits,
+  summarizeSubjectAdventure,
+} from '../domain/adventureMap';
+import {
   MAX_CHILD_NAME_LENGTH,
   findActiveChild,
   formatLearningDayRule,
@@ -50,6 +59,7 @@ import {
   evaluateMissOutcome,
   getHandwritingGuideBadge,
   getSessionModeLabel,
+  isQuestionAudioDisabled,
   isRapidTapBlocked,
   isTestSessionMode,
   resolveEffectiveAttemptMode,
@@ -578,5 +588,96 @@ describe('domain/childProfiles', () => {
     expect(findActiveChild(list, 'c2')?.name).toBe('そうた');
     expect(findActiveChild(list, 'unknown')?.id).toBe('c1');
     expect(findActiveChild([], 'c1')).toBeUndefined();
+  });
+});
+
+describe('domain/adventureMap and silent audio guard', () => {
+  it('evaluates isQuestionAudioDisabled across audio_off and allow_audio_read combinations', () => {
+    expect(isQuestionAudioDisabled({ audio_off: true, allow_audio_read: true })).toBe(true);
+    expect(isQuestionAudioDisabled({ audio_off: false, allow_audio_read: false })).toBe(true);
+    expect(isQuestionAudioDisabled({ audio_off: false, allow_audio_read: true })).toBe(false);
+    expect(isQuestionAudioDisabled({ audio_off: false })).toBe(false);
+  });
+
+  it('sorts units, picks active stage, computes progress, and checks playability', () => {
+    const u3: AdventureUnitNode = {
+      id: 'math-u3',
+      subject_id: 'math',
+      title: 'ひきざん',
+      order: 3,
+      crown_test_ready: false,
+      unlocked: false,
+      boss_cleared: false,
+      cleared_count: 0,
+      mastered_count: 0,
+      total_count: 4,
+      stage_status: 'locked',
+    };
+    const u1: AdventureUnitNode = {
+      id: 'math-u1',
+      subject_id: 'math',
+      title: '10までのかず',
+      order: 1,
+      crown_test_ready: true,
+      unlocked: true,
+      boss_cleared: true,
+      cleared_count: 5,
+      mastered_count: 5,
+      total_count: 5,
+      stage_status: 'mastered',
+    };
+    const u2: AdventureUnitNode = {
+      id: 'math-u2',
+      subject_id: 'math',
+      title: 'たしざん',
+      order: 2,
+      crown_test_ready: true,
+      unlocked: true,
+      boss_cleared: false,
+      cleared_count: 3,
+      mastered_count: 0,
+      total_count: 5,
+      stage_status: 'boss_ready',
+    };
+    const units: AdventureUnitNode[] = [u3, u1, u2];
+
+    const sorted = sortAdventureUnits(units);
+    expect(sorted.map((u) => u.id)).toEqual(['math-u1', 'math-u2', 'math-u3']);
+    expect(pickDefaultAdventureUnitId(units)).toBe('math-u2');
+    expect(canStartStageSession({ unlocked: true, stage_status: 'boss_ready' })).toBe(true);
+    expect(canStartStageSession({ unlocked: false, stage_status: 'locked' })).toBe(false);
+    expect(canStartStageSession({ unlocked: true, stage_status: 'locked' })).toBe(false);
+
+    expect(computeUnitProgressPct(3, 5)).toBe(60);
+    expect(computeUnitProgressPct(10, 5)).toBe(100);
+    expect(computeUnitProgressPct(-1, 5)).toBe(0);
+    expect(computeUnitProgressPct(1, 0)).toBe(0);
+
+    expect(summarizeSubjectAdventure(units)).toEqual({
+      totalStages: 3,
+      unlockedStages: 2,
+      bossClearedStages: 1,
+      masteredStages: 1,
+      activeStageTitle: 'たしざん',
+    });
+
+    expect(getStageStatusMeta('locked').canPlay).toBe(false);
+    expect(getStageStatusMeta('boss_ready').highlightBoss).toBe(true);
+    expect(getStageStatusMeta('cleared').icon).toBe('🌟');
+    expect(getStageStatusMeta('mastered').badge).toContain('マスター');
+    expect(getStageStatusMeta('active').canPlay).toBe(true);
+
+    expect(
+      pickDefaultAdventureUnitId([
+        { ...u3, unlocked: false, stage_status: 'locked' },
+        { ...u1, unlocked: false, stage_status: 'locked' },
+      ]),
+    ).toBeUndefined();
+    expect(
+      pickDefaultAdventureUnitId([
+        { ...u1, order: 1, unlocked: true, boss_cleared: true, stage_status: 'cleared' },
+        { ...u2, order: 2, unlocked: true, boss_cleared: true, stage_status: 'mastered' },
+      ]),
+    ).toBe('math-u2');
   });
 });

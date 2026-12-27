@@ -185,6 +185,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlaySession'
+        '400':
+          description: 不正なリクエストまたはロック中ステージ指定
 
   /api/v1/pdca/attempts/batch:
     post:
@@ -577,7 +579,7 @@ components:
 
     UnitBlock:
       type: object
-      required: [id, subject_id, title, order, skill_ids, crown_test_ready]
+      required: [id, subject_id, title, order, skill_ids, crown_test_ready, unlocked, boss_cleared, cleared_count, mastered_count, total_count, stage_status]
       properties:
         id: { type: string }
         subject_id: { type: string }
@@ -587,6 +589,14 @@ components:
           type: array
           items: { type: string }
         crown_test_ready: { type: boolean }
+        unlocked: { type: boolean }
+        boss_cleared: { type: boolean }
+        cleared_count: { type: integer }
+        mastered_count: { type: integer }
+        total_count: { type: integer }
+        stage_status:
+          type: string
+          enum: [locked, active, boss_ready, cleared, mastered]
 
     CurriculumTreeResponse:
       type: object
@@ -608,7 +618,9 @@ components:
       required: [subject_id, mode]
       properties:
         subject_id: { type: string }
-        unit_id: { type: string }
+        unit_id:
+          type: string
+          description: 解放済みステージ（ユニット）ID。practice でも指定可。ロック中ステージ指定時は 400 エラー。
         mode:
           type: string
           enum: [practice, crown_test, revenge, surprise_mastery]
@@ -636,7 +648,7 @@ components:
 
     QuestionItem:
       type: object
-      required: [id, skill_id, subject_id, layer, format, prompt, speak_text, speak_lang, options, answer_id, role]
+      required: [id, skill_id, subject_id, layer, format, prompt, speak_text, speak_lang, allow_audio_read, target_response_ms, options, answer_id, role]
       properties:
         id: { type: string }
         skill_id: { type: string }
@@ -650,6 +662,8 @@ components:
         speak_lang: { type: string, enum: [ja-JP, en-US] }
         audio_url: { type: string }
         audio_off: { type: boolean }
+        allow_audio_read: { type: boolean }
+        target_response_ms: { type: integer }
         visual_emoji: { type: string }
         clock_hour: { type: integer }
         clock_minute: { type: integer }

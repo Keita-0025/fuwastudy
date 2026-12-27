@@ -55,6 +55,8 @@ type Question struct {
 	SpeakLang        string           `json:"speak_lang"`
 	AudioURL         string           `json:"audio_url,omitempty"`
 	AudioOff         bool             `json:"audio_off"`
+	AllowAudioRead   bool             `json:"allow_audio_read"`
+	TargetResponseMs int              `json:"target_response_ms"`
 	VisualEmoji      string           `json:"visual_emoji,omitempty"`
 	ClockHour        int              `json:"clock_hour,omitempty"`
 	ClockMinute      int              `json:"clock_minute,omitempty"`
@@ -67,6 +69,46 @@ type Question struct {
 	DifficultyTag    string           `json:"difficulty_tag,omitempty"`
 	ConfusionPairKey string           `json:"confusion_pair_key,omitempty"`
 	Discovery        *DiscoveryConfig `json:"discovery,omitempty"`
+}
+
+const (
+	DefaultLayer1ChoiceTargetMs  = 4000
+	DefaultHandwritingTargetMs   = 12000
+	DefaultLayer2ReadingTargetMs = 9000
+	DefaultLayer3ThinkTargetMs   = 10000
+)
+
+func DefaultTargetResponseMs(q Question) int {
+	switch {
+	case q.Format == "handwriting":
+		return DefaultHandwritingTargetMs
+	case q.Layer == 2 || q.Format == "sentence_picture":
+		return DefaultLayer2ReadingTargetMs
+	case q.Layer == 3 || q.Format == "thinking_choice":
+		return DefaultLayer3ThinkTargetMs
+	default:
+		return DefaultLayer1ChoiceTargetMs
+	}
+}
+
+func (q Question) EffectiveTargetResponseMs() int {
+	if q.TargetResponseMs > 0 {
+		return q.TargetResponseMs
+	}
+	return DefaultTargetResponseMs(q)
+}
+
+func NormalizeQuestion(q Question) Question {
+	if q.Format == "sentence_picture" {
+		q.AudioOff = true
+		q.AllowAudioRead = false
+	} else {
+		q.AllowAudioRead = !q.AudioOff
+	}
+	if q.TargetResponseMs <= 0 {
+		q.TargetResponseMs = DefaultTargetResponseMs(q)
+	}
+	return q
 }
 
 type SecretLetter struct {

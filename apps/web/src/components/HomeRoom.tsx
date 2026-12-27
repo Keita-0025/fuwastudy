@@ -5,12 +5,9 @@ import {
   computeLearningMilestoneSummary,
   computeNextTotalLoginMilestone,
   computeParentHoldProgress,
-  computeSubjectProgress,
   computeTicketProgressPct,
   countUnreadLetters,
-  formatWelcomeBackMessage,
   getHomeMascotSpeech,
-  getSubjectLayerBadge,
 } from '../domain/rewardsAndHome';
 import { playSparkleChime } from '../lib/audio';
 import { THEME_LIST, THEME_PALETTES } from '../lib/themes';
@@ -21,10 +18,10 @@ import type {
   RealRewardTicket,
   RewardState,
   SessionMode,
-  SubjectPlugin,
   ThemeId,
-  UnitBlock,
 } from '../types/api';
+import { AdventureMap } from './AdventureMap';
+import { HomeCelebrationBanner } from './HomeCelebrationBanner';
 import { MascotStage } from './MascotStage';
 
 interface HomeRoomProps {
@@ -41,154 +38,6 @@ interface HomeRoomProps {
   onStartSubject: (subjectId: string, mode: SessionMode, unitId?: string) => void;
   onOpenTab: (tab: 'gacha' | 'letters') => void;
   onRequestParentGate: () => void;
-}
-
-function RewardCelebrationBanner({
-  loginBonusBanner,
-  recentLearningMilestones,
-  onDismiss,
-}: {
-  loginBonusBanner?: LoginBonusResponse | null;
-  recentLearningMilestones: MilestoneAward[];
-  onDismiss?: () => void;
-}) {
-  const hasLoginBanner = Boolean(loginBonusBanner && !loginBonusBanner.already_claimed);
-  const hasLearningBanner = recentLearningMilestones.length > 0;
-  if (!hasLoginBanner && !hasLearningBanner) return null;
-
-  return (
-    <motion.section
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-amber-100 via-pink-100 to-purple-100 border-2 border-amber-300 shadow-lg flex flex-col gap-2.5"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
-          {loginBonusBanner && !loginBonusBanner.already_claimed && (
-            <>
-              {loginBonusBanner.welcome_back && (
-                <div className="text-sm sm:text-base font-black text-rose-700">
-                  🌸 {formatWelcomeBackMessage(loginBonusBanner.total_login_days)}
-                </div>
-              )}
-              <div className="text-sm sm:text-base font-black text-amber-800">
-                🎁 まいにち ボーナス ゲット！（💎+{loginBonusBanner.stones_awarded}
-                {loginBonusBanner.tickets_awarded > 0
-                  ? ` ・ 🎫+${loginBonusBanner.tickets_awarded}`
-                  : ''}
-                ）
-              </div>
-              {loginBonusBanner.weekly_bonus_awarded && (
-                <div className="inline-flex flex-wrap items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-purple-800 text-xs font-black shadow-sm w-fit">
-                  ✨ {loginBonusBanner.login_streak}にち れんぞく しゅうかんボーナス！（💎+
-                  {loginBonusBanner.weekly_bonus_stones} ＆ 🎫+1）
-                </div>
-              )}
-              {(loginBonusBanner.login_milestones_awarded ?? []).map((m) => (
-                <div
-                  key={m.id}
-                  className="inline-flex flex-wrap items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-pink-700 text-xs font-black shadow-sm w-fit"
-                >
-                  🎉 {m.title}（💎+{m.stones_awarded}
-                  {m.ticket_awarded > 0 ? ` ・ 🎫+${m.ticket_awarded}` : ''}）
-                </div>
-              ))}
-            </>
-          )}
-          {recentLearningMilestones.map((m) => (
-            <div
-              key={m.id}
-              className="inline-flex flex-wrap items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-indigo-800 text-xs font-black shadow-sm w-fit"
-            >
-              🏆 がくしゅう じっせき たっせい！ {m.title}（💎+{m.stones_awarded}）
-            </div>
-          ))}
-        </div>
-        {onDismiss && (
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label="おいわいバナーをとじる"
-            className="px-3 py-1 rounded-full bg-white/90 text-slate-600 text-xs font-black shadow cursor-pointer shrink-0"
-          >
-            ✕
-          </button>
-        )}
-      </div>
-    </motion.section>
-  );
-}
-
-function SubjectCard({
-  subject,
-  units,
-  progress,
-  chosenUnitId,
-  onSelectUnit,
-  onStartSubject,
-}: {
-  subject: SubjectPlugin;
-  units: UnitBlock[];
-  progress: { total: number; cleared: number; mastered: number };
-  chosenUnitId?: string;
-  onSelectUnit: (unitId: string) => void;
-  onStartSubject: (subjectId: string, mode: SessionMode, unitId?: string) => void;
-}) {
-  return (
-    <div className="fuwa-glass rounded-3xl p-4 flex flex-col justify-between gap-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <span
-            style={{ backgroundColor: `${subject.color}28` }}
-            className="w-12 h-12 rounded-2xl flex items-center justify-center text-3xl"
-          >
-            {subject.icon}
-          </span>
-          <div>
-            <div className="text-lg font-black text-slate-800">{subject.name}</div>
-            <div className="text-xs font-bold text-slate-500">
-              🌱 {progress.cleared}/{progress.total} ・ 👑 {progress.mastered}
-            </div>
-          </div>
-        </div>
-        <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">
-          {getSubjectLayerBadge(subject.layer_default)}
-        </span>
-      </div>
-
-      {units.length > 1 && (
-        <select
-          aria-label={`${subject.name}のたんげんをえらぶ`}
-          value={chosenUnitId}
-          onChange={(e) => onSelectUnit(e.target.value)}
-          className="w-full px-3 py-1.5 rounded-xl bg-white/90 border border-slate-200 text-xs font-bold text-slate-700"
-        >
-          {units.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.title}
-            </option>
-          ))}
-        </select>
-      )}
-
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => onStartSubject(subject.id, 'practice')}
-          className="fuwa-btn flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black text-sm shadow cursor-pointer"
-        >
-          ▶ れんしゅう
-        </button>
-        <button
-          type="button"
-          onClick={() => onStartSubject(subject.id, 'crown_test', chosenUnitId)}
-          className="fuwa-btn flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-sm shadow cursor-pointer"
-        >
-          👑 テスト
-        </button>
-      </div>
-    </div>
-  );
 }
 
 function RealTicketsSection({ tickets }: { tickets: RealRewardTicket[] }) {
@@ -238,7 +87,6 @@ export function HomeRoom({
 }: HomeRoomProps) {
   const palette = THEME_PALETTES[reward.theme_id];
   const [holdPct, setHoldPct] = useState(0);
-  const [selectedUnits, setSelectedUnits] = useState<Record<string, string>>({});
   const holdTimerRef = useRef<number | null>(null);
   const holdStartRef = useRef<number>(0);
 
@@ -324,7 +172,7 @@ export function HomeRoom({
       </header>
 
       <main className="max-w-4xl mx-auto px-4 mt-4 flex flex-col gap-5">
-        <RewardCelebrationBanner
+        <HomeCelebrationBanner
           loginBonusBanner={loginBonusBanner}
           recentLearningMilestones={recentLearningMilestones}
           onDismiss={onDismissBanner}
@@ -465,36 +313,13 @@ export function HomeRoom({
           </div>
         </section>
 
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-lg font-black text-slate-800">🌈 きょうの ぼうけんを えらぼう！</h2>
-            {tree.intro_gear_active && (
-              <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
-                🌱 はじめてギア ON
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {enabledSubjects.map((sub) => {
-              const subUnits = tree.units.filter((u) => u.subject_id === sub.id);
-              const chosenUnitId = selectedUnits[sub.id] || subUnits[0]?.id;
-              return (
-                <SubjectCard
-                  key={sub.id}
-                  subject={sub}
-                  units={subUnits}
-                  progress={computeSubjectProgress(tree.skills, sub.id)}
-                  chosenUnitId={chosenUnitId}
-                  onSelectUnit={(unitId) =>
-                    setSelectedUnits((prev) => ({ ...prev, [sub.id]: unitId }))
-                  }
-                  onStartSubject={onStartSubject}
-                />
-              );
-            })}
-          </div>
-        </section>
+        <AdventureMap
+          subjects={enabledSubjects}
+          units={tree.units}
+          skills={tree.skills}
+          introGearActive={tree.intro_gear_active}
+          onStartSubject={onStartSubject}
+        />
 
         <RealTicketsSection tickets={reward.real_tickets} />
       </main>

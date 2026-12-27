@@ -612,3 +612,104 @@ func TestPracticeDailyStoneCapAnd4AMResetHTTP(t *testing.T) {
 			awardedAfterRoll, cappedAfterRoll, dailyAfterRoll, walletAfterRoll)
 	}
 }
+
+func TestAdventureMapTreeLockedRejectionAndBossUnlockHTTP(t *testing.T) {
+	env := newTestEnv(t, time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC))
+	cookie := loginAndUnlockParent(t, env.srv)
+
+	fetchTree := func() map[string]pdca.UnitStageProgress {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/curriculum/tree", nil)
+		req.AddCookie(cookie)
+		rec := httptest.NewRecorder()
+		env.srv.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET tree status = %d", rec.Code)
+		}
+		var resp struct {
+			Units []pdca.UnitStageProgress `json:"units"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("unmarshal tree: %v", err)
+		}
+		out := make(map[string]pdca.UnitStageProgress, len(resp.Units))
+		for _, u := range resp.Units {
+			out[u.ID] = u
+		}
+		return out
+	}
+
+	unitsBefore := fetchTree()
+	if !unitsBefore["math-u1"].Unlocked || unitsBefore["math-u1"].StageStatus != pdca.StageActive || unitsBefore["math-u1"].TotalCount != 5 {
+		t.Fatalf("unexpected initial math-u1: %+v", unitsBefore["math-u1"])
+	}
+	if unitsBefore["math-u2"].Unlocked || unitsBefore["math-u2"].StageStatus != pdca.StageLocked {
+		t.Fatalf("expected math-u2 locked initially: %+v", unitsBefore["math-u2"])
+	}
+
+	lockedReqBody := bytes.NewBufferString(`{"subject_id":"math","unit_id":"math-u2","mode":"crown_test"}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/pdca/sessions", lockedReqBody)
+	req.AddCookie(cookie)
+	rec := httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for locked stage math-u2, got %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	u1BossBody := bytes.NewBufferString(`{"subject_id":"math","unit_id":"math-u1","mode":"crown_test"}`)
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/pdca/sessions", u1BossBody)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("math-u1 crown_test status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var sess pdca.PlaySession
+	if err := json.Unmarshal(rec.Body.Bytes(), &sess); err != nil {
+		t.Fatalf("unmarshal session: %v", err)
+	}
+	if len(sess.Questions) < 5 {
+		t.Fatalf("expected >=5 questions for math-u1 boss, got %d", len(sess.Questions))
+	}
+
+	attempts := make([]map[string]any, 0, len(sess.Questions))
+	for i, q := range sess.Questions {
+		attempts = append(attempts, map[string]any{
+			"client_event_id": "ev_map_u1_" + string(rune('a'+i)),
+			"session_id":      sess.SessionID,
+			"question_id":     q.ID,
+			"skill_id":        q.SkillID,
+			"subject_id":      q.SubjectID,
+			"mode":            "crown_test",
+			"selected_id":     q.AnswerID,
+			"expected_id":     q.AnswerID,
+			"is_correct":      true,
+			"response_ms":     1800,
+			"answered_at":     env.clk.Now().Format(time.RFC3339),
+		})
+	}
+	batchBody, _ := json.Marshal(map[string]any{"attempts": attempts})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/pdca/attempts/batch", bytes.NewReader(batchBody))
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("attempt batch status = %d body=%s", rec.Code, rec.Body.String())
+	}
+
+	unitsAfter := fetchTree()
+	if !unitsAfter["math-u1"].BossCleared || unitsAfter["math-u1"].StageStatus != pdca.StageCleared {
+		t.Fatalf("expected math-u1 cleared after boss: %+v", unitsAfter["math-u1"])
+	}
+	if !unitsAfter["math-u2"].Unlocked || unitsAfter["math-u2"].StageStatus != pdca.StageActive {
+		t.Fatalf("expected math-u2 unlocked after math-u1 boss clear: %+v", unitsAfter["math-u2"])
+	}
+
+	u2PracticeBody := bytes.NewBufferString(`{"subject_id":"math","unit_id":"math-u2","mode":"practice"}`)
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/pdca/sessions", u2PracticeBody)
+	req.AddCookie(cookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for unlocked math-u2 practice, got %d body=%s", rec.Code, rec.Body.String())
+	}
+}

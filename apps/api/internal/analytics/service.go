@@ -474,7 +474,7 @@ func collectTryingSkills(stats []SkillStat) []string {
 }
 
 func (s *Service) optionLabel(questionID, optionID string) string {
-	if q, ok := s.repo.Question(questionID); ok {
+	if q, ok := s.repo.ResolveQuestion(questionID); ok {
 		for _, opt := range q.Options {
 			if opt.ID == optionID {
 				return opt.Label

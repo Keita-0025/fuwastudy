@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdventureMap } from '../components/AdventureMap';
 import { DiscoveryReview } from '../components/DiscoveryReview';
 import { PlaySession } from '../components/PlaySession';
 import {
@@ -79,7 +80,7 @@ describe('DiscoveryReview enforces active touch discovery without passive answer
         config={{
           type: 'sentence_blocks',
           prompt: 'ブロックを タップして わけてみよう',
-          data: { who: '🐶 いぬ が', what: '🍖 にく を', action: '😋 たべる' },
+          data: { who: '🐶 いぬ は', what: '🦴 ほね を', action: '🤲 もつ' },
         }}
         onComplete={onComplete}
       />,
@@ -113,6 +114,8 @@ describe('PlaySession enforces rapid-tap guard, no red cross, and graceful retre
           speak_text: 'いち たす に は？',
           speak_lang: 'ja-JP',
           audio_off: false,
+          allow_audio_read: true,
+          target_response_ms: 4000,
           options: [
             { id: 'opt_3', label: '3' },
             { id: 'opt_4', label: '4' },
@@ -153,12 +156,14 @@ describe('PlaySession enforces rapid-tap guard, no red cross, and graceful retre
           subject_id: 'reading',
           layer: 2,
           format: 'sentence_picture',
-          prompt: 'いぬ が にく を たべる',
-          speak_text: 'いぬ が にく を たべる',
+          prompt: 'いぬ は ほね を もつ',
+          speak_text: 'いぬ は ほね を もつ',
           speak_lang: 'ja-JP',
           audio_off: true,
+          allow_audio_read: false,
+          target_response_ms: 9000,
           options: [
-            { id: 'opt_1', label: 'いぬが にくを たべている', emoji: '🐶🍖' },
+            { id: 'opt_1', label: 'いぬが ほねを もっている', emoji: '🐶🦴' },
             { id: 'opt_2', label: 'ねこが ねている', emoji: '🐱💤' },
           ],
           answer_id: 'opt_1',
@@ -166,7 +171,7 @@ describe('PlaySession enforces rapid-tap guard, no red cross, and graceful retre
           discovery: {
             type: 'sentence_blocks',
             prompt: 'ぶろっくに わけて えを イメージしよう！',
-            data: { who: '🐶 いぬ が', what: '🍖 にく を', action: '😋 たべる' },
+            data: { who: '🐶 いぬ は', what: '🦴 ほね を', action: '🤲 もつ' },
           },
         },
       ],
@@ -188,7 +193,143 @@ describe('PlaySession enforces rapid-tap guard, no red cross, and graceful retre
       fireEvent.click(btn);
     }
     fireEvent.click(screen.getByRole('button', { name: /リベンジに ちょうせん/ }));
-    expect(screen.getByText('いぬ が にく を たべる')).toBeTruthy();
+    expect(screen.getByText('いぬ は ほね を もつ')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /もういっかい/ })).toBeNull();
+  });
+
+  it('disables audio buttons and option speakers when allow_audio_read is false', () => {
+    const session: PlaySessionData = {
+      session_id: 's_silent',
+      subject_id: 'thinking',
+      mode: 'practice',
+      intro_gear_active: false,
+      no_hint: false,
+      questions: [
+        {
+          id: 'q_silent',
+          skill_id: 'think_zero_add',
+          subject_id: 'thinking',
+          layer: 3,
+          format: 'thinking_choice',
+          prompt: 'ねこ は みるく を のむ',
+          speak_text: 'ねこ は みるく を のむ',
+          speak_lang: 'ja-JP',
+          audio_off: false,
+          allow_audio_read: false,
+          target_response_ms: 10000,
+          options: [
+            { id: 'opt_1', label: 'ねこが みるくを のむ', emoji: '🐱🥛' },
+            { id: 'opt_2', label: 'いぬが ねる', emoji: '🐶💤' },
+          ],
+          answer_id: 'opt_1',
+          role: 'new_encounter',
+        },
+      ],
+    };
+
+    render(
+      <PlaySession
+        session={session}
+        themeId="sky"
+        equippedAccessories={[]}
+        catalog={[]}
+        onFinish={vi.fn()}
+        onExit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/おとオフ/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /もういっかい/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /よみあげる/ })).toBeNull();
+  });
+});
+
+describe('AdventureMap switches subjects, launches unlocked stages, and disables locked stages', () => {
+  it('starts unlocked stage with unit_id and disables locked stage buttons', () => {
+    const onStartSubject = vi.fn();
+    render(
+      <AdventureMap
+        subjects={[
+          {
+            id: 'math',
+            name: 'さんすう',
+            icon: '🍓',
+            layer_default: 1,
+            wave: 1,
+            enabled: true,
+            color: '#fb923c',
+          },
+          {
+            id: 'clock',
+            name: 'とけい',
+            icon: '⏰',
+            layer_default: 1,
+            wave: 1,
+            enabled: true,
+            color: '#a78bfa',
+          },
+        ]}
+        units={[
+          {
+            id: 'math-u1',
+            subject_id: 'math',
+            title: '10までのかず',
+            order: 1,
+            skill_ids: ['math_num_zero'],
+            crown_test_ready: true,
+            unlocked: true,
+            boss_cleared: false,
+            cleared_count: 3,
+            mastered_count: 1,
+            total_count: 5,
+            stage_status: 'boss_ready',
+          },
+          {
+            id: 'math-u2',
+            subject_id: 'math',
+            title: '1けた たしざん',
+            order: 2,
+            skill_ids: ['math_add_1_2'],
+            crown_test_ready: false,
+            unlocked: false,
+            boss_cleared: false,
+            cleared_count: 0,
+            mastered_count: 0,
+            total_count: 5,
+            stage_status: 'locked',
+          },
+          {
+            id: 'clock-u1',
+            subject_id: 'clock',
+            title: 'なんじ・なんじはん',
+            order: 1,
+            skill_ids: ['clock_short_3'],
+            crown_test_ready: false,
+            unlocked: true,
+            boss_cleared: false,
+            cleared_count: 0,
+            mastered_count: 0,
+            total_count: 5,
+            stage_status: 'active',
+          },
+        ]}
+        skills={[]}
+        introGearActive
+        onStartSubject={onStartSubject}
+      />,
+    );
+
+    const lockedBtn = screen.getByRole('button', { name: /まえの ステージの/ });
+    expect((lockedBtn as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /▶ れんしゅう/ }));
+    expect(onStartSubject).toHaveBeenCalledWith('math', 'practice', 'math-u1');
+
+    fireEvent.click(screen.getByRole('button', { name: /👑 ボスせん/ }));
+    expect(onStartSubject).toHaveBeenCalledWith('math', 'crown_test', 'math-u1');
+
+    fireEvent.click(screen.getByRole('button', { name: /とけい/ }));
+    expect(screen.getByText('なんじ・なんじはん')).toBeTruthy();
   });
 });
 
