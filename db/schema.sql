@@ -5,13 +5,27 @@ CREATE TABLE families (
   parent_pin_hash TEXT NOT NULL,
   child_id TEXT NOT NULL UNIQUE,
   child_name TEXT NOT NULL,
+  timezone TEXT NOT NULL DEFAULT 'Asia/Tokyo',
+  day_rollover_hour INTEGER NOT NULL DEFAULT 4,
   started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE children (
+  id TEXT PRIMARY KEY,
+  family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  theme_id TEXT NOT NULL DEFAULT 'sky',
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_children_family ON children (family_id, created_at);
+
 CREATE TABLE family_sessions (
   token_hash TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  active_child_id TEXT NOT NULL DEFAULT '',
   parent_unlocked_until TIMESTAMPTZ,
   expires_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

@@ -109,27 +109,38 @@ func (s *Service) AddStones(ctx context.Context, childID string, amount int) (in
 	return w.Stones, nil
 }
 
+func (s *Service) defaultToday() string {
+	return s.clock.Now().In(jstLoc).Format("2006-01-02")
+}
+
 func (s *Service) GetState(ctx context.Context, childID string) (RewardState, error) {
+	return s.GetStateForDay(ctx, childID, s.defaultToday())
+}
+
+func (s *Service) GetStateForDay(ctx context.Context, childID, learningDay string) (RewardState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	w, err := s.ensureWallet(ctx, childID)
 	if err != nil {
 		return RewardState{}, err
 	}
-	return s.buildState(ctx, w)
+	return s.buildState(ctx, w, s.resolveDay(learningDay))
 }
 
 func (s *Service) ClaimDailyLoginBonus(ctx context.Context, childID string) (LoginBonusResult, error) {
+	return s.ClaimDailyLoginBonusForDay(ctx, childID, s.defaultToday())
+}
+
+func (s *Service) ClaimDailyLoginBonusForDay(ctx context.Context, childID, learningDay string) (LoginBonusResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	w, err := s.ensureWallet(ctx, childID)
 	if err != nil {
 		return LoginBonusResult{}, err
 	}
-	nowJST := s.clock.Now().In(jstLoc)
-	today := nowJST.Format("2006-01-02")
-	if w.LastLoginDate == today {
-		st, err := s.buildState(ctx, w)
+	today := s.resolveDay(learningDay)
+	if w.LastLoginDate != "" && w.LastLoginDate >= today {
+		st, err := s.buildState(ctx, w, today)
 		return LoginBonusResult{
 			AlreadyClaimed: true,
 			LoginStreak:    w.LoginStreak,
@@ -137,7 +148,10 @@ func (s *Service) ClaimDailyLoginBonus(ctx context.Context, childID string) (Log
 		}, err
 	}
 
-	yesterday := nowJST.AddDate(0, 0, -1).Format("2006-01-02")
+	yesterday, err := previousDayKey(today)
+	if err != nil {
+		return LoginBonusResult{}, err
+	}
 	if w.LastLoginDate == yesterday {
 		w.LoginStreak++
 	} else {
@@ -155,7 +169,7 @@ func (s *Service) ClaimDailyLoginBonus(ctx context.Context, childID string) (Log
 	if err := s.store.SaveWallet(ctx, w); err != nil {
 		return LoginBonusResult{}, err
 	}
-	st, err := s.buildState(ctx, w)
+	st, err := s.buildState(ctx, w, today)
 	return LoginBonusResult{
 		AlreadyClaimed: false,
 		StonesAwarded:  DailyLoginBonusStones,
@@ -166,6 +180,10 @@ func (s *Service) ClaimDailyLoginBonus(ctx context.Context, childID string) (Log
 }
 
 func (s *Service) PullGacha(ctx context.Context, childID string, useTicket bool) (GachaPullResult, error) {
+	return s.PullGachaForDay(ctx, childID, useTicket, s.defaultToday())
+}
+
+func (s *Service) PullGachaForDay(ctx context.Context, childID string, useTicket bool, learningDay string) (GachaPullResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	w, err := s.ensureWallet(ctx, childID)
@@ -232,7 +250,7 @@ func (s *Service) PullGacha(ctx context.Context, childID string, useTicket bool)
 	if err := s.store.SaveWallet(ctx, w); err != nil {
 		return GachaPullResult{}, err
 	}
-	st, err := s.buildState(ctx, w)
+	st, err := s.buildState(ctx, w, s.resolveDay(learningDay))
 	return GachaPullResult{
 		Item:          picked,
 		IsDuplicate:   isDuplicate,
@@ -243,6 +261,10 @@ func (s *Service) PullGacha(ctx context.Context, childID string, useTicket bool)
 }
 
 func (s *Service) ExchangeShardItem(ctx context.Context, childID, itemID string) (RewardState, error) {
+	return s.ExchangeShardItemForDay(ctx, childID, itemID, s.defaultToday())
+}
+
+func (s *Service) ExchangeShardItemForDay(ctx context.Context, childID, itemID, learningDay string) (RewardState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	w, err := s.ensureWallet(ctx, childID)
@@ -264,10 +286,14 @@ func (s *Service) ExchangeShardItem(ctx context.Context, childID, itemID string)
 	if err := s.store.SaveWallet(ctx, w); err != nil {
 		return RewardState{}, err
 	}
-	return s.buildState(ctx, w)
+	return s.buildState(ctx, w, s.resolveDay(learningDay))
 }
 
 func (s *Service) UpdateProfile(ctx context.Context, childID string, upd ProfileUpdate) (RewardState, error) {
+	return s.UpdateProfileForDay(ctx, childID, upd, s.defaultToday())
+}
+
+func (s *Service) UpdateProfileForDay(ctx context.Context, childID string, upd ProfileUpdate, learningDay string) (RewardState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	w, err := s.ensureWallet(ctx, childID)
@@ -289,7 +315,7 @@ func (s *Service) UpdateProfile(ctx context.Context, childID string, upd Profile
 	if err := s.store.SaveWallet(ctx, w); err != nil {
 		return RewardState{}, err
 	}
-	return s.buildState(ctx, w)
+	return s.buildState(ctx, w, s.resolveDay(learningDay))
 }
 
 func (s *Service) filterOwnedByCategory(owned, requested []string, allowedCategories ...string) []string {
@@ -308,6 +334,10 @@ func (s *Service) filterOwnedByCategory(owned, requested []string, allowedCatego
 }
 
 func (s *Service) SaveStickerPlacements(ctx context.Context, childID string, placements []StickerPlacement) (RewardState, error) {
+	return s.SaveStickerPlacementsForDay(ctx, childID, placements, s.defaultToday())
+}
+
+func (s *Service) SaveStickerPlacementsForDay(ctx context.Context, childID string, placements []StickerPlacement, learningDay string) (RewardState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	w, err := s.ensureWallet(ctx, childID)
@@ -334,10 +364,14 @@ func (s *Service) SaveStickerPlacements(ctx context.Context, childID string, pla
 	if err := s.store.SaveWallet(ctx, w); err != nil {
 		return RewardState{}, err
 	}
-	return s.buildState(ctx, w)
+	return s.buildState(ctx, w, s.resolveDay(learningDay))
 }
 
 func (s *Service) MarkLetterRead(ctx context.Context, childID, letterID string) (RewardState, error) {
+	return s.MarkLetterReadForDay(ctx, childID, letterID, s.defaultToday())
+}
+
+func (s *Service) MarkLetterReadForDay(ctx context.Context, childID, letterID, learningDay string) (RewardState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	w, err := s.ensureWallet(ctx, childID)
@@ -364,7 +398,7 @@ func (s *Service) MarkLetterRead(ctx context.Context, childID, letterID string) 
 			return RewardState{}, err
 		}
 	}
-	return s.buildState(ctx, w)
+	return s.buildState(ctx, w, s.resolveDay(learningDay))
 }
 
 func (s *Service) UnlockedLetterIDs(ctx context.Context, childID string) ([]string, error) {
@@ -399,7 +433,7 @@ func (s *Service) SaveRealTickets(ctx context.Context, childID string, tickets [
 	return out, nil
 }
 
-func (s *Service) buildState(ctx context.Context, w WalletRecord) (RewardState, error) {
+func (s *Service) buildState(ctx context.Context, w WalletRecord, today string) (RewardState, error) {
 	chars, err := s.progress.MasteredHiraganaChars(ctx, w.ChildID)
 	if err != nil {
 		return RewardState{}, err
@@ -439,7 +473,6 @@ func (s *Service) buildState(ctx context.Context, w WalletRecord) (RewardState, 
 		})
 	}
 
-	today := s.clock.Now().In(jstLoc).Format("2006-01-02")
 	placements := w.StickerPlacements
 	if placements == nil {
 		placements = []StickerPlacement{}
@@ -460,6 +493,21 @@ func (s *Service) buildState(ctx context.Context, w WalletRecord) (RewardState, 
 		Letters:             letters,
 		RealTickets:         tickets,
 	}, nil
+}
+
+func (s *Service) resolveDay(learningDay string) string {
+	if learningDay == "" {
+		return s.defaultToday()
+	}
+	return learningDay
+}
+
+func previousDayKey(day string) (string, error) {
+	parsed, err := time.Parse("2006-01-02", day)
+	if err != nil {
+		return "", fmt.Errorf("invalid learning day %q: %w", day, err)
+	}
+	return parsed.AddDate(0, 0, -1).Format("2006-01-02"), nil
 }
 
 func (s *Service) findCatalogItem(id string) (curriculum.GachaItem, bool) {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_CHILD_NAME_LENGTH,
+  findActiveChild,
+  formatLearningDayRule,
+  validateChildName,
+} from '../domain/childProfiles';
+import {
   type CustomAssetRecord,
   MAX_LOCAL_ASSET_BYTES,
   activateLocalMascot,
@@ -412,5 +418,46 @@ describe('domain/rewardsAndHome', () => {
     expect(q3).toEqual([{ client_event_id: 'e1' }, { client_event_id: 'e2' }]);
     expect(removeQueuedAttemptsByIds(q3, ['e1'])).toEqual([{ client_event_id: 'e2' }]);
     expect(removeQueuedAttemptsByIds(q3, [])).toEqual(q3);
+  });
+});
+
+describe('domain/childProfiles', () => {
+  it('validates child names at empty, trimmed, exact limit, and over-limit boundaries', () => {
+    expect(validateChildName('   ').valid).toBe(false);
+    expect(validateChildName('  そうた  ')).toEqual({
+      valid: true,
+      trimmed: 'そうた',
+      error: null,
+    });
+    expect(validateChildName('あ'.repeat(MAX_CHILD_NAME_LENGTH)).valid).toBe(true);
+    expect(validateChildName('あ'.repeat(MAX_CHILD_NAME_LENGTH + 1)).valid).toBe(false);
+  });
+
+  it('formats learning day rollover schedule with safe defaults and resolves active child', () => {
+    expect(formatLearningDayRule('Asia/Tokyo', 4)).toBe('Asia/Tokyo（4:00 日付切替）');
+    expect(formatLearningDayRule('', 99)).toBe('Asia/Tokyo（4:00 日付切替）');
+    expect(formatLearningDayRule('America/New_York', 0)).toBe('America/New_York（0:00 日付切替）');
+
+    const list = [
+      {
+        id: 'c1',
+        family_id: 'f1',
+        name: 'ひまり',
+        theme_id: 'sky' as const,
+        started_at: '2026-12-01T00:00:00Z',
+        created_at: '2026-12-01T00:00:00Z',
+      },
+      {
+        id: 'c2',
+        family_id: 'f1',
+        name: 'そうた',
+        theme_id: 'lavender' as const,
+        started_at: '2026-12-02T00:00:00Z',
+        created_at: '2026-12-02T00:00:00Z',
+      },
+    ];
+    expect(findActiveChild(list, 'c2')?.name).toBe('そうた');
+    expect(findActiveChild(list, 'unknown')?.id).toBe('c1');
+    expect(findActiveChild([], 'c1')).toBeUndefined();
   });
 });

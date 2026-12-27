@@ -12,7 +12,7 @@ import {
   listLocalCustomAssets,
   updateLocalStickerPosition,
 } from './lib/customAssets';
-import { flushAttemptQueue } from './lib/offlineQueue';
+import { flushAttemptQueue, listQueuedAttempts } from './lib/offlineQueue';
 import type {
   AuthSession,
   CurriculumTree,
@@ -36,9 +36,30 @@ export function App() {
   const [error, setError] = useState('');
 
   const prefetchCacheRef = useRef<Map<string, PlaySessionData>>(new Map());
+  const requestEpochRef = useRef(0);
+
+  const scheduleFirstSubjectPrefetch = useCallback(
+    (activeChildId: string, nextTree: CurriculumTree, epoch: number) => {
+      const firstSub = nextTree.subjects.find((s) => s.enabled);
+      if (!firstSub) return;
+      const cacheKey = `${activeChildId}:${firstSub.id}:practice`;
+      if (prefetchCacheRef.current.has(cacheKey)) return;
+      apiClient
+        .startSession(firstSub.id, 'practice')
+        .then((ps) => {
+          if (epoch === requestEpochRef.current) {
+            prefetchCacheRef.current.set(cacheKey, ps);
+          }
+        })
+        .catch(() => undefined);
+    },
+    [],
+  );
 
   const refreshCoreData = useCallback(async () => {
+    const epoch = ++requestEpochRef.current;
     const sess = await apiClient.getSession();
+    if (epoch !== requestEpochRef.current) return;
     setSession(sess);
     if (!sess.authenticated) {
       prefetchCacheRef.current.clear();
@@ -49,19 +70,11 @@ export function App() {
       await flushAttemptQueue((batch) => apiClient.submitAttemptBatch(batch)).catch(() => 0);
     }
     const [t, r] = await Promise.all([apiClient.getCurriculumTree(), apiClient.getRewardState()]);
+    if (epoch !== requestEpochRef.current) return;
     setTree(t);
     setReward(r);
-
-    const firstSub = t.subjects.find((s) => s.enabled);
-    if (firstSub && !prefetchCacheRef.current.has(`${firstSub.id}:practice`)) {
-      apiClient
-        .startSession(firstSub.id, 'practice')
-        .then((ps) => {
-          prefetchCacheRef.current.set(`${firstSub.id}:practice`, ps);
-        })
-        .catch(() => undefined);
-    }
-  }, []);
+    scheduleFirstSubjectPrefetch(sess.active_child_id || sess.child_id, t, epoch);
+  }, [scheduleFirstSubjectPrefetch]);
 
   useEffect(() => {
     void listLocalCustomAssets()
@@ -100,7 +113,8 @@ export function App() {
 
   const handleStartSubject = async (subjectId: string, mode: SessionMode, unitId?: string) => {
     await safeRun(async () => {
-      const cacheKey = `${subjectId}:${mode}`;
+      const childKey = session?.active_child_id || session?.child_id || '';
+      const cacheKey = `${childKey}:${subjectId}:${mode}`;
       const cached = !unitId ? prefetchCacheRef.current.get(cacheKey) : undefined;
       if (cached) {
         prefetchCacheRef.current.delete(cacheKey);
@@ -118,6 +132,16 @@ export function App() {
     await safeRun(async () => {
       const updated = await apiClient.updateRewardProfile({ theme_id: themeId });
       setReward(updated);
+      setSession((prev) => {
+        if (!prev) return prev;
+        const activeId = prev.active_child_id || prev.child_id;
+        return {
+          ...prev,
+          children: (prev.children ?? []).map((child) =>
+            child.id === activeId ? { ...child, theme_id: themeId } : child,
+          ),
+        };
+      });
     });
   };
 
@@ -151,6 +175,49 @@ export function App() {
       const updated = await apiClient.saveStickers(placements);
       setReward(updated);
     });
+  };
+
+  const ensureOfflineQueueFlushed = async () => {
+    const pending = await listQueuedAttempts();
+    if (pending.length === 0) return;
+    if (!navigator.onLine) {
+      throw new Error(
+        '未送信の学習記録があります。オンラインに戻ってからお子さまを切り替えてください',
+      );
+    }
+    await flushAttemptQueue((batch) => apiClient.submitAttemptBatch(batch));
+    const remaining = await listQueuedAttempts();
+    if (remaining.length > 0) {
+      throw new Error('未送信の学習記録の送信が完了していないため、切り替えを中止しました');
+    }
+  };
+
+  const handleSwitchChild = async (childId: string) => {
+    await ensureOfflineQueueFlushed();
+    const epoch = ++requestEpochRef.current;
+    prefetchCacheRef.current.clear();
+    const nextSess = await apiClient.switchActiveChild(childId);
+    try {
+      const [nextTree, nextReward] = await Promise.all([
+        apiClient.getCurriculumTree(),
+        apiClient.getRewardState(),
+      ]);
+      if (epoch !== requestEpochRef.current) return;
+      setSession(nextSess);
+      setTree(nextTree);
+      setReward(nextReward);
+      scheduleFirstSubjectPrefetch(nextSess.active_child_id || nextSess.child_id, nextTree, epoch);
+    } catch (err) {
+      if (epoch === requestEpochRef.current) {
+        setSession(nextSess);
+      }
+      throw err;
+    }
+  };
+
+  const handleCreateChild = async (name: string, themeId: ThemeId) => {
+    await apiClient.createChild({ name, theme_id: themeId });
+    await refreshCoreData();
   };
 
   const handleExitParent = async () => {
@@ -201,9 +268,15 @@ export function App() {
       {view === 'parent' && session.parent_unlocked && reward && (
         <ParentDashboard
           childName={session.child_name}
+          activeChildId={session.active_child_id || session.child_id}
+          childrenList={session.children ?? []}
+          timezone={session.timezone}
+          dayRolloverHour={session.day_rollover_hour}
           initialTickets={reward.real_tickets}
           localAssets={localAssets}
           onLocalAssetsChange={setLocalAssets}
+          onSwitchChild={handleSwitchChild}
+          onCreateChild={handleCreateChild}
           onTicketsSaved={() => void refreshCoreData()}
           onExit={() => void handleExitParent()}
         />

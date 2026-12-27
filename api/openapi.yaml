@@ -96,6 +96,27 @@ paths:
         '204':
           description: 再ロック完了
 
+  /api/v1/auth/active-child:
+    post:
+      summary: セッションのアクティブな子どもプロフィールを切り替える（要 家族認証＋親PIN、同一家庭のみ）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchActiveChildRequest'
+      responses:
+        '200':
+          description: 切替後のセッション状態
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '400':
+          description: child_id 未指定
+        '403':
+          description: 親PIN未認証または他家庭の子どもID指定
+
   /api/v1/assets/{key}:
     get:
       summary: 家族セッション所有の子どもの手書きPNG画像を取得（sandbox CSP・PNG限定）
@@ -316,6 +337,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/RewardState'
 
+  /api/v1/parent/children:
+    get:
+      summary: 同一家庭に属する子どもプロフィール一覧を取得（要 家族認証＋親PIN）
+      responses:
+        '200':
+          description: 子ども一覧と現在選択中の子どもID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParentChildrenResponse'
+        '403':
+          description: 親PIN未認証
+    post:
+      summary: 新しい子どもプロフィールを追加する（要 家族認証＋親PIN）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChildRequest'
+      responses:
+        '201':
+          description: 作成された子どもプロフィール
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChildProfile'
+        '400':
+          description: 名前またはテーマの入力不正
+        '403':
+          description: 親PIN未認証
+
   /api/v1/parent/analytics:
     get:
       summary: 親専用 3層顕微鏡アナリティクスを取得（要 家族認証＋親PIN）
@@ -396,14 +449,53 @@ paths:
 
 components:
   schemas:
+    ChildProfile:
+      type: object
+      required: [id, family_id, name, theme_id, started_at, created_at]
+      properties:
+        id: { type: string }
+        family_id: { type: string }
+        name: { type: string }
+        theme_id: { type: string, enum: [sky, pink, lavender] }
+        started_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+
+    ParentChildrenResponse:
+      type: object
+      required: [children, active_child_id]
+      properties:
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/ChildProfile' }
+        active_child_id: { type: string }
+
+    CreateChildRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 40 }
+        theme_id: { type: string, enum: [sky, pink, lavender] }
+
+    SwitchActiveChildRequest:
+      type: object
+      required: [child_id]
+      properties:
+        child_id: { type: string }
+
     AuthSessionResponse:
       type: object
-      required: [authenticated, parent_unlocked, child_id, child_name, family_email, dev_mode]
+      required: [authenticated, parent_unlocked, child_id, child_name, active_child_id, timezone, day_rollover_hour, children, family_email, dev_mode]
       properties:
         authenticated: { type: boolean }
         parent_unlocked: { type: boolean }
         child_id: { type: string }
         child_name: { type: string }
+        active_child_id: { type: string }
+        timezone: { type: string }
+        day_rollover_hour: { type: integer, minimum: 0, maximum: 23 }
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/ChildProfile' }
         family_email: { type: string }
         dev_mode: { type: boolean }
 

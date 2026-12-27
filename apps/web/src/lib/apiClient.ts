@@ -3,6 +3,7 @@ import type {
   AttemptInput,
   AuthSession,
   CharactersResponse,
+  ChildProfile,
   CurriculumTree,
   GachaPullResponse,
   HandwritingEvaluateResponse,
@@ -11,6 +12,7 @@ import type {
   LineReportRecord,
   LoginBonusResponse,
   ParentAnalyticsResponse,
+  ParentChildrenResponse,
   PlaySession,
   RealRewardTicket,
   RewardState,
@@ -123,6 +125,17 @@ export const apiClient = {
     }),
 
   getParentAnalytics: () => requestJSON<ParentAnalyticsResponse>('/api/v1/parent/analytics'),
+  listParentChildren: () => requestJSON<ParentChildrenResponse>('/api/v1/parent/children'),
+  createChild: (payload: { name: string; theme_id: ThemeId }) =>
+    requestJSON<ChildProfile>('/api/v1/parent/children', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  switchActiveChild: (childId: string) =>
+    requestJSON<AuthSession>('/api/v1/auth/active-child', {
+      method: 'POST',
+      body: JSON.stringify({ child_id: childId }),
+    }),
   saveRealTickets: (tickets: RealRewardTicket[]) =>
     requestJSON<RealRewardTicket[]>('/api/v1/parent/rewards/tickets', {
       method: 'PUT',
