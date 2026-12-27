@@ -1,13 +1,135 @@
 name: CI
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  go-api-and-content:
-    name: Go Test, Vet & Content Integrity
+  changes:
+    name: Detect Changed Paths
+    runs-on: ubuntu-latest
+    outputs:
+      base_sha: ${{ steps.detect.outputs.base_sha }}
+      head_sha: ${{ steps.detect.outputs.head_sha }}
+      run_go: ${{ steps.detect.outputs.run_go }}
+      run_web: ${{ steps.detect.outputs.run_web }}
+      run_db: ${{ steps.detect.outputs.run_db }}
+      run_content: ${{ steps.detect.outputs.run_content }}
+      run_ci_scripts: ${{ steps.detect.outputs.run_ci_scripts }}
+      run_full: ${{ steps.detect.outputs.run_full }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Classify changed paths
+        id: detect
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/detect-changes.mjs
+
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+
+  ci-scripts-test:
+    name: CI Auto-merge Gate Tests
+    needs: [changes]
+    if: needs.changes.outputs.run_ci_scripts == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      test_count: ${{ steps.test.outputs.test_count }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run auto-merge gate unit tests
+        id: test
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap scripts/ci/check-auto-merge-gate.test.mjs | tee gate-test.tap
+          COUNT=$(awk '/^# pass / { print $3 }' gate-test.tap | tail -n 1)
+          echo "test_count=${COUNT:-0}" >> "$GITHUB_OUTPUT"
+
+  go-api:
+    name: Go Format, Lint & Tests
+    needs: [changes]
+    if: needs.changes.outputs.run_go == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      test_count: ${{ steps.gotest.outputs.test_count }}
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: apps/api/go.sum
+      - name: Check gofmt
+        run: |
+          set -euo pipefail
+          UNFORMATTED=$(gofmt -l .)
+          if [ -n "$UNFORMATTED" ]; then
+            echo "Unformatted Go files:"
+            echo "$UNFORMATTED"
+            exit 1
+          fi
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: apps/api
+          verify: true
+      - name: Run Go tests (race + arch boundaries)
+        id: gotest
+        run: |
+          set -euo pipefail
+          TEST_EXIT=0
+          go test -race -count=1 -json ./... > go-test.jsonl || TEST_EXIT=$?
+          TEST_EXIT="$TEST_EXIT" node -e '
+            const fs = require("node:fs");
+            const lines = fs.readFileSync("go-test.jsonl", "utf8").trim().split("\n").filter(Boolean);
+            let passed = 0;
+            for (const line of lines) {
+              const ev = JSON.parse(line);
+              if (ev.Action === "pass" && ev.Test) passed += 1;
+              if (ev.Action === "output" && ev.Output && (process.env.TEST_EXIT !== "0" || ev.Output.includes("FAIL"))) {
+                process.stdout.write(ev.Output);
+              }
+            }
+            console.log(`Go tests passed (incl. subtests): ${passed}`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `test_count=${passed}\n`);
+          '
+          exit "$TEST_EXIT"
+      - name: Build Go binaries
+        run: go build ./...
+
+  content-integrity:
+    name: Curriculum Content Integrity
+    needs: [changes]
+    if: needs.changes.outputs.run_content == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -18,16 +140,16 @@ jobs:
         with:
           go-version: '1.24'
           cache-dependency-path: apps/api/go.sum
-      - name: Go Vet
-        run: go vet ./...
-      - name: Go Unit & Integration Tests (with race detector)
-        run: go test -race -v ./...
-      - name: Curriculum Content Integrity Check
+      - name: Run contentcheck
         run: go run ./cmd/contentcheck -content-dir ../../content
 
   web-spa:
-    name: Web Typecheck, Test & Production Build
+    name: Web Lint, Typecheck, Boundaries, Tests & Build
+    needs: [changes]
+    if: needs.changes.outputs.run_web == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      test_count: ${{ steps.vitest.outputs.test_count }}
     defaults:
       run:
         working-directory: apps/web
@@ -43,15 +165,33 @@ jobs:
           cache-dependency-path: apps/web/pnpm-lock.yaml
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: TypeScript Typecheck
+      - name: Biome lint & format check
+        run: pnpm biome check
+      - name: TypeScript typecheck (app)
         run: pnpm typecheck
-      - name: Vitest Unit Tests
-        run: pnpm test
-      - name: Vite Production Build
+      - name: TypeScript typecheck (pure domain)
+        run: pnpm exec tsc -p tsconfig.domain.json --noEmit
+      - name: Dependency boundary check
+        run: pnpm depcheck
+      - name: Vitest unit tests
+        id: vitest
+        run: |
+          set -euo pipefail
+          pnpm vitest run --reporter=default --reporter=json --outputFile=vitest-report.json
+          COUNT=$(node -e '
+            const fs = require("node:fs");
+            const report = JSON.parse(fs.readFileSync("vitest-report.json", "utf8"));
+            console.log(report.numPassedTests || 0);
+          ')
+          echo "Web tests passed: ${COUNT}"
+          echo "test_count=${COUNT}" >> "$GITHUB_OUTPUT"
+      - name: Vite production build
         run: pnpm build
 
-  db-atlas-schema:
+  db-atlas:
     name: Atlas & PostgreSQL Migration Verification
+    needs: [changes]
+    if: needs.changes.outputs.run_db == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -69,9 +209,10 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - name: Install Atlas CLI
-        uses: ariga/setup-atlas@v0
-      - name: Apply all SQL migrations against PostgreSQL 16
+      - uses: ariga/setup-atlas@v0
+        with:
+          version: v0.37.0
+      - name: Apply SQL migrations to PostgreSQL 16
         env:
           PGPASSWORD: ci_password
         run: |
@@ -80,12 +221,16 @@ jobs:
             echo "Applying $f"
             psql -h 127.0.0.1 -U ci_user -d fuwastudy_ci -v ON_ERROR_STOP=1 -f "$f"
           done
-          psql -h 127.0.0.1 -U ci_user -d fuwastudy_ci -c "\dt"
           createdb -h 127.0.0.1 -U ci_user atlas_dev
-      - name: Verify applied DB matches declarative db/schema.sql via Atlas
+      - name: Atlas validate, lint & schema diff
         working-directory: db
         run: |
           set -euo pipefail
+          atlas migrate validate --dir file://migrations
+          atlas migrate lint \
+            --env ci \
+            --dev-url "postgres://ci_user:ci_password@127.0.0.1:5432/atlas_dev?sslmode=disable&search_path=public" \
+            --latest 1
           SQL_DIFF=$(atlas schema diff \
             --from "postgres://ci_user:ci_password@127.0.0.1:5432/fuwastudy_ci?sslmode=disable&search_path=public" \
             --to "file://schema.sql" \
@@ -96,4 +241,104 @@ jobs:
             echo "${SQL_DIFF}"
             exit 1
           fi
-          echo "Atlas schema diff verified: zero SQL drift."
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: apps/api/go.sum
+      - name: Verify Go build against DB schema
+        working-directory: apps/api
+        run: go build ./...
+
+  ci-gate:
+    name: ci-gate
+    if: always()
+    needs:
+      - changes
+      - secret-scan
+      - ci-scripts-test
+      - go-api
+      - content-integrity
+      - web-spa
+      - db-atlas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aggregate CI results and write metadata
+        id: aggregate
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.base_sha }}
+          HEAD_SHA: ${{ needs.changes.outputs.head_sha }}
+          GO_TESTS: ${{ needs.go-api.outputs.test_count }}
+          WEB_TESTS: ${{ needs.web-spa.outputs.test_count }}
+          CI_GATE_TESTS: ${{ needs.ci-scripts-test.outputs.test_count }}
+          RES_CHANGES: ${{ needs.changes.result }}
+          RES_SECRET: ${{ needs.secret-scan.result }}
+          RES_CI_SCRIPTS: ${{ needs.ci-scripts-test.result }}
+          RES_GO: ${{ needs.go-api.result }}
+          RES_CONTENT: ${{ needs.content-integrity.result }}
+          RES_WEB: ${{ needs.web-spa.result }}
+          RES_DB: ${{ needs.db-atlas.result }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const results = {
+              changes: process.env.RES_CHANGES,
+              "secret-scan": process.env.RES_SECRET,
+              "ci-scripts-test": process.env.RES_CI_SCRIPTS,
+              "go-api": process.env.RES_GO,
+              "content-integrity": process.env.RES_CONTENT,
+              "web-spa": process.env.RES_WEB,
+              "db-atlas": process.env.RES_DB,
+            };
+            const parseOptionalInt = (v) => (v && /^\d+$/.test(v) ? Number(v) : null);
+            const tests = {};
+            const goCount = parseOptionalInt(process.env.GO_TESTS);
+            const webCount = parseOptionalInt(process.env.WEB_TESTS);
+            const ciGateCount = parseOptionalInt(process.env.CI_GATE_TESTS);
+            if (goCount !== null) tests.go = goCount;
+            if (webCount !== null) tests.web = webCount;
+            if (ciGateCount !== null) tests.ci_gate = ciGateCount;
+
+            const meta = {
+              base_sha: process.env.BASE_SHA || "",
+              head_sha: process.env.HEAD_SHA || "",
+              tests,
+              results,
+            };
+            fs.writeFileSync("ci-gate-meta.json", JSON.stringify(meta, null, 2));
+
+            const summaryLines = [
+              "## CI Gate Summary",
+              "",
+              `- base_sha: \`${meta.base_sha}\``,
+              `- head_sha: \`${meta.head_sha}\``,
+              `- tests: \`${JSON.stringify(meta.tests)}\``,
+              "",
+              "| Job | Result |",
+              "| --- | --- |",
+              ...Object.entries(results).map(([k, v]) => `| ${k} | ${v} |`),
+              "",
+              `<!-- ci-gate-meta: ${JSON.stringify(meta)} -->`,
+            ];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summaryLines.join("\n") + "\n");
+
+            const failed = [];
+            if (results.changes !== "success") failed.push(`changes=${results.changes}`);
+            if (results["secret-scan"] !== "success") failed.push(`secret-scan=${results["secret-scan"]}`);
+            for (const [job, res] of Object.entries(results)) {
+              if (res !== "success" && res !== "skipped") {
+                failed.push(`${job}=${res}`);
+              }
+            }
+            if (failed.length > 0) {
+              console.error("CI gate failed:", failed.join(", "));
+              process.exit(1);
+            }
+            console.log("CI gate passed:", JSON.stringify(meta));
+          '
+      - name: Upload ci-gate metadata artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-gate-meta
+          path: ci-gate-meta.json
+          retention-days: 90

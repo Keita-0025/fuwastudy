@@ -2,7 +2,6 @@ package family
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
@@ -13,7 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Keita-0025/fuwastudy/apps/api/internal/platform"
 	"golang.org/x/crypto/scrypt"
 )
 
@@ -25,6 +23,14 @@ const (
 	pinLockoutDuration   = 5 * time.Minute
 )
 
+type Clock interface {
+	Now() time.Time
+}
+
+type Randomizer interface {
+	Bytes(n int) ([]byte, error)
+}
+
 type pinAttemptTracker struct {
 	failures    int
 	lockedUntil time.Time
@@ -32,17 +38,19 @@ type pinAttemptTracker struct {
 
 type AuthService struct {
 	store       Store
-	clock       platform.Clock
+	clock       Clock
+	rng         Randomizer
 	devMode     bool
 	defaultAcc  *Account
 	pinMu       sync.Mutex
 	pinTrackers map[string]*pinAttemptTracker
 }
 
-func NewAuthService(store Store, clock platform.Clock, devMode bool) *AuthService {
+func NewAuthService(store Store, clock Clock, rng Randomizer, devMode bool) *AuthService {
 	return &AuthService{
 		store:       store,
 		clock:       clock,
+		rng:         rng,
 		devMode:     devMode,
 		pinTrackers: make(map[string]*pinAttemptTracker),
 	}
@@ -60,11 +68,11 @@ func (a *AuthService) BootstrapAccount(ctx context.Context, email, password, par
 		a.defaultAcc = &existing
 		return existing, nil
 	}
-	pwHash, err := HashSecret(password)
+	pwHash, err := HashSecret(password, a.rng.Bytes)
 	if err != nil {
 		return Account{}, err
 	}
-	pinHash, err := HashSecret(parentPIN)
+	pinHash, err := HashSecret(parentPIN, a.rng.Bytes)
 	if err != nil {
 		return Account{}, err
 	}
@@ -197,8 +205,8 @@ func (a *AuthService) Logout(ctx context.Context, rawToken string) error {
 }
 
 func (a *AuthService) issueSession(ctx context.Context, familyID string) (string, error) {
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
+	raw, err := a.rng.Bytes(32)
+	if err != nil {
 		return "", err
 	}
 	token := base64.RawURLEncoding.EncodeToString(raw)
@@ -213,9 +221,9 @@ func (a *AuthService) issueSession(ctx context.Context, familyID string) (string
 	return token, nil
 }
 
-func HashSecret(plain string) (string, error) {
-	salt := make([]byte, 16)
-	if _, err := rand.Read(salt); err != nil {
+func HashSecret(plain string, randBytes func(n int) ([]byte, error)) (string, error) {
+	salt, err := randBytes(16)
+	if err != nil {
 		return "", err
 	}
 	dk, err := scrypt.Key([]byte(plain), salt, 16384, 8, 1, 32)

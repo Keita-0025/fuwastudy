@@ -2,7 +2,9 @@
 
 @layer base {
   body {
-    font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+    font-family:
+      "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Noto Sans JP", system-ui, -apple-system,
+      sans-serif;
     touch-action: manipulation;
   }
 }
@@ -21,7 +23,9 @@
 }
 
 .fuwa-btn {
-  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+  transition:
+    transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.15s ease;
 }
 
 .fuwa-btn:active {

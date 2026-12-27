@@ -1,12 +1,7 @@
 export type ThemeId = 'sky' | 'pink' | 'lavender';
 
 export type MasteryState =
-  | 'new'
-  | 'practicing'
-  | 'provisional'
-  | 'revenge_needed'
-  | 'crown_ready'
-  | 'mastered';
+  'new' | 'practicing' | 'provisional' | 'revenge_needed' | 'crown_ready' | 'mastered';
 
 export type SessionMode = 'practice' | 'crown_test' | 'revenge' | 'surprise_mastery';
 
@@ -106,7 +101,13 @@ export interface QuestionItem {
   skill_id: string;
   subject_id: string;
   layer: 1 | 2 | 3;
-  format: 'choice' | 'audio_choice' | 'handwriting' | 'clock_read' | 'sentence_picture' | 'thinking_choice';
+  format:
+    | 'choice'
+    | 'audio_choice'
+    | 'handwriting'
+    | 'clock_read'
+    | 'sentence_picture'
+    | 'thinking_choice';
   prompt: string;
   speak_text: string;
   speak_lang: 'ja-JP' | 'en-US';

@@ -1,0 +1,416 @@
+import { describe, expect, it } from 'vitest';
+import {
+  type CustomAssetRecord,
+  MAX_LOCAL_ASSET_BYTES,
+  activateLocalMascot,
+  moveLocalSticker,
+  removeCustomAsset,
+  upsertCustomAsset,
+  validateLocalAssetMeta,
+} from '../domain/customAssetRules';
+import {
+  CLOCK_ROOM_DISCOVERY_MINUTE_THRESHOLD,
+  HIRAGANA_OVERLAY_DISCOVERY_THRESHOLD,
+  areAllSentenceBlocksOpened,
+  computeAdditionDiscoveryState,
+  computeHiraganaOverlayOffsetPx,
+  computeSubtractionDiscoveryState,
+  isClockRoomDiscovered,
+  isHiraganaOverlayDiscovered,
+  openSentenceBlock,
+  parseMathTenBoxParams,
+} from '../domain/discovery';
+import {
+  MIN_STROKE_POINTS,
+  STICKER_MAX_NORM,
+  STICKER_MIN_NORM,
+  clampNormalizedCoord,
+  clampStickerCoord,
+  computeClockRoomArcAngles,
+  computeDefaultLocalStickerPosition,
+  computeHourHandAngleDeg,
+  computeMinuteHandAngleDeg,
+  isValidStroke,
+  normalizeCanvasPoint,
+  normalizeStickerPoint,
+  polarToCartesian,
+} from '../domain/geometry';
+import {
+  GRACEFUL_RETREAT_MISS_LIMIT,
+  RAPID_TAP_THRESHOLD_MS,
+  computeLocalStoneReward,
+  computeSessionProgressPct,
+  didUseHandwritingHint,
+  evaluateMissOutcome,
+  getHandwritingGuideBadge,
+  getSessionModeLabel,
+  isRapidTapBlocked,
+  isTestSessionMode,
+  resolveEffectiveAttemptMode,
+  resolveHandwritingGuideMode,
+  shouldStartInDiscovery,
+} from '../domain/pdcaSession';
+import {
+  GACHA_PITY_LIMIT,
+  computeGachaPityRemaining,
+  computeParentHoldProgress,
+  computeSubjectProgress,
+  computeTicketProgressPct,
+  countUnreadLetters,
+  enqueueUniqueAttempt,
+  getHomeMascotSpeech,
+  getSubjectLayerBadge,
+  partitionCatalogByOwnership,
+  removeQueuedAttemptsByIds,
+  toggleIdInList,
+} from '../domain/rewardsAndHome';
+
+describe('domain/pdcaSession', () => {
+  it('detects initial discovery and test session mode accurately', () => {
+    expect(shouldStartInDiscovery('revenge', true)).toBe(true);
+    expect(shouldStartInDiscovery('revenge', false)).toBe(false);
+    expect(shouldStartInDiscovery('practice', true)).toBe(false);
+    expect(shouldStartInDiscovery('crown_test', true)).toBe(false);
+
+    expect(isTestSessionMode('practice')).toBe(false);
+    expect(isTestSessionMode('crown_test')).toBe(true);
+    expect(isTestSessionMode('revenge')).toBe(true);
+    expect(isTestSessionMode('surprise_mastery')).toBe(true);
+  });
+
+  it('resolves effective attempt mode and rapid-tap boundaries', () => {
+    expect(resolveEffectiveAttemptMode('practice', true)).toBe('practice');
+    expect(resolveEffectiveAttemptMode('crown_test', false)).toBe('crown_test');
+    expect(resolveEffectiveAttemptMode('crown_test', true)).toBe('revenge');
+    expect(resolveEffectiveAttemptMode('surprise_mastery', true)).toBe('revenge');
+
+    expect(isRapidTapBlocked('practice', 0)).toBe(false);
+    expect(isRapidTapBlocked('practice', RAPID_TAP_THRESHOLD_MS - 1)).toBe(false);
+    expect(isRapidTapBlocked('crown_test', RAPID_TAP_THRESHOLD_MS - 1)).toBe(true);
+    expect(isRapidTapBlocked('crown_test', RAPID_TAP_THRESHOLD_MS)).toBe(false);
+    expect(isRapidTapBlocked('revenge', 499)).toBe(true);
+    expect(isRapidTapBlocked('surprise_mastery', 500)).toBe(false);
+  });
+
+  it('computes stone rewards, graceful retreat at 2 misses, and handwriting guide rules', () => {
+    expect(computeLocalStoneReward('practice')).toBe(5);
+    expect(computeLocalStoneReward('revenge')).toBe(30);
+    expect(computeLocalStoneReward('crown_test')).toBe(50);
+    expect(computeLocalStoneReward('surprise_mastery')).toBe(50);
+
+    expect(evaluateMissOutcome(0, true)).toEqual({
+      nextMisses: 1,
+      shouldRetreat: false,
+      shouldEnterDiscovery: true,
+    });
+    expect(evaluateMissOutcome(0, false)).toEqual({
+      nextMisses: 1,
+      shouldRetreat: false,
+      shouldEnterDiscovery: false,
+    });
+    expect(evaluateMissOutcome(GRACEFUL_RETREAT_MISS_LIMIT - 1, true)).toEqual({
+      nextMisses: 2,
+      shouldRetreat: true,
+      shouldEnterDiscovery: false,
+    });
+
+    expect(resolveHandwritingGuideMode('practice', false, 'faint')).toBe('faint');
+    expect(resolveHandwritingGuideMode('practice', false)).toBe('trace');
+    expect(resolveHandwritingGuideMode('practice', true, 'trace')).toBe('blank');
+    expect(resolveHandwritingGuideMode('crown_test', false, 'trace')).toBe('blank');
+
+    expect(didUseHandwritingHint('trace')).toBe(true);
+    expect(didUseHandwritingHint('faint')).toBe(false);
+    expect(didUseHandwritingHint('blank')).toBe(false);
+  });
+
+  it('returns labels and clamps session progress percentage', () => {
+    expect(getSessionModeLabel('practice')).toContain('れんしゅう');
+    expect(getSessionModeLabel('crown_test')).toContain('ノーヒント');
+    expect(getSessionModeLabel('revenge')).toContain('リベンジ');
+    expect(getSessionModeLabel('surprise_mastery')).toContain('マスター');
+
+    expect(getHandwritingGuideBadge('trace')).toContain('なぞって');
+    expect(getHandwritingGuideBadge('faint')).toContain('うすいガイド');
+    expect(getHandwritingGuideBadge('blank')).toContain('しろかみ');
+
+    expect(computeSessionProgressPct(0, 0)).toBe(0);
+    expect(computeSessionProgressPct(0, 4)).toBe(25);
+    expect(computeSessionProgressPct(3, 4)).toBe(100);
+    expect(computeSessionProgressPct(10, 4)).toBe(100);
+  });
+});
+
+describe('domain/discovery', () => {
+  it('clamps math ten box parameters and detects subtraction mode', () => {
+    expect(parseMathTenBoxParams({}, undefined)).toEqual({
+      leftCount: 7,
+      rightCount: 3,
+      boxCapacity: 10,
+      isSubtraction: false,
+    });
+    expect(
+      parseMathTenBoxParams({ left_count: 99, right_count: -4, box_capacity: 2 }, 'sub_remain'),
+    ).toEqual({
+      leftCount: 10,
+      rightCount: 0,
+      boxCapacity: 5,
+      isSubtraction: true,
+    });
+    expect(parseMathTenBoxParams({ left_count: Number.NaN }, 'sub_diff')).toEqual({
+      leftCount: 7,
+      rightCount: 3,
+      boxCapacity: 10,
+      isSubtraction: true,
+    });
+  });
+
+  it('enforces subtraction minimum 1 take and tracks remaining berries', () => {
+    expect(computeSubtractionDiscoveryState({ leftCount: 5, rightCount: 0 }, 0)).toEqual({
+      targetTakes: 1,
+      remaining: 5,
+      discovered: false,
+      canTakeMore: true,
+    });
+    expect(computeSubtractionDiscoveryState({ leftCount: 5, rightCount: 2 }, 1)).toEqual({
+      targetTakes: 2,
+      remaining: 4,
+      discovered: false,
+      canTakeMore: true,
+    });
+    expect(computeSubtractionDiscoveryState({ leftCount: 5, rightCount: 2 }, 2)).toEqual({
+      targetTakes: 2,
+      remaining: 3,
+      discovered: true,
+      canTakeMore: false,
+    });
+  });
+
+  it('handles addition ten-box and tap-to-count fallback without zero-tap completion', () => {
+    expect(
+      computeAdditionDiscoveryState({ leftCount: 8, rightCount: 3, boxCapacity: 10 }, 0),
+    ).toEqual({
+      maxMovable: 2,
+      isTapToCountMode: false,
+      tapTargets: 8,
+      requiredSteps: 2,
+      inBox: 8,
+      outside: 3,
+      discovered: false,
+      canAdvance: true,
+    });
+    expect(
+      computeAdditionDiscoveryState({ leftCount: 8, rightCount: 3, boxCapacity: 10 }, 2),
+    ).toEqual({
+      maxMovable: 2,
+      isTapToCountMode: false,
+      tapTargets: 8,
+      requiredSteps: 2,
+      inBox: 10,
+      outside: 1,
+      discovered: true,
+      canAdvance: false,
+    });
+
+    const tapModeZero = computeAdditionDiscoveryState(
+      { leftCount: 0, rightCount: 0, boxCapacity: 10 },
+      0,
+    );
+    expect(tapModeZero.isTapToCountMode).toBe(true);
+    expect(tapModeZero.requiredSteps).toBe(3);
+    expect(tapModeZero.discovered).toBe(false);
+
+    const tapModeDone = computeAdditionDiscoveryState(
+      { leftCount: 0, rightCount: 0, boxCapacity: 10 },
+      3,
+    );
+    expect(tapModeDone.discovered).toBe(true);
+    expect(tapModeDone.outside).toBe(0);
+  });
+
+  it('evaluates hiragana overlay, clock room, and sentence blocks thresholds', () => {
+    expect(isHiraganaOverlayDiscovered(HIRAGANA_OVERLAY_DISCOVERY_THRESHOLD - 1)).toBe(false);
+    expect(isHiraganaOverlayDiscovered(HIRAGANA_OVERLAY_DISCOVERY_THRESHOLD)).toBe(true);
+    expect(computeHiraganaOverlayOffsetPx(0)).toBe(62);
+    expect(computeHiraganaOverlayOffsetPx(100)).toBe(0);
+    expect(computeHiraganaOverlayOffsetPx(150)).toBe(0);
+
+    expect(isClockRoomDiscovered(CLOCK_ROOM_DISCOVERY_MINUTE_THRESHOLD - 1)).toBe(false);
+    expect(isClockRoomDiscovered(CLOCK_ROOM_DISCOVERY_MINUTE_THRESHOLD)).toBe(true);
+
+    const step1 = openSentenceBlock([], 'who');
+    expect(step1).toEqual(['who']);
+    expect(openSentenceBlock(step1, 'who')).toEqual(['who']);
+    expect(areAllSentenceBlocksOpened(['who', 'what'], 3)).toBe(false);
+    expect(areAllSentenceBlocksOpened(['who', 'what', 'action'], 3)).toBe(true);
+    expect(areAllSentenceBlocksOpened([], 0)).toBe(false);
+  });
+});
+
+describe('domain/customAssetRules', () => {
+  it('validates allowed MIME types and exact 5MB boundary', () => {
+    expect(validateLocalAssetMeta({ type: 'image/png', size: MAX_LOCAL_ASSET_BYTES })).toBeNull();
+    expect(
+      validateLocalAssetMeta({ type: 'image/jpeg', size: MAX_LOCAL_ASSET_BYTES + 1 }),
+    ).not.toBeNull();
+    expect(validateLocalAssetMeta({ type: 'image/webp', size: 1 })).toBeNull();
+    expect(validateLocalAssetMeta({ type: 'image/svg+xml', size: 10 })).not.toBeNull();
+  });
+
+  it('applies pure add, activate, move, and delete transformations', () => {
+    const mascotA: CustomAssetRecord = {
+      id: 'm1',
+      kind: 'mascot',
+      name: 'A',
+      dataUrl: 'data:image/png;base64,a',
+      active: true,
+      createdAt: '2026-01-01T00:00:00Z',
+    };
+    const sticker1: CustomAssetRecord = {
+      id: 's1',
+      kind: 'sticker',
+      name: 'S1',
+      dataUrl: 'data:image/png;base64,s',
+      active: false,
+      createdAt: '2026-01-01T00:00:00Z',
+    };
+    const mascotB: CustomAssetRecord = {
+      id: 'm2',
+      kind: 'mascot',
+      name: 'B',
+      dataUrl: 'data:image/png;base64,b',
+      active: true,
+      createdAt: '2026-01-02T00:00:00Z',
+    };
+
+    const withBoth = upsertCustomAsset([mascotA, sticker1], mascotB);
+    expect(withBoth.map((x) => [x.id, x.active])).toEqual([
+      ['m2', true],
+      ['m1', false],
+      ['s1', false],
+    ]);
+
+    const reactivated = activateLocalMascot(withBoth, 'm1');
+    expect(reactivated.find((x) => x.id === 'm1')?.active).toBe(true);
+    expect(reactivated.find((x) => x.id === 'm2')?.active).toBe(false);
+
+    const moved = moveLocalSticker(reactivated, 's1', 0.4, 0.6);
+    expect(moved.find((x) => x.id === 's1')).toMatchObject({ x: 0.4, y: 0.6 });
+
+    const removed = removeCustomAsset(moved, 'm2');
+    expect(removed.map((x) => x.id)).toEqual(['m1', 's1']);
+  });
+});
+
+describe('domain/geometry', () => {
+  it('computes clock hand angles, arc angles, and polar coordinates', () => {
+    expect(computeHourHandAngleDeg(12, 0)).toBe(-90);
+    expect(computeHourHandAngleDeg(3, 0)).toBe(0);
+    expect(computeHourHandAngleDeg(3, 30)).toBe(15);
+    expect(computeMinuteHandAngleDeg(0)).toBe(-90);
+    expect(computeMinuteHandAngleDeg(15)).toBe(0);
+    expect(computeClockRoomArcAngles(3)).toEqual({ startDeg: 0, endDeg: 30 });
+
+    const rightPoint = polarToCartesian(100, 100, 0, 50);
+    expect(rightPoint.x).toBeCloseTo(150);
+    expect(rightPoint.y).toBeCloseTo(100);
+  });
+
+  it('clamps handwriting and sticker coordinates and validates stroke point count', () => {
+    expect(clampNormalizedCoord(-0.5)).toBe(0);
+    expect(clampNormalizedCoord(1.5)).toBe(1);
+    expect(normalizeCanvasPoint(250, -10, { left: 100, top: 0, width: 100, height: 100 })).toEqual({
+      x: 1,
+      y: 0,
+    });
+    expect(normalizeCanvasPoint(50, 50, { left: 0, top: 0, width: 0, height: 100 })).toEqual({
+      x: 0,
+      y: 0,
+    });
+
+    expect(isValidStroke([{ x: 0, y: 0 }])).toBe(false);
+    expect(
+      isValidStroke(Array.from({ length: MIN_STROKE_POINTS }, () => ({ x: 0.5, y: 0.5 }))),
+    ).toBe(true);
+
+    expect(clampStickerCoord(0)).toBe(STICKER_MIN_NORM);
+    expect(clampStickerCoord(1)).toBe(STICKER_MAX_NORM);
+    expect(normalizeStickerPoint(0, 200, { left: 0, top: 0, width: 100, height: 100 })).toEqual({
+      x: STICKER_MIN_NORM,
+      y: STICKER_MAX_NORM,
+    });
+
+    expect(computeDefaultLocalStickerPosition(0)).toEqual({ x: 0.2, y: 0.72 });
+    expect(computeDefaultLocalStickerPosition(4).x).toBeCloseTo(0.2);
+    expect(computeDefaultLocalStickerPosition(4).y).toBeCloseTo(0.5);
+  });
+});
+
+describe('domain/rewardsAndHome', () => {
+  it('computes gacha pity remaining and partitions catalog by ownership', () => {
+    expect(computeGachaPityRemaining(0)).toBe(GACHA_PITY_LIMIT);
+    expect(computeGachaPityRemaining(9)).toBe(1);
+    expect(computeGachaPityRemaining(12)).toBe(1);
+
+    const catalog = [
+      { id: 'stk1', category: 'sticker' as const },
+      { id: 'acc1', category: 'accessory' as const },
+      { id: 'fur1', category: 'furniture' as const },
+      { id: 'thm1', category: 'mascot_theme' as const },
+      { id: 'un1', category: 'sticker' as const },
+    ];
+    const partitioned = partitionCatalogByOwnership(catalog, ['stk1', 'acc1', 'fur1', 'thm1']);
+    expect(partitioned.ownedStickers.map((x) => x.id)).toEqual(['stk1']);
+    expect(partitioned.ownedAccessories.map((x) => x.id)).toEqual(['acc1']);
+    expect(partitioned.ownedRoomItems.map((x) => x.id)).toEqual(['fur1', 'thm1']);
+    expect(partitioned.unownedItems.map((x) => x.id)).toEqual(['un1']);
+  });
+
+  it('computes home room summaries, mascot speech priority, and progress percentages', () => {
+    expect(
+      countUnreadLetters([
+        { unlocked: true, read: false },
+        { unlocked: true, read: true },
+        { unlocked: false, read: false },
+      ]),
+    ).toBe(1);
+
+    expect(getHomeMascotSpeech(false, 2)).toContain('ログイン ボーナス');
+    expect(getHomeMascotSpeech(true, 2)).toContain('2つう');
+    expect(getHomeMascotSpeech(true, 0)).toContain('ぼうけん');
+
+    expect(getSubjectLayerBadge(1)).toContain('どうぐ');
+    expect(getSubjectLayerBadge(2)).toContain('よみとり');
+    expect(getSubjectLayerBadge(3)).toContain('かんがえる');
+
+    expect(
+      computeSubjectProgress(
+        [
+          { subject_id: 'math', practice_cleared: true, self_mastered: false },
+          { subject_id: 'math', practice_cleared: true, self_mastered: true },
+          { subject_id: 'reading', practice_cleared: true, self_mastered: true },
+        ],
+        'math',
+      ),
+    ).toEqual({ total: 2, cleared: 2, mastered: 1 });
+
+    expect(computeTicketProgressPct(3, 5)).toBe(60);
+    expect(computeTicketProgressPct(10, 5)).toBe(100);
+    expect(computeTicketProgressPct(1, 0)).toBe(100);
+
+    expect(computeParentHoldProgress(1500, 3000)).toEqual({ pct: 50, completed: false });
+    expect(computeParentHoldProgress(3000, 3000)).toEqual({ pct: 100, completed: true });
+  });
+
+  it('toggles IDs and deduplicates/removes offline queued attempts', () => {
+    expect(toggleIdInList(['a', 'b'], 'c')).toEqual(['a', 'b', 'c']);
+    expect(toggleIdInList(['a', 'b'], 'a')).toEqual(['b']);
+
+    const q1 = enqueueUniqueAttempt([], { client_event_id: 'e1' });
+    const q2 = enqueueUniqueAttempt(q1, { client_event_id: 'e1' });
+    const q3 = enqueueUniqueAttempt(q2, { client_event_id: 'e2' });
+    expect(q3).toEqual([{ client_event_id: 'e1' }, { client_event_id: 'e2' }]);
+    expect(removeQueuedAttemptsByIds(q3, ['e1'])).toEqual([{ client_event_id: 'e2' }]);
+    expect(removeQueuedAttemptsByIds(q3, [])).toEqual(q3);
+  });
+});

@@ -20,6 +20,16 @@ import type {
   ThemeId,
 } from '../types/api';
 
+async function parseErrorMessage(res: Response): Promise<string> {
+  const fallback = `API error (${res.status})`;
+  try {
+    const errBody = (await res.json()) as { error?: string };
+    return errBody.error || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     credentials: 'include',
@@ -30,14 +40,7 @@ async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   if (!res.ok) {
-    let msg = `API error (${res.status})`;
-    try {
-      const errBody = (await res.json()) as { error?: string };
-      if (errBody.error) msg = errBody.error;
-    } catch {
-      // keep status message
-    }
-    throw new Error(msg);
+    throw new Error(await parseErrorMessage(res));
   }
   if (res.status === 204) {
     return undefined as T;
@@ -88,7 +91,8 @@ export const apiClient = {
     }),
 
   getRewardState: () => requestJSON<RewardState>('/api/v1/rewards/state'),
-  claimLoginBonus: () => requestJSON<LoginBonusResponse>('/api/v1/rewards/login-bonus', { method: 'POST' }),
+  claimLoginBonus: () =>
+    requestJSON<LoginBonusResponse>('/api/v1/rewards/login-bonus', { method: 'POST' }),
   pullGacha: (useTicket = false) =>
     requestJSON<GachaPullResponse>('/api/v1/rewards/gacha/pull', {
       method: 'POST',
@@ -124,7 +128,8 @@ export const apiClient = {
       method: 'PUT',
       body: JSON.stringify({ tickets }),
     }),
-  getLineReportPreview: () => requestJSON<LineReportPreviewResponse>('/api/v1/parent/line-report/preview'),
+  getLineReportPreview: () =>
+    requestJSON<LineReportPreviewResponse>('/api/v1/parent/line-report/preview'),
   sendTestLineReport: () =>
     requestJSON<LineReportRecord>('/api/v1/parent/line-report/send-test', { method: 'POST' }),
 };

@@ -1,9 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import type { CurriculumTree, RewardState, SessionMode, ThemeId } from '../types/api';
-import { THEME_LIST, THEME_PALETTES } from '../lib/themes';
-import { MascotStage } from './MascotStage';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  computeParentHoldProgress,
+  computeSubjectProgress,
+  computeTicketProgressPct,
+  countUnreadLetters,
+  getHomeMascotSpeech,
+  getSubjectLayerBadge,
+} from '../domain/rewardsAndHome';
 import { playSparkleChime } from '../lib/audio';
+import { THEME_LIST, THEME_PALETTES } from '../lib/themes';
+import type {
+  CurriculumTree,
+  RealRewardTicket,
+  RewardState,
+  SessionMode,
+  SubjectPlugin,
+  ThemeId,
+  UnitBlock,
+} from '../types/api';
+import { MascotStage } from './MascotStage';
 
 interface HomeRoomProps {
   childName: string;
@@ -16,6 +32,108 @@ interface HomeRoomProps {
   onStartSubject: (subjectId: string, mode: SessionMode, unitId?: string) => void;
   onOpenTab: (tab: 'gacha' | 'letters') => void;
   onRequestParentGate: () => void;
+}
+
+function SubjectCard({
+  subject,
+  units,
+  progress,
+  chosenUnitId,
+  onSelectUnit,
+  onStartSubject,
+}: {
+  subject: SubjectPlugin;
+  units: UnitBlock[];
+  progress: { total: number; cleared: number; mastered: number };
+  chosenUnitId?: string;
+  onSelectUnit: (unitId: string) => void;
+  onStartSubject: (subjectId: string, mode: SessionMode, unitId?: string) => void;
+}) {
+  return (
+    <div className="fuwa-glass rounded-3xl p-4 flex flex-col justify-between gap-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span
+            style={{ backgroundColor: `${subject.color}28` }}
+            className="w-12 h-12 rounded-2xl flex items-center justify-center text-3xl"
+          >
+            {subject.icon}
+          </span>
+          <div>
+            <div className="text-lg font-black text-slate-800">{subject.name}</div>
+            <div className="text-xs font-bold text-slate-500">
+              🌱 {progress.cleared}/{progress.total} ・ 👑 {progress.mastered}
+            </div>
+          </div>
+        </div>
+        <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">
+          {getSubjectLayerBadge(subject.layer_default)}
+        </span>
+      </div>
+
+      {units.length > 1 && (
+        <select
+          aria-label={`${subject.name}のたんげんをえらぶ`}
+          value={chosenUnitId}
+          onChange={(e) => onSelectUnit(e.target.value)}
+          className="w-full px-3 py-1.5 rounded-xl bg-white/90 border border-slate-200 text-xs font-bold text-slate-700"
+        >
+          {units.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.title}
+            </option>
+          ))}
+        </select>
+      )}
+
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => onStartSubject(subject.id, 'practice')}
+          className="fuwa-btn flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black text-sm shadow cursor-pointer"
+        >
+          ▶ れんしゅう
+        </button>
+        <button
+          type="button"
+          onClick={() => onStartSubject(subject.id, 'crown_test', chosenUnitId)}
+          className="fuwa-btn flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-sm shadow cursor-pointer"
+        >
+          👑 テスト
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RealTicketsSection({ tickets }: { tickets: RealRewardTicket[] }) {
+  if (tickets.length === 0) return null;
+  return (
+    <section className="fuwa-glass rounded-3xl p-4 flex flex-col gap-2">
+      <h3 className="font-black text-slate-800 text-sm">🎟️ パパ・ママの ごほうび チケット</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {tickets.map((t) => {
+          const pct = computeTicketProgressPct(t.current_crowns, t.required_crowns);
+          return (
+            <div key={t.id} className="rounded-2xl bg-white/90 p-3 border border-pink-100">
+              <div className="flex justify-between text-sm font-extrabold text-slate-800 mb-1.5">
+                <span>{t.title}</span>
+                <span className="text-amber-600">
+                  👑 {t.current_crowns} / {t.required_crowns}
+                </span>
+              </div>
+              <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  style={{ width: `${pct}%` }}
+                  className="h-full bg-gradient-to-r from-amber-400 to-pink-400"
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
 export function HomeRoom({
@@ -37,36 +155,35 @@ export function HomeRoom({
   const holdStartRef = useRef<number>(0);
 
   const enabledSubjects = tree.subjects.filter((s) => s.enabled);
-  const unreadLetters = reward.letters.filter((l) => l.unlocked && !l.read).length;
-  const revengeSkills = tree.skills.filter((s) => s.mastery_state === 'revenge_needed');
-  const dueMasterySkills = tree.skills.filter((s) => s.due_for_delayed_mastery);
+  const unreadLetters = countUnreadLetters(reward.letters);
+  const firstRevengeSkill = tree.skills.find((s) => s.mastery_state === 'revenge_needed');
+  const firstDueMasterySkill = tree.skills.find((s) => s.due_for_delayed_mastery);
   const roomFurnitureItems = reward.room_furniture
     .map((id) => reward.catalog.find((c) => c.id === id))
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+  const stopParentHold = useCallback(() => {
+    if (holdTimerRef.current) {
+      window.clearInterval(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setHoldPct(0);
+  }, []);
 
   const startParentHold = () => {
     holdStartRef.current = Date.now();
     if (holdTimerRef.current) window.clearInterval(holdTimerRef.current);
     holdTimerRef.current = window.setInterval(() => {
-      const elapsed = Date.now() - holdStartRef.current;
-      const pct = Math.min(100, (elapsed / 3000) * 100);
-      setHoldPct(pct);
-      if (elapsed >= 3000) {
+      const progress = computeParentHoldProgress(Date.now() - holdStartRef.current);
+      setHoldPct(progress.pct);
+      if (progress.completed) {
         stopParentHold();
         onRequestParentGate();
       }
     }, 50);
   };
 
-  const stopParentHold = () => {
-    if (holdTimerRef.current) {
-      window.clearInterval(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-    setHoldPct(0);
-  };
-
-  useEffect(() => () => stopParentHold(), []);
+  useEffect(() => () => stopParentHold(), [stopParentHold]);
 
   return (
     <div className={`fuwa-kid-noselect min-h-screen bg-gradient-to-br ${palette.bgGradient} pb-28`}>
@@ -155,7 +272,9 @@ export function HomeRoom({
                   </motion.div>
                 ))
               ) : (
-                <div className="w-14 h-14 rounded-2xl bg-white/70 flex items-center justify-center">🧸</div>
+                <div className="w-14 h-14 rounded-2xl bg-white/70 flex items-center justify-center">
+                  🧸
+                </div>
               )}
             </div>
 
@@ -166,13 +285,7 @@ export function HomeRoom({
               equippedAccessories={reward.equipped_accessories}
               catalog={reward.catalog}
               mood="idle"
-              speechBubble={
-                !reward.claimed_today
-                  ? '🎁 きょうの ログイン ボーナスが とどいてるよ！'
-                  : unreadLetters > 0
-                    ? `💌 ひみつの てがみが ${unreadLetters}つう とどいてるよ！`
-                    : 'きょうは どの ぼうけんに いこうかな？'
-              }
+              speechBubble={getHomeMascotSpeech(reward.claimed_today, unreadLetters)}
             />
 
             <div className="flex flex-col gap-2.5 w-full sm:w-52">
@@ -189,20 +302,22 @@ export function HomeRoom({
                 </button>
               )}
 
-              {revengeSkills.length > 0 && (
+              {firstRevengeSkill && (
                 <button
                   type="button"
-                  onClick={() => onStartSubject(revengeSkills[0].subject_id, 'revenge')}
+                  onClick={() => onStartSubject(firstRevengeSkill.subject_id, 'revenge')}
                   className="fuwa-btn py-3 px-4 rounded-2xl bg-gradient-to-r from-orange-400 to-rose-500 text-white font-black text-sm shadow-lg cursor-pointer"
                 >
                   🔥 リベンジ チャンス（💎+30）
                 </button>
               )}
 
-              {dueMasterySkills.length > 0 && (
+              {firstDueMasterySkill && (
                 <button
                   type="button"
-                  onClick={() => onStartSubject(dueMasterySkills[0].subject_id, 'surprise_mastery')}
+                  onClick={() =>
+                    onStartSubject(firstDueMasterySkill.subject_id, 'surprise_mastery')
+                  }
                   className="fuwa-btn py-3 px-4 rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-black text-sm shadow-lg cursor-pointer"
                 >
                   ⭐ ぬきうち マスター（💎+50）
@@ -224,7 +339,9 @@ export function HomeRoom({
               >
                 <span>💌 ひみつの てがみ</span>
                 {unreadLetters > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-xs">{unreadLetters}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-xs">
+                    {unreadLetters}
+                  </span>
                 )}
               </button>
             </div>
@@ -243,103 +360,26 @@ export function HomeRoom({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {enabledSubjects.map((sub) => {
-              const subSkills = tree.skills.filter((sk) => sk.subject_id === sub.id);
               const subUnits = tree.units.filter((u) => u.subject_id === sub.id);
-              const cleared = subSkills.filter((sk) => sk.practice_cleared).length;
-              const mastered = subSkills.filter((sk) => sk.self_mastered).length;
               const chosenUnitId = selectedUnits[sub.id] || subUnits[0]?.id;
-              const layerBadge = sub.layer_default === 1 ? '🛠️ どうぐ' : sub.layer_default === 2 ? '📖 よみとり' : '💡 かんがえる';
-
               return (
-                <div
+                <SubjectCard
                   key={sub.id}
-                  className="fuwa-glass rounded-3xl p-4 flex flex-col justify-between gap-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        style={{ backgroundColor: `${sub.color}28` }}
-                        className="w-12 h-12 rounded-2xl flex items-center justify-center text-3xl"
-                      >
-                        {sub.icon}
-                      </span>
-                      <div>
-                        <div className="text-lg font-black text-slate-800">{sub.name}</div>
-                        <div className="text-xs font-bold text-slate-500">
-                          🌱 {cleared}/{subSkills.length} ・ 👑 {mastered}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">
-                      {layerBadge}
-                    </span>
-                  </div>
-
-                  {subUnits.length > 1 && (
-                    <select
-                      aria-label={`${sub.name}のたんげんをえらぶ`}
-                      value={chosenUnitId}
-                      onChange={(e) =>
-                        setSelectedUnits((prev) => ({ ...prev, [sub.id]: e.target.value }))
-                      }
-                      className="w-full px-3 py-1.5 rounded-xl bg-white/90 border border-slate-200 text-xs font-bold text-slate-700"
-                    >
-                      {subUnits.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.title}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onStartSubject(sub.id, 'practice')}
-                      className="fuwa-btn flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black text-sm shadow cursor-pointer"
-                    >
-                      ▶ れんしゅう
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onStartSubject(sub.id, 'crown_test', chosenUnitId)}
-                      className="fuwa-btn flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-sm shadow cursor-pointer"
-                    >
-                      👑 テスト
-                    </button>
-                  </div>
-                </div>
+                  subject={sub}
+                  units={subUnits}
+                  progress={computeSubjectProgress(tree.skills, sub.id)}
+                  chosenUnitId={chosenUnitId}
+                  onSelectUnit={(unitId) =>
+                    setSelectedUnits((prev) => ({ ...prev, [sub.id]: unitId }))
+                  }
+                  onStartSubject={onStartSubject}
+                />
               );
             })}
           </div>
         </section>
 
-        {reward.real_tickets.length > 0 && (
-          <section className="fuwa-glass rounded-3xl p-4 flex flex-col gap-2">
-            <h3 className="font-black text-slate-800 text-sm">🎟️ パパ・ママの ごほうび チケット</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {reward.real_tickets.map((t) => {
-                const pct = Math.min(100, Math.round((t.current_crowns / Math.max(1, t.required_crowns)) * 100));
-                return (
-                  <div key={t.id} className="rounded-2xl bg-white/90 p-3 border border-pink-100">
-                    <div className="flex justify-between text-sm font-extrabold text-slate-800 mb-1.5">
-                      <span>{t.title}</span>
-                      <span className="text-amber-600">
-                        👑 {t.current_crowns} / {t.required_crowns}
-                      </span>
-                    </div>
-                    <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
-                      <div
-                        style={{ width: `${pct}%` }}
-                        className="h-full bg-gradient-to-r from-amber-400 to-pink-400"
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
+        <RealTicketsSection tickets={reward.real_tickets} />
       </main>
     </div>
   );

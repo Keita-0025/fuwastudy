@@ -27,6 +27,7 @@ func newTestServer(t *testing.T) (*httpapi.Server, string) {
 		t.Fatalf("load content: %v", err)
 	}
 	clk := &platform.FixedClock{Current: time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)}
+	rng := platform.CryptoRandom{}
 	cfg := platform.Config{
 		StorageMode:       "local",
 		LocalStorageDir:   t.TempDir(),
@@ -39,17 +40,17 @@ func newTestServer(t *testing.T) (*httpapi.Server, string) {
 		t.Fatalf("storage: %v", err)
 	}
 	pdcaStore := pdca.NewMemoryStore()
-	pdcaEngine := pdca.NewEngine(repo, pdcaStore, clk)
+	pdcaEngine := pdca.NewEngine(repo, pdcaStore, clk, rng)
 	analyticsSvc := analytics.NewService(repo, pdcaEngine)
-	rewardSvc := reward.NewService(repo, reward.NewMemoryStore(), pdcaEngine, clk)
+	rewardSvc := reward.NewService(repo, reward.NewMemoryStore(), pdcaEngine, clk, rng)
 	famStore := family.NewMemoryStore()
-	authSvc := family.NewAuthService(famStore, clk, false)
+	authSvc := family.NewAuthService(famStore, clk, rng, false)
 	_, err = authSvc.BootstrapAccount(context.Background(), "mom@example.com", "pw-unit-test", "7391", "ひまり")
 	if err != nil {
 		t.Fatalf("bootstrap: %v", err)
 	}
 	notifier := &platform.StubNotifier{}
-	reportSvc := family.NewReportService(famStore, analyticsSvc, notifier, clk, cfg.PublicBaseURL)
+	reportSvc := family.NewReportService(famStore, analyticsSvc, notifier, clk, rng, cfg.PublicBaseURL)
 
 	srv := httpapi.NewServer(httpapi.Dependencies{
 		Config:       cfg,
@@ -70,14 +71,12 @@ func newTestServer(t *testing.T) (*httpapi.Server, string) {
 func TestSecurityAuthPINLockoutAssetsAndSVGBan(t *testing.T) {
 	srv, jobSecret := newTestServer(t)
 
-	// Unauthenticated asset access must be rejected (401)
 	rec := httptest.NewRecorder()
 	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/assets/handwriting/child_primary/a.png", nil))
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401 on unauthenticated asset access, got %d", rec.Code)
 	}
 
-	// Login -> HttpOnly cookie
 	loginBody, _ := json.Marshal(map[string]string{"email": "mom@example.com", "password": "pw-unit-test"})
 	rec = httptest.NewRecorder()
 	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(loginBody)))
@@ -86,7 +85,6 @@ func TestSecurityAuthPINLockoutAssetsAndSVGBan(t *testing.T) {
 	}
 	cookie := rec.Result().Cookies()[0]
 
-	// SVG upload via handwriting evaluate must NOT be stored (image_url must remain empty)
 	svgDataURL := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte("<svg><script>alert(1)</script></svg>"))
 	hwBody, _ := json.Marshal(map[string]any{
 		"skill_id":       "jp_hira_し",
@@ -105,7 +103,6 @@ func TestSecurityAuthPINLockoutAssetsAndSVGBan(t *testing.T) {
 		t.Fatalf("SVG data URL must be rejected, got image_url=%v", hwResp["image_url"])
 	}
 
-	// Cross-child asset path must be forbidden (403)
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/assets/handwriting/other_child/test.png", nil)
 	req.AddCookie(cookie)
 	rec = httptest.NewRecorder()
@@ -114,7 +111,6 @@ func TestSecurityAuthPINLockoutAssetsAndSVGBan(t *testing.T) {
 		t.Fatalf("expected 403 for cross-child asset access, got %d", rec.Code)
 	}
 
-	// Parent PIN verify -> access allowed -> manual re-lock -> 403 again
 	pinBody, _ := json.Marshal(map[string]string{"pin": "7391"})
 	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth/parent-pin/verify", bytes.NewReader(pinBody))
 	req.AddCookie(cookie)
@@ -148,7 +144,6 @@ func TestSecurityAuthPINLockoutAssetsAndSVGBan(t *testing.T) {
 		t.Fatalf("expected 403 after parent re-lock, got %d", rec.Code)
 	}
 
-	// Internal job secret guard
 	jobReq := httptest.NewRequest(http.MethodPost, "/internal/jobs/daily-line-report", nil)
 	jobReq.Header.Set("X-Internal-Job-Secret", jobSecret)
 	rec = httptest.NewRecorder()

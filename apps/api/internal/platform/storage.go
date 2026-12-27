@@ -38,7 +38,7 @@ func NewStorage(cfg Config, clock Clock) (Storage, error) {
 			clock:         clock,
 		}, nil
 	}
-	if err := os.MkdirAll(cfg.LocalStorageDir, 0o755); err != nil {
+	if err := os.MkdirAll(cfg.LocalStorageDir, 0o750); err != nil {
 		return nil, fmt.Errorf("create local storage dir: %w", err)
 	}
 	return &LocalStorage{baseDir: cfg.LocalStorageDir}, nil
@@ -78,10 +78,10 @@ func (s *LocalStorage) Put(_ context.Context, key, _ string, data []byte) (strin
 		return "", err
 	}
 	fullPath := filepath.Join(s.baseDir, filepath.FromSlash(safeKey))
-	if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(fullPath), 0o750); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(fullPath, data, 0o644); err != nil {
+	if err := os.WriteFile(fullPath, data, 0o600); err != nil {
 		return "", err
 	}
 	return "/api/v1/assets/" + safeKey, nil
@@ -96,12 +96,12 @@ func (s *LocalStorage) Get(_ context.Context, key string) ([]byte, string, error
 	if err != nil {
 		return nil, "", err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	f, err := root.Open(filepath.FromSlash(safeKey))
 	if err != nil {
 		return nil, "", err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	data, err := io.ReadAll(io.LimitReader(f, 5*1024*1024))
 	if err != nil {
 		return nil, "", err
@@ -147,7 +147,7 @@ func (s *R2Storage) Put(ctx context.Context, key, contentType string, data []byt
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
 		return "", fmt.Errorf("r2 put failed (%d): %s", resp.StatusCode, string(body))
@@ -173,7 +173,7 @@ func (s *R2Storage) Get(ctx context.Context, key string) ([]byte, string, error)
 	if err != nil {
 		return nil, "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, "", fmt.Errorf("r2 get failed (%d)", resp.StatusCode)
 	}

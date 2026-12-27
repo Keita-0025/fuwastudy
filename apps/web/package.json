@@ -6,8 +6,13 @@
   "scripts": {
     "dev": "vite --port 5173",
     "build": "tsc --noEmit && vite build",
+    "lint": "biome check .",
+    "format:check": "biome format .",
     "typecheck": "tsc --noEmit",
+    "typecheck:domain": "tsc -p tsconfig.domain.json --noEmit",
+    "depcheck": "depcruise src --config .dependency-cruiser.cjs",
     "test": "vitest run",
+    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm typecheck:domain && pnpm depcheck && pnpm test && pnpm build",
     "preview": "vite preview --port 4173"
   },
   "dependencies": {
@@ -17,11 +22,13 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@tailwindcss/vite": "^4.0.9",
     "@testing-library/react": "^16.2.0",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",
+    "dependency-cruiser": "18.9.1",
     "jsdom": "^26.0.0",
     "tailwindcss": "^4.0.9",
     "typescript": "^5.7.3",

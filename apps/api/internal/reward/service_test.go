@@ -7,9 +7,19 @@ import (
 	"time"
 
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/curriculum"
-	"github.com/Keita-0025/fuwastudy/apps/api/internal/platform"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/reward"
 )
+
+type fixedClock struct {
+	current time.Time
+}
+
+func (c *fixedClock) Now() time.Time          { return c.current }
+func (c *fixedClock) Advance(d time.Duration) { c.current = c.current.Add(d) }
+
+type stubRandom struct{}
+
+func (stubRandom) Intn(int) int { return 0 }
 
 type stubProgress struct {
 	chars  map[string]bool
@@ -26,8 +36,8 @@ func (s *stubProgress) CrownCount(_ context.Context, _ string) (int, error) {
 func TestLoginBonus7DayStreakTicket(t *testing.T) {
 	ctx := context.Background()
 	repo, _ := curriculum.LoadFromDir(filepath.Join("..", "..", "..", "..", "content"))
-	clk := &platform.FixedClock{Current: time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)}
-	svc := reward.NewService(repo, reward.NewMemoryStore(), &stubProgress{chars: map[string]bool{}}, clk)
+	clk := &fixedClock{current: time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)}
+	svc := reward.NewService(repo, reward.NewMemoryStore(), &stubProgress{chars: map[string]bool{}}, clk, stubRandom{})
 
 	for day := 1; day <= 7; day++ {
 		res, err := svc.ClaimDailyLoginBonus(ctx, "c1")
@@ -43,7 +53,6 @@ func TestLoginBonus7DayStreakTicket(t *testing.T) {
 		if day == 7 && !res.TicketAwarded {
 			t.Fatal("ticket must be awarded on day 7 streak")
 		}
-		// Same-day duplicate claim must be idempotent
 		dup, _ := svc.ClaimDailyLoginBonus(ctx, "c1")
 		if !dup.AlreadyClaimed || dup.StonesAwarded != 0 {
 			t.Fatalf("same-day second claim must be already_claimed: %+v", dup)
@@ -51,7 +60,6 @@ func TestLoginBonus7DayStreakTicket(t *testing.T) {
 		clk.Advance(24 * time.Hour)
 	}
 
-	// Skip a day -> streak resets to 1
 	clk.Advance(24 * time.Hour)
 	resetRes, _ := svc.ClaimDailyLoginBonus(ctx, "c1")
 	if resetRes.LoginStreak != 1 {
@@ -62,10 +70,9 @@ func TestLoginBonus7DayStreakTicket(t *testing.T) {
 func TestGacha10PullPityDuplicateShardsAndExchange(t *testing.T) {
 	ctx := context.Background()
 	repo, _ := curriculum.LoadFromDir(filepath.Join("..", "..", "..", "..", "content"))
-	clk := &platform.FixedClock{Current: time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)}
-	svc := reward.NewService(repo, reward.NewMemoryStore(), &stubProgress{chars: map[string]bool{}}, clk)
+	clk := &fixedClock{current: time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)}
+	svc := reward.NewService(repo, reward.NewMemoryStore(), &stubProgress{chars: map[string]bool{}}, clk, stubRandom{})
 
-	// Force non-rarity-3 rolls (roll=80 => rarity 1, pool index=0 => stk_star which is initially owned -> duplicate!)
 	svc.WithRandInt(func(n int) int {
 		if n == 100 {
 			return 80
@@ -91,7 +98,6 @@ func TestGacha10PullPityDuplicateShardsAndExchange(t *testing.T) {
 		}
 	}
 
-	// 10th pull MUST trigger pity -> Rarity 3 guaranteed & pity_counter resets to 0
 	res10, err := svc.PullGacha(ctx, "c1", false)
 	if err != nil {
 		t.Fatalf("pull 10 failed: %v", err)
@@ -100,7 +106,6 @@ func TestGacha10PullPityDuplicateShardsAndExchange(t *testing.T) {
 		t.Fatalf("10th pull must guarantee rarity 3 and reset pity, got %+v", res10)
 	}
 
-	// Exchange accumulated shards (9 shards) for an unowned accessory (cost 5)
 	stAfter, err := svc.ExchangeShardItem(ctx, "c1", "acc_tiara")
 	if err != nil {
 		t.Fatalf("ExchangeShardItem failed: %v", err)
@@ -113,17 +118,15 @@ func TestGacha10PullPityDuplicateShardsAndExchange(t *testing.T) {
 func TestSecretLetterUnlocksOnlyWhenAllRequiredCharsMastered(t *testing.T) {
 	ctx := context.Background()
 	repo, _ := curriculum.LoadFromDir(filepath.Join("..", "..", "..", "..", "content"))
-	clk := &platform.FixedClock{Current: time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)}
+	clk := &fixedClock{current: time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)}
 	prog := &stubProgress{chars: map[string]bool{"あ": true}}
-	svc := reward.NewService(repo, reward.NewMemoryStore(), prog, clk)
+	svc := reward.NewService(repo, reward.NewMemoryStore(), prog, clk, stubRandom{})
 
-	// ltr_01 requires ["あ", "い"] -> only "あ" mastered => locked & body hidden
 	st1, _ := svc.GetState(ctx, "c1")
 	if st1.Letters[0].Unlocked || st1.Letters[0].Body != "" {
 		t.Fatalf("ltr_01 must remain locked until all required chars mastered: %+v", st1.Letters[0])
 	}
 
-	// Now master "い" => ltr_01 unlocks with body visible
 	prog.chars["い"] = true
 	st2, _ := svc.GetState(ctx, "c1")
 	if !st2.Letters[0].Unlocked || st2.Letters[0].Body == "" {

@@ -1,8 +1,10 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import type { GachaItem, ThemeId } from '../types/api';
-import { THEME_PALETTES } from '../lib/themes';
 import { playSparkleChime } from '../lib/audio';
+import { THEME_PALETTES } from '../lib/themes';
+import type { GachaItem, ThemeId } from '../types/api';
+
+type MascotMood = 'idle' | 'happy' | 'cheer' | 'thinking';
 
 interface MascotStageProps {
   themeId: ThemeId;
@@ -10,7 +12,7 @@ interface MascotStageProps {
   customMascotName?: string | null;
   equippedAccessories: string[];
   catalog: GachaItem[];
-  mood?: 'idle' | 'happy' | 'cheer' | 'thinking';
+  mood?: MascotMood;
   speechBubble?: string;
   compact?: boolean;
 }
@@ -21,6 +23,20 @@ const ACCESSORY_POSITIONS: Record<string, string> = {
   hand: 'bottom-4 -right-3 text-3xl',
   back: 'top-1/2 -left-5 -translate-y-1/2 text-3xl',
 };
+
+function getMascotMoodAnimation(mood: MascotMood) {
+  if (mood === 'happy') {
+    return {
+      y: [0, -22, 0, -12, 0],
+      scale: [1, 1.08, 0.96, 1.04, 1],
+      rotate: [0, -4, 4, 0],
+    };
+  }
+  if (mood === 'cheer') {
+    return { y: [0, -10, 0], rotate: [-2, 2, -2] };
+  }
+  return { y: [0, -8, 0] };
+}
 
 export function MascotStage({
   themeId,
@@ -67,7 +83,9 @@ export function MascotStage({
   const sizeClass = compact ? 'w-24 h-24 sm:w-28 sm:h-28' : 'w-44 h-44 sm:w-52 sm:h-52';
 
   return (
-    <div className={`fuwa-kid-noselect relative flex flex-col items-center ${compact ? 'gap-1' : 'gap-2'}`}>
+    <div
+      className={`fuwa-kid-noselect relative flex flex-col items-center ${compact ? 'gap-1' : 'gap-2'}`}
+    >
       {speechBubble && (
         <motion.div
           key={speechBubble}
@@ -83,13 +101,7 @@ export function MascotStage({
         type="button"
         aria-label={`${displayName}をタップして応援`}
         onClick={triggerSquish}
-        animate={
-          mood === 'happy'
-            ? { y: [0, -22, 0, -12, 0], scale: [1, 1.08, 0.96, 1.04, 1], rotate: [0, -4, 4, 0] }
-            : mood === 'cheer'
-              ? { y: [0, -10, 0], rotate: [-2, 2, -2] }
-              : { y: [0, -8, 0] }
-        }
+        animate={getMascotMoodAnimation(mood)}
         transition={
           mood === 'happy'
             ? { duration: 0.75, type: 'spring', stiffness: 320, damping: 14 }
@@ -152,7 +164,9 @@ export function MascotStage({
       </motion.button>
 
       {!compact && (
-        <span className={`px-3 py-0.5 rounded-full text-xs font-extrabold shadow-sm ${palette.badgeBg}`}>
+        <span
+          className={`px-3 py-0.5 rounded-full text-xs font-extrabold shadow-sm ${palette.badgeBg}`}
+        >
           {displayName}
         </span>
       )}

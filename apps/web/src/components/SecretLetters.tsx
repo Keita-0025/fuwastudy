@@ -1,13 +1,30 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
-import type { RewardState, SecretLetterView } from '../types/api';
-import { THEME_PALETTES } from '../lib/themes';
+import { useState } from 'react';
 import { playSparkleChime } from '../lib/audio';
+import { THEME_PALETTES } from '../lib/themes';
+import type { RewardState, SecretLetterView } from '../types/api';
 
 interface SecretLettersProps {
   reward: RewardState;
   onMarkRead: (letterId: string) => Promise<void>;
   onBack: () => void;
+}
+
+function getLetterCardClass(letter: SecretLetterView): string {
+  if (!letter.unlocked) {
+    return 'bg-white/60 border-slate-200 opacity-75 cursor-not-allowed';
+  }
+  if (letter.rare_envelope) {
+    return 'bg-gradient-to-br from-amber-100 to-yellow-50 border-amber-400 shadow-md cursor-pointer';
+  }
+  return 'bg-white border-pink-200 shadow-md cursor-pointer';
+}
+
+function getLetterIcon(letter: SecretLetterView): string {
+  if (!letter.unlocked) {
+    return '🔒';
+  }
+  return letter.rare_envelope ? '✨💌' : '💌';
 }
 
 export function SecretLetters({ reward, onMarkRead, onBack }: SecretLettersProps) {
@@ -43,7 +60,8 @@ export function SecretLetters({ reward, onMarkRead, onBack }: SecretLettersProps
         <div className="fuwa-glass rounded-3xl p-5 text-center">
           <h2 className="text-2xl font-black text-slate-800">💌 ひみつの てがみ ポスト</h2>
           <p className="text-sm font-bold text-slate-600 mt-1">
-            おぼえた ひらがな だけで よめる てがみが じどうで とどくよ！たまに パパ・ママの きんいろ レアふうとうも…！
+            おぼえた ひらがな だけで よめる てがみが じどうで とどくよ！たまに パパ・ママの きんいろ
+            レアふうとうも…！
           </p>
         </div>
 
@@ -59,7 +77,8 @@ export function SecretLetters({ reward, onMarkRead, onBack }: SecretLettersProps
           >
             <div className="flex items-center justify-between mb-3">
               <span className="px-3 py-1 rounded-full bg-pink-100 text-pink-800 font-black text-xs">
-                {opened.rare_envelope ? '✨ レアふうとう' : '💌 おともだちから'} ・ {opened.sender_name} より
+                {opened.rare_envelope ? '✨ レアふうとう' : '💌 おともだちから'} ・{' '}
+                {opened.sender_name} より
               </span>
               <button
                 type="button"
@@ -83,18 +102,10 @@ export function SecretLetters({ reward, onMarkRead, onBack }: SecretLettersProps
               type="button"
               disabled={!letter.unlocked}
               onClick={() => openLetter(letter)}
-              className={`fuwa-btn rounded-2xl p-4 text-left border-2 transition-all ${
-                letter.unlocked
-                  ? letter.rare_envelope
-                    ? 'bg-gradient-to-br from-amber-100 to-yellow-50 border-amber-400 shadow-md cursor-pointer'
-                    : 'bg-white border-pink-200 shadow-md cursor-pointer'
-                  : 'bg-white/60 border-slate-200 opacity-75 cursor-not-allowed'
-              }`}
+              className={`fuwa-btn rounded-2xl p-4 text-left border-2 transition-all ${getLetterCardClass(letter)}`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-2xl">
-                  {letter.unlocked ? (letter.rare_envelope ? '✨💌' : '💌') : '🔒'}
-                </span>
+                <span className="text-2xl">{getLetterIcon(letter)}</span>
                 <span className="text-xs font-black text-slate-500">{letter.sender_name}</span>
               </div>
               <div className="font-black text-slate-800 text-sm">{letter.title}</div>

@@ -28,6 +28,19 @@ export function stopSpeaking(): void {
   }
 }
 
+function selectPreferredVoice(
+  voices: SpeechSynthesisVoice[],
+  lang: 'ja-JP' | 'en-US',
+): SpeechSynthesisVoice | undefined {
+  if (lang === 'en-US') {
+    return (
+      voices.find((v) => v.lang.toLowerCase().startsWith('en-us')) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith('en'))
+    );
+  }
+  return voices.find((v) => v.lang.toLowerCase().startsWith('ja'));
+}
+
 export async function speakQuestion(options: {
   text: string;
   lang: 'ja-JP' | 'en-US';
@@ -51,15 +64,9 @@ export async function speakQuestion(options: {
   utterance.rate = rate;
   utterance.pitch = options.lang === 'en-US' ? 1.0 : (options.pitch ?? 1.25);
 
-  const voices = window.speechSynthesis.getVoices();
-  if (options.lang === 'en-US') {
-    const nativeVoice =
-      voices.find((v) => v.lang.toLowerCase().startsWith('en-us')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-    if (nativeVoice) utterance.voice = nativeVoice;
-  } else {
-    const jpVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ja'));
-    if (jpVoice) utterance.voice = jpVoice;
+  const preferredVoice = selectPreferredVoice(window.speechSynthesis.getVoices(), options.lang);
+  if (preferredVoice) {
+    utterance.voice = preferredVoice;
   }
   window.speechSynthesis.speak(utterance);
 }
@@ -81,10 +88,26 @@ function tryPlayPreGeneratedAudio(url: string, rate: number): Promise<boolean> {
     const cancel = () => done(false);
     activeAudioCancel = cancel;
     audio.oncanplaythrough = () => {
-      audio.play().then(() => done(true)).catch(() => done(false));
+      audio
+        .play()
+        .then(() => done(true))
+        .catch(() => done(false));
     };
     audio.onerror = () => done(false);
   });
+}
+
+function getChimeNotes(kind: 'tap' | 'correct' | 'fanfare' | 'gentle'): number[] {
+  switch (kind) {
+    case 'fanfare':
+      return [523.25, 659.25, 783.99, 1046.5];
+    case 'correct':
+      return [587.33, 880.0];
+    case 'gentle':
+      return [440.0, 523.25];
+    case 'tap':
+      return [660.0];
+  }
 }
 
 export function playSparkleChime(kind: 'tap' | 'correct' | 'fanfare' | 'gentle'): void {
@@ -94,14 +117,7 @@ export function playSparkleChime(kind: 'tap' | 'correct' | 'fanfare' | 'gentle')
     void ctx.resume();
   }
   const now = ctx.currentTime;
-  const notes =
-    kind === 'fanfare'
-      ? [523.25, 659.25, 783.99, 1046.5]
-      : kind === 'correct'
-        ? [587.33, 880.0]
-        : kind === 'gentle'
-          ? [440.0, 523.25]
-          : [660.0];
+  const notes = getChimeNotes(kind);
 
   notes.forEach((freq, i) => {
     const osc = ctx.createOscillator();

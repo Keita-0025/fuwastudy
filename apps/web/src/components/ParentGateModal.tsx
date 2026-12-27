@@ -64,7 +64,11 @@ export function ParentGateModal({ session, onLogin, onVerifyPin, onClose }: Pare
             🔒 パパ・ママ専用ゲート
           </h2>
           {session.authenticated && (
-            <button type="button" onClick={onClose} className="text-slate-500 font-bold text-sm cursor-pointer">
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-slate-500 font-bold text-sm cursor-pointer"
+            >
               とじる
             </button>
           )}

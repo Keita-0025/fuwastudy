@@ -37,9 +37,10 @@ func LoadConfig() Config {
 	publicBaseURL := strings.TrimRight(envOr("PUBLIC_BASE_URL", "http://localhost:8080"), "/")
 	cookieSecureEnv := strings.ToLower(strings.TrimSpace(os.Getenv("COOKIE_SECURE")))
 	cookieSecure := !devMode || strings.HasPrefix(publicBaseURL, "https://")
-	if cookieSecureEnv == "true" {
+	switch cookieSecureEnv {
+	case "true":
 		cookieSecure = true
-	} else if cookieSecureEnv == "false" {
+	case "false":
 		cookieSecure = false
 	}
 

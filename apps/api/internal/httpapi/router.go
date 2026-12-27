@@ -3,10 +3,8 @@ package httpapi
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -149,7 +147,7 @@ func (s *Server) handleGetAsset(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	w.Header().Set("Cache-Control", "private, max-age=3600")
-	_, _ = w.Write(data)
+	http.ServeContent(w, r, filepath.Base(safeKey), time.Time{}, bytes.NewReader(data))
 }
 
 func (s *Server) handleGetAudio(w http.ResponseWriter, r *http.Request) {
@@ -169,13 +167,13 @@ func (s *Server) handleGetAudio(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "audio asset not found")
 		return
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	f, err := root.Open(filepath.FromSlash(safeKey))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "audio asset not generated yet")
 		return
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	info, err := f.Stat()
 	if err != nil || info.IsDir() {
 		writeError(w, http.StatusNotFound, "audio asset not found")
@@ -255,15 +253,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	_ = s.deps.Auth.Logout(r.Context(), readSessionCookie(r))
-	http.SetCookie(w, &http.Cookie{
-		Name:     family.SessionCookieName,
-		Value:    "",
-		Path:     "/",
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-		Secure:   s.deps.Config.CookieSecure,
-		MaxAge:   -1,
-	})
+	http.SetCookie(w, s.newSessionCookie("", -1))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -475,7 +465,7 @@ func (s *Server) handleEvaluateHandwriting(w http.ResponseWriter, r *http.Reques
 	}
 	res := curriculum.EvaluateHandwriting(targetChar, expectedStrokes, body.Strokes)
 
-	hwID := randomID("hw")
+	hwID := platform.CryptoRandom{}.NewID("hw")
 	imageURL := ""
 	if rawImg, ok := decodePNGDataURL(body.ImageDataURL); ok {
 		key := "handwriting/" + acc.ChildID + "/" + hwID + ".png"
@@ -684,12 +674,12 @@ func (s *Server) handleSPAFallback(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 
 	cleanPath := strings.TrimPrefix(filepath.Clean("/"+r.URL.Path), "/")
 	if cleanPath != "" && !strings.Contains(cleanPath, "..") {
 		if f, err := root.Open(filepath.FromSlash(cleanPath)); err == nil {
-			defer f.Close()
+			defer func() { _ = f.Close() }()
 			if info, statErr := f.Stat(); statErr == nil && !info.IsDir() {
 				http.ServeContent(w, r, info.Name(), info.ModTime(), f)
 				return
@@ -701,21 +691,29 @@ func (s *Server) handleSPAFallback(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "index not found")
 		return
 	}
-	defer idx.Close()
-	info, _ := idx.Stat()
+	defer func() { _ = idx.Close() }()
+	info, err := idx.Stat()
+	if err != nil {
+		writeError(w, http.StatusNotFound, "index not found")
+		return
+	}
 	http.ServeContent(w, r, "index.html", info.ModTime(), idx)
 }
 
-func (s *Server) setSessionCookie(w http.ResponseWriter, token string) {
-	http.SetCookie(w, &http.Cookie{
+func (s *Server) newSessionCookie(token string, maxAge int) *http.Cookie {
+	return &http.Cookie{
 		Name:     family.SessionCookieName,
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		Secure:   s.deps.Config.CookieSecure,
-		MaxAge:   30 * 24 * 3600,
-	})
+		MaxAge:   maxAge,
+	}
+}
+
+func (s *Server) setSessionCookie(w http.ResponseWriter, token string) {
+	http.SetCookie(w, s.newSessionCookie(token, 30*24*3600))
 }
 
 func readSessionCookie(r *http.Request) string {
@@ -732,7 +730,7 @@ func accountFromCtx(ctx context.Context) family.Account {
 }
 
 func decodeJSON(r *http.Request, dst any) error {
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 	limited := io.LimitReader(r.Body, 4*1024*1024)
 	dec := json.NewDecoder(limited)
 	if err := dec.Decode(dst); err != nil && !errors.Is(err, io.EOF) {
@@ -769,10 +767,4 @@ func decodePNGDataURL(dataURL string) ([]byte, bool) {
 		return nil, false
 	}
 	return raw, true
-}
-
-func randomID(prefix string) string {
-	b := make([]byte, 8)
-	_, _ = rand.Read(b)
-	return prefix + "_" + hex.EncodeToString(b)
 }

@@ -1,0 +1,61 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    - forbidigo
+    - govet
+    - staticcheck
+    - errcheck
+    - errorlint
+    - gosec
+    - nilerr
+    - bodyclose
+    - rowserrcheck
+    - sqlclosecheck
+    - contextcheck
+    - exhaustive
+    - gocognit
+    - nolintlint
+    - unused
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^time\.Now$'
+          pkg: '^time$'
+          msg: "inject Clock interface instead of calling time.Now directly"
+        - pattern: '^time\.Since$'
+          pkg: '^time$'
+          msg: "inject Clock interface instead of calling time.Since directly"
+        - pattern: '^time\.Until$'
+          pkg: '^time$'
+          msg: "inject Clock interface instead of calling time.Until directly"
+        - pattern: '^rand\..*$'
+          pkg: '^(math/rand|math/rand/v2|crypto/rand)$'
+          msg: "inject Randomizer interface instead of using rand directly"
+    exhaustive:
+      default-signifies-exhaustive: true
+    gocognit:
+      min-complexity: 20
+  exclusions:
+    presets:
+      - comments
+    rules:
+      - path: '(^|/)(cmd/|internal/platform/|internal/httpapi/|internal/[^/]+/postgres/)|_test\.go$'
+        linters:
+          - forbidigo
+      - path: '_test\.go$'
+        linters:
+          - gocognit
+      - path: '(^|/)internal/httpapi/router\.go$'
+        linters:
+          - gosec
+        text: 'G124'
+
+formatters:
+  enable:
+    - gofmt

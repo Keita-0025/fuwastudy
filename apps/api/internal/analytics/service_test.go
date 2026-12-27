@@ -2,6 +2,7 @@ package analytics_test
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
@@ -9,8 +10,30 @@ import (
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/analytics"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/curriculum"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/pdca"
-	"github.com/Keita-0025/fuwastudy/apps/api/internal/platform"
 )
+
+type fixedClock struct {
+	current time.Time
+}
+
+func (c *fixedClock) Now() time.Time { return c.current }
+
+type stubRandom struct {
+	seq int
+}
+
+func (r *stubRandom) Intn(n int) int {
+	if n <= 1 {
+		return 0
+	}
+	r.seq++
+	return r.seq % n
+}
+
+func (r *stubRandom) NewID(prefix string) string {
+	r.seq++
+	return fmt.Sprintf("%s_%04d", prefix, r.seq)
+}
 
 func TestAnalyticsLatencyGapConfusionAndLayerSeparation(t *testing.T) {
 	ctx := context.Background()
@@ -18,8 +41,8 @@ func TestAnalyticsLatencyGapConfusionAndLayerSeparation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load repo: %v", err)
 	}
-	clk := &platform.FixedClock{Current: time.Date(2026, 12, 10, 10, 0, 0, 0, time.UTC)}
-	engine := pdca.NewEngine(repo, pdca.NewMemoryStore(), clk)
+	clk := &fixedClock{current: time.Date(2026, 12, 10, 10, 0, 0, 0, time.UTC)}
+	engine := pdca.NewEngine(repo, pdca.NewMemoryStore(), clk, &stubRandom{})
 	svc := analytics.NewService(repo, engine)
 
 	_, _, _ = engine.RecordBatch(ctx, "c1", []pdca.AttemptInput{
@@ -49,7 +72,6 @@ func TestAnalyticsLatencyGapConfusionAndLayerSeparation(t *testing.T) {
 		t.Fatalf("expected ぬ<->め count=2 (excluding rapid tap), got %+v", report.ConfusionPairs)
 	}
 
-	// Empty child must return non-nil slices (never JSON null)
 	emptyReport, err := svc.BuildDashboard(ctx, "c_empty")
 	if err != nil {
 		t.Fatalf("empty BuildDashboard failed: %v", err)
