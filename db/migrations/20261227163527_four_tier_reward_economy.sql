@@ -1,0 +1,2 @@
+-- Modify "reward_wallets" table
+ALTER TABLE "reward_wallets" ADD COLUMN "total_login_days" integer NOT NULL DEFAULT 0, ADD COLUMN "max_login_streak" integer NOT NULL DEFAULT 0, ADD COLUMN "claimed_login_milestones_json" jsonb NOT NULL DEFAULT '[]', ADD COLUMN "claimed_learning_milestones_json" jsonb NOT NULL DEFAULT '[]', ADD COLUMN "daily_practice_stones_date" text NOT NULL DEFAULT '', ADD COLUMN "daily_practice_stones_earned" integer NOT NULL DEFAULT 0;

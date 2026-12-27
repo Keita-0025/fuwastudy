@@ -14,9 +14,11 @@ import type {
   LineReportPreviewResponse,
   ParentAnalyticsResponse,
   RealRewardTicket,
+  RewardState,
   ThemeId,
 } from '../types/api';
 import { ParentChildSwitcher } from './ParentChildSwitcher';
+import { ParentRewardSummary } from './ParentRewardSummary';
 
 interface ParentDashboardProps {
   childName: string;
@@ -24,6 +26,7 @@ interface ParentDashboardProps {
   childrenList: ChildProfile[];
   timezone: string;
   dayRolloverHour: number;
+  reward: RewardState;
   initialTickets: RealRewardTicket[];
   localAssets: LocalCustomAsset[];
   onLocalAssetsChange: (assets: LocalCustomAsset[]) => void;
@@ -47,9 +50,17 @@ function getSkillStatusStyle(status: 'automated' | 'hesitant' | 'unmastered'): {
   }
 }
 
-function AnalyticsTab({ analytics }: { analytics: ParentAnalyticsResponse }) {
+function AnalyticsTab({
+  analytics,
+  reward,
+}: {
+  analytics: ParentAnalyticsResponse;
+  reward: RewardState;
+}) {
   return (
     <>
+      <ParentRewardSummary reward={reward} />
+
       <section className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
         <h2 className="font-black text-slate-900 mb-3">🎯 親の裏目安（最初の2ヶ月ゴール進捗）</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -511,6 +522,7 @@ export function ParentDashboard({
   childrenList,
   timezone,
   dayRolloverHour,
+  reward,
   initialTickets,
   localAssets,
   onLocalAssetsChange,
@@ -727,7 +739,9 @@ export function ParentDashboard({
           <div className="text-center py-12 font-bold text-slate-500">分析データを読み込み中…</div>
         )}
 
-        {!loading && analytics && tab === 'analytics' && <AnalyticsTab analytics={analytics} />}
+        {!loading && analytics && tab === 'analytics' && (
+          <AnalyticsTab analytics={analytics} reward={reward} />
+        )}
 
         {!loading && analytics && tab === 'handwriting' && <HandwritingTab analytics={analytics} />}
 

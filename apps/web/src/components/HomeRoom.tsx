@@ -1,10 +1,14 @@
 import { motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  computeDaysUntilWeeklyBonus,
+  computeLearningMilestoneSummary,
+  computeNextTotalLoginMilestone,
   computeParentHoldProgress,
   computeSubjectProgress,
   computeTicketProgressPct,
   countUnreadLetters,
+  formatWelcomeBackMessage,
   getHomeMascotSpeech,
   getSubjectLayerBadge,
 } from '../domain/rewardsAndHome';
@@ -12,6 +16,8 @@ import { playSparkleChime } from '../lib/audio';
 import { THEME_LIST, THEME_PALETTES } from '../lib/themes';
 import type {
   CurriculumTree,
+  LoginBonusResponse,
+  MilestoneAward,
   RealRewardTicket,
   RewardState,
   SessionMode,
@@ -25,6 +31,9 @@ interface HomeRoomProps {
   childName: string;
   reward: RewardState;
   tree: CurriculumTree;
+  loginBonusBanner?: LoginBonusResponse | null;
+  recentLearningMilestones?: MilestoneAward[];
+  onDismissBanner?: () => void;
   customMascotUrl?: string | null;
   customMascotName?: string | null;
   onSelectTheme: (theme: ThemeId) => void;
@@ -32,6 +41,82 @@ interface HomeRoomProps {
   onStartSubject: (subjectId: string, mode: SessionMode, unitId?: string) => void;
   onOpenTab: (tab: 'gacha' | 'letters') => void;
   onRequestParentGate: () => void;
+}
+
+function RewardCelebrationBanner({
+  loginBonusBanner,
+  recentLearningMilestones,
+  onDismiss,
+}: {
+  loginBonusBanner?: LoginBonusResponse | null;
+  recentLearningMilestones: MilestoneAward[];
+  onDismiss?: () => void;
+}) {
+  const hasLoginBanner = Boolean(loginBonusBanner && !loginBonusBanner.already_claimed);
+  const hasLearningBanner = recentLearningMilestones.length > 0;
+  if (!hasLoginBanner && !hasLearningBanner) return null;
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-amber-100 via-pink-100 to-purple-100 border-2 border-amber-300 shadow-lg flex flex-col gap-2.5"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          {loginBonusBanner && !loginBonusBanner.already_claimed && (
+            <>
+              {loginBonusBanner.welcome_back && (
+                <div className="text-sm sm:text-base font-black text-rose-700">
+                  🌸 {formatWelcomeBackMessage(loginBonusBanner.total_login_days)}
+                </div>
+              )}
+              <div className="text-sm sm:text-base font-black text-amber-800">
+                🎁 まいにち ボーナス ゲット！（💎+{loginBonusBanner.stones_awarded}
+                {loginBonusBanner.tickets_awarded > 0
+                  ? ` ・ 🎫+${loginBonusBanner.tickets_awarded}`
+                  : ''}
+                ）
+              </div>
+              {loginBonusBanner.weekly_bonus_awarded && (
+                <div className="inline-flex flex-wrap items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-purple-800 text-xs font-black shadow-sm w-fit">
+                  ✨ {loginBonusBanner.login_streak}にち れんぞく しゅうかんボーナス！（💎+
+                  {loginBonusBanner.weekly_bonus_stones} ＆ 🎫+1）
+                </div>
+              )}
+              {(loginBonusBanner.login_milestones_awarded ?? []).map((m) => (
+                <div
+                  key={m.id}
+                  className="inline-flex flex-wrap items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-pink-700 text-xs font-black shadow-sm w-fit"
+                >
+                  🎉 {m.title}（💎+{m.stones_awarded}
+                  {m.ticket_awarded > 0 ? ` ・ 🎫+${m.ticket_awarded}` : ''}）
+                </div>
+              ))}
+            </>
+          )}
+          {recentLearningMilestones.map((m) => (
+            <div
+              key={m.id}
+              className="inline-flex flex-wrap items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-indigo-800 text-xs font-black shadow-sm w-fit"
+            >
+              🏆 がくしゅう じっせき たっせい！ {m.title}（💎+{m.stones_awarded}）
+            </div>
+          ))}
+        </div>
+        {onDismiss && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="おいわいバナーをとじる"
+            className="px-3 py-1 rounded-full bg-white/90 text-slate-600 text-xs font-black shadow cursor-pointer shrink-0"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+    </motion.section>
+  );
 }
 
 function SubjectCard({
@@ -140,6 +225,9 @@ export function HomeRoom({
   childName,
   reward,
   tree,
+  loginBonusBanner,
+  recentLearningMilestones = [],
+  onDismissBanner,
   customMascotUrl,
   customMascotName,
   onSelectTheme,
@@ -156,6 +244,9 @@ export function HomeRoom({
 
   const enabledSubjects = tree.subjects.filter((s) => s.enabled);
   const unreadLetters = countUnreadLetters(reward.letters);
+  const nextTotalMilestone = computeNextTotalLoginMilestone(reward.total_login_days);
+  const weeklyCountdown = computeDaysUntilWeeklyBonus(reward.login_streak);
+  const learningSummary = computeLearningMilestoneSummary(reward.learning_milestones ?? []);
   const firstRevengeSkill = tree.skills.find((s) => s.mastery_state === 'revenge_needed');
   const firstDueMasterySkill = tree.skills.find((s) => s.due_for_delayed_mastery);
   const roomFurnitureItems = reward.room_furniture
@@ -188,7 +279,7 @@ export function HomeRoom({
   return (
     <div className={`fuwa-kid-noselect min-h-screen bg-gradient-to-br ${palette.bgGradient} pb-28`}>
       <header className="max-w-4xl mx-auto px-4 pt-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="fuwa-glass rounded-full px-4 py-2 flex items-center gap-2 font-black text-slate-800">
             <span className="text-xl">💎</span>
             <span>{reward.stones}</span>
@@ -200,6 +291,10 @@ export function HomeRoom({
           <div className="fuwa-glass rounded-full px-3.5 py-2 hidden sm:flex items-center gap-1.5 font-extrabold text-purple-700 text-sm">
             <span>✨</span>
             <span>{reward.login_streak}にち れんぞく</span>
+          </div>
+          <div className="fuwa-glass rounded-full px-3.5 py-2 hidden md:flex items-center gap-1.5 font-extrabold text-sky-700 text-sm">
+            <span>📅</span>
+            <span>るいけい {reward.total_login_days}にち</span>
           </div>
         </div>
 
@@ -229,6 +324,12 @@ export function HomeRoom({
       </header>
 
       <main className="max-w-4xl mx-auto px-4 mt-4 flex flex-col gap-5">
+        <RewardCelebrationBanner
+          loginBonusBanner={loginBonusBanner}
+          recentLearningMilestones={recentLearningMilestones}
+          onDismiss={onDismissBanner}
+        />
+
         <section
           className={`relative rounded-[2rem] p-6 bg-gradient-to-b ${palette.roomWall} border-4 border-white shadow-2xl overflow-hidden`}
         >
@@ -255,6 +356,22 @@ export function HomeRoom({
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 mb-3 text-xs font-extrabold">
+            <span className="px-3 py-1 rounded-full bg-white/85 text-purple-700 shadow-sm">
+              {reward.claimed_today && weeklyCountdown.isWeeklyMilestoneHit
+                ? `🎉 ${reward.login_streak}にち しゅうかんボーナス たっせい！`
+                : `🎁 しゅうかんボーナスまで あと${weeklyCountdown.remainingDays}にち`}
+            </span>
+            <span className="px-3 py-1 rounded-full bg-white/85 text-sky-700 shadow-sm">
+              🌟 るいけい{reward.total_login_days}にち（つぎの {nextTotalMilestone.targetDays}
+              にちまで あと{nextTotalMilestone.remainingDays}にち）
+            </span>
+            <span className="px-3 py-1 rounded-full bg-white/85 text-amber-700 shadow-sm">
+              🏆 じっせき {learningSummary.claimed}/{learningSummary.total}（
+              {learningSummary.completionPct}%）
+            </span>
           </div>
 
           <div className="relative flex flex-col sm:flex-row items-center justify-around gap-4 py-2">

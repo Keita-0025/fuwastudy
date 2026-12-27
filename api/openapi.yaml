@@ -233,7 +233,7 @@ paths:
 
   /api/v1/rewards/login-bonus:
     post:
-      summary: 毎日ログインボーナスを受け取る（💎+10、7日連続でガチャチケット1枚）
+      summary: 毎日ログインボーナスを受け取る（ベース💎+10、7日ごと週間ボーナス+20💎＆🎫1、累計ログイン別枠マイルストーン、復帰歓迎対応）
       responses:
         '200':
           description: 受け取り結果
@@ -244,7 +244,7 @@ paths:
 
   /api/v1/rewards/gacha/pull:
     post:
-      summary: 魔法石ガチャを1回引く（💎50 または ガチャチケット1枚、10回天井・ダブり救済あり）
+      summary: 魔法石ガチャを1回引く（💎50 または ガチャチケット1枚、途中SSR天井リセット・10回天井未所持SSR優先・ダブり救済あり）
       requestBody:
         required: false
         content:
@@ -263,7 +263,7 @@ paths:
 
   /api/v1/rewards/gacha/exchange:
     post:
-      summary: ダブり救済のほしのかけらで未所持アイテムと交換する
+      summary: ダブり救済のほしのかけらで未所持アイテムまたはガチャチケット（item_id=gacha_ticket・10かけら）と交換する
       requestBody:
         required: true
         content:
@@ -729,12 +729,18 @@ components:
 
     AttemptBatchResponse:
       type: object
-      required: [outcomes, total_stones_awarded, wallet_stones, unlocked_letter_ids]
+      required: [outcomes, total_stones_awarded, practice_stones_capped, daily_practice_stones_earned, daily_practice_stones_limit, milestone_awards, wallet_stones, unlocked_letter_ids]
       properties:
         outcomes:
           type: array
           items: { $ref: '#/components/schemas/AttemptOutcome' }
         total_stones_awarded: { type: integer }
+        practice_stones_capped: { type: boolean }
+        daily_practice_stones_earned: { type: integer }
+        daily_practice_stones_limit: { type: integer }
+        milestone_awards:
+          type: array
+          items: { $ref: '#/components/schemas/MilestoneAward' }
         wallet_stones: { type: integer }
         unlocked_letter_ids:
           type: array
@@ -825,16 +831,52 @@ components:
         current_crowns: { type: integer }
         redeemed: { type: boolean }
 
+    MilestoneAward:
+      type: object
+      required: [id, category, title, target, stones_awarded, ticket_awarded]
+      properties:
+        id: { type: string }
+        category: { type: string, enum: [login_total, mastered_skills, crown_tests, revenge_successes] }
+        title: { type: string }
+        target: { type: integer }
+        stones_awarded: { type: integer }
+        ticket_awarded: { type: integer }
+
+    LearningMilestoneView:
+      type: object
+      required: [id, category, title, target, current, stones_reward, claimed]
+      properties:
+        id: { type: string }
+        category: { type: string, enum: [mastered_skills, crown_tests, revenge_successes] }
+        title: { type: string }
+        target: { type: integer }
+        current: { type: integer }
+        stones_reward: { type: integer }
+        claimed: { type: boolean }
+
     RewardState:
       type: object
-      required: [stones, shards, gacha_tickets, pity_counter, login_streak, claimed_today, theme_id, equipped_accessories, room_furniture, owned_item_ids, catalog, sticker_placements, letters, real_tickets]
+      required: [stones, shards, gacha_tickets, pity_counter, login_streak, total_login_days, max_login_streak, claimed_today, claimed_login_milestones, claimed_learning_milestones, learning_milestones, daily_practice_stones_earned, daily_practice_stones_limit, theme_id, equipped_accessories, room_furniture, owned_item_ids, catalog, sticker_placements, letters, real_tickets]
       properties:
         stones: { type: integer }
         shards: { type: integer }
         gacha_tickets: { type: integer }
         pity_counter: { type: integer }
         login_streak: { type: integer }
+        total_login_days: { type: integer }
+        max_login_streak: { type: integer }
         claimed_today: { type: boolean }
+        claimed_login_milestones:
+          type: array
+          items: { type: string }
+        claimed_learning_milestones:
+          type: array
+          items: { type: string }
+        learning_milestones:
+          type: array
+          items: { $ref: '#/components/schemas/LearningMilestoneView' }
+        daily_practice_stones_earned: { type: integer }
+        daily_practice_stones_limit: { type: integer }
         theme_id: { type: string, enum: [sky, pink, lavender] }
         equipped_accessories:
           type: array
@@ -860,12 +902,22 @@ components:
 
     LoginBonusResponse:
       type: object
-      required: [already_claimed, stones_awarded, ticket_awarded, login_streak, state]
+      required: [already_claimed, welcome_back, stones_awarded, base_stones_awarded, weekly_bonus_stones, weekly_bonus_awarded, ticket_awarded, tickets_awarded, login_streak, total_login_days, max_login_streak, login_milestones_awarded, state]
       properties:
         already_claimed: { type: boolean }
+        welcome_back: { type: boolean }
         stones_awarded: { type: integer }
+        base_stones_awarded: { type: integer }
+        weekly_bonus_stones: { type: integer }
+        weekly_bonus_awarded: { type: boolean }
         ticket_awarded: { type: boolean }
+        tickets_awarded: { type: integer }
         login_streak: { type: integer }
+        total_login_days: { type: integer }
+        max_login_streak: { type: integer }
+        login_milestones_awarded:
+          type: array
+          items: { $ref: '#/components/schemas/MilestoneAward' }
         state: { $ref: '#/components/schemas/RewardState' }
 
     GachaPullResponse:

@@ -149,3 +149,160 @@ export function removeQueuedAttemptsByIds<T extends { client_event_id: string }>
   const idSet = new Set(clientEventIds);
   return queue.filter((item) => !idSet.has(item.client_event_id));
 }
+
+export const WEEKLY_STREAK_INTERVAL = 7;
+export const DAILY_PRACTICE_STONE_LIMIT = 15;
+export const SHARD_EXCHANGE_TICKET_COST = 10;
+export const SHARD_EXCHANGE_TICKET_ID = 'gacha_ticket';
+
+const FIXED_TOTAL_LOGIN_MILESTONES: ReadonlyArray<{
+  days: number;
+  stones: number;
+  tickets: number;
+}> = [
+  { days: 5, stones: 20, tickets: 0 },
+  { days: 10, stones: 30, tickets: 0 },
+  { days: 20, stones: 40, tickets: 0 },
+  { days: 30, stones: 50, tickets: 0 },
+  { days: 50, stones: 80, tickets: 0 },
+  { days: 100, stones: 100, tickets: 1 },
+];
+
+export interface NextTotalLoginMilestone {
+  targetDays: number;
+  remainingDays: number;
+  rewardStones: number;
+  rewardTickets: number;
+}
+
+function normalizeNonNegativeInt(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.max(0, Math.floor(value));
+}
+
+export function computeNextTotalLoginMilestone(totalLoginDays: number): NextTotalLoginMilestone {
+  const safeDays = normalizeNonNegativeInt(totalLoginDays);
+  for (const milestone of FIXED_TOTAL_LOGIN_MILESTONES) {
+    if (safeDays < milestone.days) {
+      return {
+        targetDays: milestone.days,
+        remainingDays: milestone.days - safeDays,
+        rewardStones: milestone.stones,
+        rewardTickets: milestone.tickets,
+      };
+    }
+  }
+  const nextHundred = (Math.floor(safeDays / 100) + 1) * 100;
+  return {
+    targetDays: nextHundred,
+    remainingDays: nextHundred - safeDays,
+    rewardStones: 100,
+    rewardTickets: 1,
+  };
+}
+
+export interface WeeklyStreakCountdown {
+  remainingDays: number;
+  nextTargetStreak: number;
+  cycleProgress: number;
+  isWeeklyMilestoneHit: boolean;
+}
+
+export function computeDaysUntilWeeklyBonus(loginStreak: number): WeeklyStreakCountdown {
+  const safeStreak = normalizeNonNegativeInt(loginStreak);
+  if (safeStreak === 0) {
+    return {
+      remainingDays: WEEKLY_STREAK_INTERVAL,
+      nextTargetStreak: WEEKLY_STREAK_INTERVAL,
+      cycleProgress: 0,
+      isWeeklyMilestoneHit: false,
+    };
+  }
+  const mod = safeStreak % WEEKLY_STREAK_INTERVAL;
+  if (mod === 0) {
+    return {
+      remainingDays: WEEKLY_STREAK_INTERVAL,
+      nextTargetStreak: safeStreak + WEEKLY_STREAK_INTERVAL,
+      cycleProgress: WEEKLY_STREAK_INTERVAL,
+      isWeeklyMilestoneHit: true,
+    };
+  }
+  const remaining = WEEKLY_STREAK_INTERVAL - mod;
+  return {
+    remainingDays: remaining,
+    nextTargetStreak: safeStreak + remaining,
+    cycleProgress: mod,
+    isWeeklyMilestoneHit: false,
+  };
+}
+
+export interface LearningMilestoneSummaryItem {
+  category: 'mastered_skills' | 'crown_tests' | 'revenge_successes';
+  claimed: boolean;
+}
+
+export interface CategoryMilestoneSummary {
+  total: number;
+  claimed: number;
+  completionPct: number;
+}
+
+export interface LearningMilestoneSummary {
+  total: number;
+  claimed: number;
+  completionPct: number;
+  byCategory: {
+    mastered_skills: CategoryMilestoneSummary;
+    crown_tests: CategoryMilestoneSummary;
+    revenge_successes: CategoryMilestoneSummary;
+  };
+}
+
+function summarizeMilestoneSlice(
+  items: readonly LearningMilestoneSummaryItem[],
+): CategoryMilestoneSummary {
+  const total = items.length;
+  const claimed = items.filter((item) => item.claimed).length;
+  const completionPct = total === 0 ? 0 : Math.round((claimed / total) * 100);
+  return { total, claimed, completionPct };
+}
+
+export function computeLearningMilestoneSummary(
+  milestones: readonly LearningMilestoneSummaryItem[],
+): LearningMilestoneSummary {
+  const overall = summarizeMilestoneSlice(milestones);
+  return {
+    ...overall,
+    byCategory: {
+      mastered_skills: summarizeMilestoneSlice(
+        milestones.filter((m) => m.category === 'mastered_skills'),
+      ),
+      crown_tests: summarizeMilestoneSlice(milestones.filter((m) => m.category === 'crown_tests')),
+      revenge_successes: summarizeMilestoneSlice(
+        milestones.filter((m) => m.category === 'revenge_successes'),
+      ),
+    },
+  };
+}
+
+export function formatWelcomeBackMessage(totalLoginDays: number): string {
+  const safeDays = Math.max(1, normalizeNonNegativeInt(totalLoginDays));
+  return `おかえり！また きょうから 1にちめ スタート♪（るいけい${safeDays}にち は そのまま のこってるよ！）`;
+}
+
+export function computeDailyPracticeStonesRemaining(
+  earned: number,
+  limit = DAILY_PRACTICE_STONE_LIMIT,
+): { earned: number; limit: number; remaining: number; capReached: boolean } {
+  const safeLimit = normalizeNonNegativeInt(limit);
+  const safeEarned = Math.min(safeLimit, normalizeNonNegativeInt(earned));
+  const remaining = Math.max(0, safeLimit - safeEarned);
+  return {
+    earned: safeEarned,
+    limit: safeLimit,
+    remaining,
+    capReached: remaining === 0,
+  };
+}

@@ -19,8 +19,10 @@ import type {
   AttemptInput,
   GachaItem,
   HandwritingGuideMode,
+  MilestoneAward,
   PlaySession as PlaySessionData,
   QuestionItem,
+  SessionMode,
   StrokePoint,
   ThemeId,
 } from '../types/api';
@@ -30,6 +32,15 @@ import { DiscoveryReview } from './DiscoveryReview';
 import { HandwritingCanvas } from './HandwritingCanvas';
 import { MascotStage } from './MascotStage';
 
+function mergeUniqueMilestones(
+  prev: MilestoneAward[],
+  incoming: MilestoneAward[],
+): MilestoneAward[] {
+  const seen = new Set(prev.map((m) => m.id));
+  const added = incoming.filter((m) => !seen.has(m.id));
+  return added.length > 0 ? [...prev, ...added] : prev;
+}
+
 interface PlaySessionProps {
   session: PlaySessionData;
   themeId: ThemeId;
@@ -37,12 +48,15 @@ interface PlaySessionProps {
   customMascotName?: string | null;
   equippedAccessories: string[];
   catalog: GachaItem[];
+  dailyPracticeStonesEarned?: number;
+  dailyPracticeStonesLimit?: number;
   onFinish: (summary: {
     stonesEarned: number;
     retreated: boolean;
     unlockedLetters: string[];
+    milestoneAwards: MilestoneAward[];
   }) => void;
-  onExit: () => void;
+  onExit: (milestoneAwards?: MilestoneAward[]) => void;
 }
 
 function SessionFinishedCard({
@@ -54,6 +68,8 @@ function SessionFinishedCard({
   catalog,
   retreated,
   stonesEarned,
+  practiceCapped,
+  milestoneAwards,
   onDone,
 }: {
   bgGradient: string;
@@ -64,6 +80,8 @@ function SessionFinishedCard({
   catalog: GachaItem[];
   retreated: boolean;
   stonesEarned: number;
+  practiceCapped: boolean;
+  milestoneAwards: MilestoneAward[];
   onDone: () => void;
 }) {
   return (
@@ -94,6 +112,23 @@ function SessionFinishedCard({
         <div className="px-6 py-3 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-900 font-black text-xl">
           💎 ほしのしずく +{stonesEarned}
         </div>
+        {practiceCapped && (
+          <div className="px-4 py-2 rounded-2xl bg-sky-100 text-sky-800 text-xs font-black">
+            🌟 きょうの れんしゅう 💎 は まんたん！テストや リベンジで もっと ゲットできるよ♪
+          </div>
+        )}
+        {milestoneAwards.length > 0 && (
+          <div className="w-full flex flex-col gap-1.5">
+            {milestoneAwards.map((m) => (
+              <div
+                key={m.id}
+                className="px-4 py-2 rounded-2xl bg-purple-100 border border-purple-200 text-purple-900 text-xs font-black"
+              >
+                🏆 {m.title}（💎+{m.stones_awarded}）
+              </div>
+            ))}
+          </div>
+        )}
         <button
           type="button"
           onClick={onDone}
@@ -271,6 +306,8 @@ export function PlaySession({
   customMascotName,
   equippedAccessories,
   catalog,
+  dailyPracticeStonesEarned = 0,
+  dailyPracticeStonesLimit = 15,
   onFinish,
   onExit,
 }: PlaySessionProps) {
@@ -285,6 +322,11 @@ export function PlaySession({
   const [missesOnCurrent, setMissesOnCurrent] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [stonesEarned, setStonesEarned] = useState(0);
+  const [dailyPracticeEarned, setDailyPracticeEarned] = useState(dailyPracticeStonesEarned);
+  const [practiceCapped, setPracticeCapped] = useState(
+    session.mode === 'practice' && dailyPracticeStonesEarned >= dailyPracticeStonesLimit,
+  );
+  const [milestoneAwards, setMilestoneAwards] = useState<MilestoneAward[]>([]);
   const [unlockedLetters, setUnlockedLetters] = useState<string[]>([]);
   const [retreated, setRetreated] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -320,16 +362,29 @@ export function PlaySession({
     return () => stopSpeaking();
   }, [currentQ, completed, retreated, inDiscovery, palette.voicePitch]);
 
+  const applyBatchResponse = (res: Awaited<ReturnType<typeof apiClient.submitAttemptBatch>>) => {
+    if (res.total_stones_awarded > 0) {
+      setStonesEarned((s) => s + res.total_stones_awarded);
+    }
+    if (typeof res.daily_practice_stones_earned === 'number') {
+      setDailyPracticeEarned(res.daily_practice_stones_earned);
+    }
+    if (res.practice_stones_capped) {
+      setPracticeCapped(true);
+    }
+    if (res.milestone_awards && res.milestone_awards.length > 0) {
+      setMilestoneAwards((prev) => mergeUniqueMilestones(prev, res.milestone_awards));
+    }
+    if (res.unlocked_letter_ids.length > 0) {
+      setUnlockedLetters(res.unlocked_letter_ids);
+    }
+  };
+
   const sendAttemptAsync = (attempt: AttemptInput) => {
     void enqueueAttempt(attempt).then(() =>
       flushAttemptQueue(async (batch) => {
         const res = await apiClient.submitAttemptBatch(batch);
-        if (res.total_stones_awarded > 0) {
-          setStonesEarned((s) => s + res.total_stones_awarded);
-        }
-        if (res.unlocked_letter_ids.length > 0) {
-          setUnlockedLetters(res.unlocked_letter_ids);
-        }
+        applyBatchResponse(res);
       }).catch(() => undefined),
     );
   };
@@ -387,6 +442,23 @@ export function PlaySession({
     }
   };
 
+  const applyCorrectOptionBanner = (modeToSend: SessionMode) => {
+    const localBonus = computeLocalStoneReward(modeToSend);
+    if (modeToSend !== 'practice') {
+      setBanner(`✨ やったね！きらきら せいかい！（💎+${localBonus}）`);
+      return;
+    }
+    const remaining = Math.max(0, dailyPracticeStonesLimit - dailyPracticeEarned);
+    const granted = Math.min(localBonus, remaining);
+    setDailyPracticeEarned((prev) => Math.min(dailyPracticeStonesLimit, prev + granted));
+    if (granted <= 0) {
+      setPracticeCapped(true);
+      setBanner('✨ やったね！きらきら せいかい！');
+      return;
+    }
+    setBanner(`✨ やったね！きらきら せいかい！（💎+${granted}）`);
+  };
+
   const handleOptionSelect = (optionId: string) => {
     if (!currentQ || inDiscovery || isTransitioning) return;
     const responseMs = Math.max(1, Date.now() - questionStartRef.current);
@@ -420,8 +492,7 @@ export function PlaySession({
     if (isCorrect) {
       playSparkleChime('correct');
       setMood('happy');
-      const localBonus = computeLocalStoneReward(modeToSend);
-      setBanner(`✨ やったね！きらきら せいかい！（💎+${localBonus}）`);
+      applyCorrectOptionBanner(modeToSend);
       scheduleNext(650);
       return;
     }
@@ -500,13 +571,17 @@ export function PlaySession({
         catalog={catalog}
         retreated={retreated}
         stonesEarned={stonesEarned}
-        onDone={() => onFinish({ stonesEarned, retreated, unlockedLetters })}
+        practiceCapped={practiceCapped}
+        milestoneAwards={milestoneAwards}
+        onDone={() => onFinish({ stonesEarned, retreated, unlockedLetters, milestoneAwards })}
       />
     );
   }
 
   if (!currentQ) {
-    return <EmptySessionCard bgGradient={palette.bgGradient} onExit={onExit} />;
+    return (
+      <EmptySessionCard bgGradient={palette.bgGradient} onExit={() => onExit(milestoneAwards)} />
+    );
   }
 
   const defaultSpeech = discoveryDoneForQ
@@ -525,7 +600,7 @@ export function PlaySession({
       <div className="w-full max-w-2xl flex items-center justify-between gap-2 mb-4">
         <button
           type="button"
-          onClick={onExit}
+          onClick={() => onExit(milestoneAwards)}
           className="fuwa-btn px-4 py-2 rounded-full bg-white/90 text-slate-700 font-extrabold text-sm shadow cursor-pointer"
         >
           ← おへや

@@ -185,9 +185,35 @@ export interface AttemptOutcome {
   message: string;
 }
 
+export type MilestoneCategory =
+  'login_total' | 'mastered_skills' | 'crown_tests' | 'revenge_successes';
+
+export interface MilestoneAward {
+  id: string;
+  category: MilestoneCategory;
+  title: string;
+  target: number;
+  stones_awarded: number;
+  ticket_awarded: number;
+}
+
+export interface LearningMilestoneView {
+  id: string;
+  category: 'mastered_skills' | 'crown_tests' | 'revenge_successes';
+  title: string;
+  target: number;
+  current: number;
+  stones_reward: number;
+  claimed: boolean;
+}
+
 export interface AttemptBatchResponse {
   outcomes: AttemptOutcome[];
   total_stones_awarded: number;
+  practice_stones_capped: boolean;
+  daily_practice_stones_earned: number;
+  daily_practice_stones_limit: number;
+  milestone_awards: MilestoneAward[];
   wallet_stones: number;
   unlocked_letter_ids: string[];
 }
@@ -255,7 +281,14 @@ export interface RewardState {
   gacha_tickets: number;
   pity_counter: number;
   login_streak: number;
+  total_login_days: number;
+  max_login_streak: number;
   claimed_today: boolean;
+  claimed_login_milestones: string[];
+  claimed_learning_milestones: string[];
+  learning_milestones: LearningMilestoneView[];
+  daily_practice_stones_earned: number;
+  daily_practice_stones_limit: number;
   theme_id: ThemeId;
   equipped_accessories: string[];
   room_furniture: string[];
@@ -268,9 +301,17 @@ export interface RewardState {
 
 export interface LoginBonusResponse {
   already_claimed: boolean;
+  welcome_back: boolean;
   stones_awarded: number;
+  base_stones_awarded: number;
+  weekly_bonus_stones: number;
+  weekly_bonus_awarded: boolean;
   ticket_awarded: boolean;
+  tickets_awarded: number;
   login_streak: number;
+  total_login_days: number;
+  max_login_streak: number;
+  login_milestones_awarded: MilestoneAward[];
   state: RewardState;
 }
 

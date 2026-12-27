@@ -57,6 +57,8 @@ func (s *MemoryStore) SaveRealTickets(_ context.Context, childID string, tickets
 }
 
 func cloneWallet(w WalletRecord) WalletRecord {
+	w.ClaimedLoginMilestones = nonNilStrings(append([]string(nil), w.ClaimedLoginMilestones...))
+	w.ClaimedLearningMilestones = nonNilStrings(append([]string(nil), w.ClaimedLearningMilestones...))
 	w.EquippedAccessories = nonNilStrings(append([]string(nil), w.EquippedAccessories...))
 	w.RoomFurniture = nonNilStrings(append([]string(nil), w.RoomFurniture...))
 	w.OwnedItemIDs = nonNilStrings(append([]string(nil), w.OwnedItemIDs...))

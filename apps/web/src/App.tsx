@@ -16,6 +16,8 @@ import { flushAttemptQueue, listQueuedAttempts } from './lib/offlineQueue';
 import type {
   AuthSession,
   CurriculumTree,
+  LoginBonusResponse,
+  MilestoneAward,
   PlaySession as PlaySessionData,
   RewardState,
   SessionMode,
@@ -30,6 +32,8 @@ export function App() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [tree, setTree] = useState<CurriculumTree | null>(null);
   const [reward, setReward] = useState<RewardState | null>(null);
+  const [loginBonusBanner, setLoginBonusBanner] = useState<LoginBonusResponse | null>(null);
+  const [recentLearningMilestones, setRecentLearningMilestones] = useState<MilestoneAward[]>([]);
   const [activePlay, setActivePlay] = useState<PlaySessionData | null>(null);
   const [localAssets, setLocalAssets] = useState<LocalCustomAsset[]>([]);
   const [showParentGate, setShowParentGate] = useState(false);
@@ -63,6 +67,8 @@ export function App() {
     setSession(sess);
     if (!sess.authenticated) {
       prefetchCacheRef.current.clear();
+      setLoginBonusBanner(null);
+      setRecentLearningMilestones([]);
       setShowParentGate(true);
       return;
     }
@@ -149,6 +155,9 @@ export function App() {
     await safeRun(async () => {
       const res = await apiClient.claimLoginBonus();
       setReward(res.state);
+      if (!res.already_claimed) {
+        setLoginBonusBanner(res);
+      }
     });
   };
 
@@ -206,10 +215,14 @@ export function App() {
       setSession(nextSess);
       setTree(nextTree);
       setReward(nextReward);
+      setLoginBonusBanner(null);
+      setRecentLearningMilestones([]);
       scheduleFirstSubjectPrefetch(nextSess.active_child_id || nextSess.child_id, nextTree, epoch);
     } catch (err) {
       if (epoch === requestEpochRef.current) {
         setSession(nextSess);
+        setLoginBonusBanner(null);
+        setRecentLearningMilestones([]);
       }
       throw err;
     }
@@ -226,10 +239,13 @@ export function App() {
     setView('home');
   };
 
-  const handleClosePlaySession = () => {
+  const handleClosePlaySession = (milestoneAwards?: MilestoneAward[]) => {
     prefetchCacheRef.current.clear();
     setActivePlay(null);
     setView('home');
+    if (milestoneAwards && milestoneAwards.length > 0) {
+      setRecentLearningMilestones(milestoneAwards);
+    }
     void refreshCoreData();
   };
 
@@ -272,6 +288,7 @@ export function App() {
           childrenList={session.children ?? []}
           timezone={session.timezone}
           dayRolloverHour={session.day_rollover_hour}
+          reward={reward}
           initialTickets={reward.real_tickets}
           localAssets={localAssets}
           onLocalAssetsChange={setLocalAssets}
@@ -290,8 +307,10 @@ export function App() {
           customMascotName={activeCustomMascot?.name}
           equippedAccessories={reward.equipped_accessories}
           catalog={reward.catalog}
-          onFinish={handleClosePlaySession}
-          onExit={handleClosePlaySession}
+          dailyPracticeStonesEarned={reward.daily_practice_stones_earned}
+          dailyPracticeStonesLimit={reward.daily_practice_stones_limit}
+          onFinish={(summary) => handleClosePlaySession(summary.milestoneAwards)}
+          onExit={(awards) => handleClosePlaySession(awards)}
         />
       )}
 
@@ -337,6 +356,12 @@ export function App() {
           childName={session.child_name}
           reward={reward}
           tree={tree}
+          loginBonusBanner={loginBonusBanner}
+          recentLearningMilestones={recentLearningMilestones}
+          onDismissBanner={() => {
+            setLoginBonusBanner(null);
+            setRecentLearningMilestones([]);
+          }}
           customMascotUrl={activeCustomMascot?.dataUrl}
           customMascotName={activeCustomMascot?.name}
           onSelectTheme={(t) => void handleSelectTheme(t)}
@@ -358,6 +383,8 @@ export function App() {
           session={session}
           onLogin={async (email, password) => {
             prefetchCacheRef.current.clear();
+            setLoginBonusBanner(null);
+            setRecentLearningMilestones([]);
             const nextSess = await apiClient.login(email, password);
             setSession(nextSess);
             await refreshCoreData();

@@ -417,7 +417,7 @@ func (s *Server) handleAttemptBatch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	outcomes, awarded, err := s.deps.PDCA.RecordBatchForDay(
+	outcomes, _, err := s.deps.PDCA.RecordBatchForDay(
 		r.Context(),
 		child.ID,
 		body.Attempts,
@@ -428,9 +428,9 @@ func (s *Server) handleAttemptBatch(w http.ResponseWriter, r *http.Request) {
 		writeInternalError(w, "record attempt batch", err)
 		return
 	}
-	stones, err := s.deps.Reward.AddStones(r.Context(), child.ID, awarded)
+	rewardSummary, err := s.applyAttemptRewards(r.Context(), child.ID, s.learningDay(acc), outcomes)
 	if err != nil {
-		writeInternalError(w, "add stones", err)
+		writeInternalError(w, "apply attempt rewards", err)
 		return
 	}
 	unlockedIDs, _ := s.deps.Reward.UnlockedLetterIDs(r.Context(), child.ID)
@@ -438,10 +438,14 @@ func (s *Server) handleAttemptBatch(w http.ResponseWriter, r *http.Request) {
 		unlockedIDs = []string{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"outcomes":             outcomes,
-		"total_stones_awarded": awarded,
-		"wallet_stones":        stones,
-		"unlocked_letter_ids":  unlockedIDs,
+		"outcomes":                     outcomes,
+		"total_stones_awarded":         rewardSummary.TotalStonesAwarded,
+		"practice_stones_capped":       rewardSummary.PracticeStonesCapped,
+		"daily_practice_stones_earned": rewardSummary.DailyPracticeStonesEarned,
+		"daily_practice_stones_limit":  rewardSummary.DailyPracticeStonesLimit,
+		"milestone_awards":             rewardSummary.MilestoneAwards,
+		"wallet_stones":                rewardSummary.WalletStones,
+		"unlocked_letter_ids":          unlockedIDs,
 	})
 }
 
