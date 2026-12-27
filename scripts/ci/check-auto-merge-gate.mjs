@@ -37,7 +37,9 @@ export const CI_GATE_META_SUFFIX = '-->';
 export const NEEDS_HUMAN_LABEL = 'needs-human';
 export const NIGHTLY_AUTOFIX_LABEL = 'nightly-autofix';
 export const CODERABBIT_ABSENT_TIMEOUT_MINUTES = 30;
+export const LOCAL_REVIEW_LGTM_PATTERN = /^ {0,3}<!--\s*local-review-lgtm\s+sha:([0-9a-fA-F]{40})\s*-->[ \t]*$/i;
 
+const FULL_HEX_SHA_PATTERN = /^[0-9a-fA-F]{40}$/;
 const CODERABBIT_LOGINS = new Set(['coderabbitai', 'coderabbitai[bot]']);
 
 const CODERABBIT_EXCLUDED_PATTERNS = [
@@ -49,6 +51,78 @@ const CODERABBIT_EXCLUDED_PATTERNS = [
 
 function isCodeRabbitLogin(login) {
   return typeof login === 'string' && CODERABBIT_LOGINS.has(login.toLowerCase());
+}
+
+function hasStandaloneLgtmMarker(body, expectedSha) {
+  let activeFence = null;
+  for (const line of body.split(/\r?\n/)) {
+    const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (fenceMatch) {
+      const [, marker, rest] = fenceMatch;
+      if (!activeFence) {
+        if (marker[0] === '~' || !rest.includes('`')) {
+          activeFence = { char: marker[0], len: marker.length };
+          continue;
+        }
+      } else if (marker[0] === activeFence.char && marker.length >= activeFence.len && rest.trim().length === 0) {
+        activeFence = null;
+        continue;
+      }
+    }
+    if (activeFence) {
+      continue;
+    }
+    const match = line.match(LOCAL_REVIEW_LGTM_PATTERN);
+    if (match && match[1].toLowerCase() === expectedSha) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function hasValidLocalReviewLgtm({ headSha, repoOwner, issueComments = [], commentsTruncated = false }) {
+  if (commentsTruncated) {
+    return false;
+  }
+  if (typeof headSha !== 'string' || !FULL_HEX_SHA_PATTERN.test(headSha)) {
+    return false;
+  }
+  if (typeof repoOwner !== 'string' || repoOwner.trim().length === 0) {
+    return false;
+  }
+  if (!Array.isArray(issueComments) || issueComments.length === 0) {
+    return false;
+  }
+  const expectedSha = headSha.toLowerCase();
+  const expectedOwner = repoOwner.trim().toLowerCase();
+  for (const comment of issueComments) {
+    if (!comment || comment.author_association !== 'OWNER') {
+      continue;
+    }
+    const login = comment.user?.login;
+    if (typeof login !== 'string' || login.toLowerCase() !== expectedOwner) {
+      continue;
+    }
+    if (typeof comment.body === 'string' && comment.body.length > 0 && hasStandaloneLgtmMarker(comment.body, expectedSha)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function buildRateLimitedCodeRabbitResult({ headSha, repoOwner, issueComments, commentsTruncated }) {
+  if (hasValidLocalReviewLgtm({ headSha, repoOwner, issueComments, commentsTruncated })) {
+    return {
+      state: 'approved_via_local_fallback',
+      needsHuman: false,
+      reason: 'CodeRabbit レート制限中のためオーナーのローカル独立レビュー LGTM を確認しました',
+    };
+  }
+  return {
+    state: 'rate_limited',
+    needsHuman: false,
+    reason: `CodeRabbit がレート制限中です（ローカル独立レビュー LGTM コメント <!-- local-review-lgtm sha:${headSha} --> をオーナーが投稿するか、制限解除後に再レビューすると自動マージされます）`,
+  };
 }
 
 function deduplicateLatestByKey(items, keyFn) {
@@ -69,6 +143,23 @@ function deduplicateLatestByKey(items, keyFn) {
     }
   }
   return [...latest.values()];
+}
+
+function selectLatestComment(comments) {
+  let latest = null;
+  let latestTime = -Infinity;
+  let latestId = -Infinity;
+  for (const c of comments) {
+    const parsed = Date.parse(c.updated_at || c.created_at || '');
+    const timeVal = Number.isFinite(parsed) ? parsed : 0;
+    const idVal = typeof c.id === 'number' ? c.id : 0;
+    if (!latest || timeVal > latestTime || (timeVal === latestTime && idVal >= latestId)) {
+      latest = c;
+      latestTime = timeVal;
+      latestId = idVal;
+    }
+  }
+  return latest;
 }
 
 export function extractCiGateMeta(text) {
@@ -105,15 +196,30 @@ export function areAllFilesExcludedByCodeRabbit(files) {
     : files.every((file) => CODERABBIT_EXCLUDED_PATTERNS.some((re) => re.test(file.filename)));
 }
 
-function classifyCodeRabbitText(text) {
+function classifyCodeRabbitText(text, { strictComment = false } = {}) {
   const lower = (text || '').toLowerCase();
+  if (strictComment) {
+    if (/auto-generated comment:\s*rate[\s-]+limited/.test(lower)) {
+      return 'rate_limited';
+    }
+    if (/auto-generated comment:\s*summarize/.test(lower)) {
+      return null;
+    }
+    if (/no reviewable files|auto[- ]?review\s+(?:is\s+)?disabled/.test(lower)) {
+      return 'skipped_explicit';
+    }
+    if (/(?:^|\n)\s*(?:#{1,6}\s*|\*{1,2})?(?:review\s+skipped\b[^\n]*rate[\s-]+limit|review\s+rate[\s-]+limited|rate[\s-]+limit\s+(?:exceeded|reached))/.test(lower)) {
+      return 'rate_limited';
+    }
+    return /review skipped/.test(lower) ? 'skipped' : null;
+  }
   if (/rate[\s_-]*limit|too many requests|quota exceeded|limit exceeded/.test(lower)) {
     return 'rate_limited';
   }
-  if (/review skipped|no reviewable files|auto[- ]?review\s+(?:is\s+)?disabled/.test(lower)) {
-    return 'skipped';
+  if (/no reviewable files|auto[- ]?review\s+(?:is\s+)?disabled/.test(lower)) {
+    return 'skipped_explicit';
   }
-  return null;
+  return /review skipped/.test(lower) ? 'skipped' : null;
 }
 
 export function classifyCodeRabbitState({
@@ -123,6 +229,8 @@ export function classifyCodeRabbitState({
   checkRuns = [],
   reviews = [],
   issueComments = [],
+  commentsTruncated = false,
+  repoOwner = null,
   headUpdatedAtIso,
   nowMs,
 }) {
@@ -134,6 +242,7 @@ export function classifyCodeRabbitState({
     };
   }
 
+  const normalizedHeadSha = typeof headSha === 'string' && headSha.length > 0 ? headSha.toLowerCase() : null;
   const crStatuses = deduplicateLatestByKey(
     statuses.filter((s) => /coderabbit/i.test(s.context || '')),
     (s) => (s.context || '').toLowerCase(),
@@ -142,7 +251,13 @@ export function classifyCodeRabbitState({
     checkRuns.filter((c) => /coderabbit/i.test(c.name || '') || isCodeRabbitLogin(c.app?.slug || '')),
     (c) => `${(c.app?.slug || '').toLowerCase()}:${(c.name || '').toLowerCase()}`,
   );
-  const crHeadReviews = reviews.filter((r) => isCodeRabbitLogin(r.user?.login) && r.commit_id === headSha);
+  const crHeadReviews = reviews.filter(
+    (r) =>
+      isCodeRabbitLogin(r.user?.login) &&
+      typeof r.commit_id === 'string' &&
+      normalizedHeadSha !== null &&
+      r.commit_id.toLowerCase() === normalizedHeadSha,
+  );
 
   const headUpdatedMs = Date.parse(headUpdatedAtIso || '');
   const crComments = issueComments.filter((c) => {
@@ -160,55 +275,73 @@ export function classifyCodeRabbitState({
     return { state: 'pending', needsHuman: false, reason: 'CodeRabbit のレビュー実行中です' };
   }
 
+  let latestHeadDecision = null;
+  for (const r of crHeadReviews) {
+    if (r.state === 'APPROVED' || r.state === 'CHANGES_REQUESTED') {
+      latestHeadDecision = r.state;
+    }
+  }
+
+  let hasNonRateLimitFailure = latestHeadDecision === 'CHANGES_REQUESTED';
+  let hasExplicitSkipped = false;
+  let hasStatusOrCheckRateLimited = false;
+  let hasGenericSkipped = false;
+  let hasCompletedSignal = crHeadReviews.some((r) => r.state === 'APPROVED' || r.state === 'COMMENTED');
+
   for (const item of [...crStatuses, ...crChecks]) {
     const desc = [item.description, item.output?.title, item.output?.summary].filter(Boolean).join(' ');
     const textState = classifyCodeRabbitText(desc);
+    const isFailure =
+      item.state === 'failure' ||
+      item.state === 'error' ||
+      (item.status === 'completed' &&
+        (item.conclusion === 'failure' || item.conclusion === 'action_required' || item.conclusion === 'timed_out'));
+    const isSuccess = item.state === 'success' || (item.status === 'completed' && item.conclusion === 'success');
+
     if (textState === 'rate_limited') {
-      return { state: 'rate_limited', needsHuman: true, reason: 'CodeRabbit がレート制限に達したため人間確認が必要です' };
-    }
-    if (textState === 'skipped' || item.conclusion === 'skipped' || item.conclusion === 'neutral') {
-      return { state: 'skipped', needsHuman: true, reason: 'CodeRabbit レビューがスキップされたため人間確認が必要です' };
-    }
-  }
-
-  const latestComment = crComments.at(-1);
-  if (latestComment) {
-    const commentState = classifyCodeRabbitText(latestComment.body || '');
-    if (commentState === 'rate_limited') {
-      return { state: 'rate_limited', needsHuman: true, reason: 'CodeRabbit コメントでレート制限が報告されています' };
-    }
-    const hasCompletedReview =
-      crHeadReviews.some((r) => r.state === 'APPROVED' || r.state === 'COMMENTED') ||
-      crStatuses.some((s) => s.state === 'success') ||
-      crChecks.some((c) => c.status === 'completed' && c.conclusion === 'success');
-    if (commentState === 'skipped' && !hasCompletedReview) {
-      return { state: 'skipped', needsHuman: true, reason: 'CodeRabbit コメントでレビューのスキップが報告されています' };
+      hasStatusOrCheckRateLimited = true;
+    } else if (isFailure) {
+      hasNonRateLimitFailure = true;
+    } else if (textState === 'skipped_explicit') {
+      hasExplicitSkipped = true;
+    } else if (textState === 'skipped' || item.conclusion === 'skipped' || item.conclusion === 'neutral') {
+      hasGenericSkipped = true;
+    } else if (isSuccess) {
+      hasCompletedSignal = true;
     }
   }
 
-  const hasChangesRequested =
-    crHeadReviews.some((r) => r.state === 'CHANGES_REQUESTED') ||
-    crStatuses.some((s) => s.state === 'failure' || s.state === 'error') ||
-    crChecks.some(
-      (c) =>
-        c.status === 'completed' &&
-        (c.conclusion === 'failure' || c.conclusion === 'action_required' || c.conclusion === 'timed_out'),
-    );
-  if (hasChangesRequested) {
+  if (hasNonRateLimitFailure) {
     return {
       state: 'changes',
       needsHuman: false,
       reason: 'CodeRabbit が最新コミットに対して変更要求または失敗ステータスを返しています',
     };
   }
+  if (hasExplicitSkipped) {
+    return { state: 'skipped', needsHuman: true, reason: 'CodeRabbit レビューがスキップされたため人間確認が必要です' };
+  }
 
-  const latestHeadReview = crHeadReviews.at(-1);
-  if (
-    crStatuses.some((s) => s.state === 'success') ||
-    crChecks.some((c) => c.status === 'completed' && c.conclusion === 'success') ||
-    (latestHeadReview && (latestHeadReview.state === 'APPROVED' || latestHeadReview.state === 'COMMENTED'))
-  ) {
+  const latestComment = selectLatestComment(crComments);
+  const latestCommentState = latestComment ? classifyCodeRabbitText(latestComment.body || '', { strictComment: true }) : null;
+
+  if (hasStatusOrCheckRateLimited) {
+    return buildRateLimitedCodeRabbitResult({ headSha, repoOwner, issueComments, commentsTruncated });
+  }
+  if (hasGenericSkipped) {
+    if (latestCommentState === 'rate_limited' && !hasCompletedSignal) {
+      return buildRateLimitedCodeRabbitResult({ headSha, repoOwner, issueComments, commentsTruncated });
+    }
+    return { state: 'skipped', needsHuman: true, reason: 'CodeRabbit レビューがスキップされたため人間確認が必要です' };
+  }
+  if (hasCompletedSignal) {
     return { state: 'approved', needsHuman: false, reason: 'CodeRabbit レビュー完了' };
+  }
+  if (latestCommentState === 'rate_limited') {
+    return buildRateLimitedCodeRabbitResult({ headSha, repoOwner, issueComments, commentsTruncated });
+  }
+  if (latestCommentState === 'skipped' || latestCommentState === 'skipped_explicit') {
+    return { state: 'skipped', needsHuman: true, reason: 'CodeRabbit コメントでレビューのスキップが報告されています' };
   }
 
   const elapsedMinutes = Number.isFinite(headUpdatedMs) ? (nowMs - headUpdatedMs) / 60000 : Infinity;
@@ -222,7 +355,13 @@ export function classifyCodeRabbitState({
   return { state: 'absent', needsHuman: false, reason: 'CodeRabbit レビューの開始を待機中です' };
 }
 
-export function evaluateReviewThreads({ reviews = [], reviewThreads = [], threadsTruncated = false }) {
+export function evaluateReviewThreads({
+  reviews = [],
+  reviewThreads = [],
+  threadsTruncated = false,
+  headSha = null,
+  allowStaleCodeRabbitChangesRequested = false,
+}) {
   if (threadsTruncated) {
     return {
       ok: false,
@@ -232,21 +371,11 @@ export function evaluateReviewThreads({ reviews = [], reviewThreads = [], thread
   }
 
   const issues = [];
+  const threadIssues = [];
   let needsHuman = false;
-  const latestByReviewer = new Map();
-  for (const review of reviews) {
-    const login = review.user?.login;
-    if (login && (review.state === 'APPROVED' || review.state === 'CHANGES_REQUESTED')) {
-      latestByReviewer.set(login.toLowerCase(), review.state);
-    }
-  }
-  for (const [login, state] of latestByReviewer.entries()) {
-    if (state === 'CHANGES_REQUESTED') {
-      issues.push(`レビュアー ${login} が CHANGES_REQUESTED のままです`);
-    }
-  }
-
   let unresolvedCount = 0;
+  let hasUnauthorizedSelfResolve = false;
+
   for (const thread of reviewThreads) {
     if (!thread.isResolved) {
       unresolvedCount += 1;
@@ -263,14 +392,46 @@ export function evaluateReviewThreads({ reviews = [], reviewThreads = [], thread
     });
     if (!resolvedByCodeRabbit && !isOutdated && !hasAddressingReply) {
       needsHuman = true;
-      issues.push(
+      hasUnauthorizedSelfResolve = true;
+      threadIssues.push(
         `CodeRabbit スレッドの無断 self-resolve を検出しました（返信・後続コミット修正なし）: ${thread.path || 'unknown'}`,
       );
     }
   }
   if (unresolvedCount > 0) {
-    issues.push(`未解決のレビューコメントが ${unresolvedCount} 件残っています`);
+    threadIssues.push(`未解決のレビューコメントが ${unresolvedCount} 件残っています`);
   }
+
+  const latestByReviewer = new Map();
+  for (const review of reviews) {
+    const login = review.user?.login;
+    if (login && (review.state === 'APPROVED' || review.state === 'CHANGES_REQUESTED')) {
+      latestByReviewer.set(login.toLowerCase(), {
+        state: review.state,
+        commitId: typeof review.commit_id === 'string' ? review.commit_id : null,
+      });
+    }
+  }
+  const normalizedHeadSha = typeof headSha === 'string' && headSha.length > 0 ? headSha.toLowerCase() : null;
+  for (const [login, entry] of latestByReviewer.entries()) {
+    if (entry.state !== 'CHANGES_REQUESTED') {
+      continue;
+    }
+    const isStaleCodeRabbitReview =
+      allowStaleCodeRabbitChangesRequested &&
+      unresolvedCount === 0 &&
+      !hasUnauthorizedSelfResolve &&
+      isCodeRabbitLogin(login) &&
+      normalizedHeadSha !== null &&
+      entry.commitId !== null &&
+      entry.commitId.length > 0 &&
+      entry.commitId.toLowerCase() !== normalizedHeadSha;
+    if (!isStaleCodeRabbitReview) {
+      issues.push(`レビュアー ${login} が CHANGES_REQUESTED のままです`);
+    }
+  }
+
+  issues.push(...threadIssues);
   return { ok: issues.length === 0, needsHuman, reasons: issues };
 }
 
@@ -284,6 +445,7 @@ function isForkPullRequest(pr) {
 export function evaluateAutoMergeGate(input) {
   const {
     pr,
+    repoOwner = null,
     currentMainHeadSha,
     ciGateCheckRun,
     ciGateMeta = null,
@@ -296,6 +458,7 @@ export function evaluateAutoMergeGate(input) {
     checkRuns = [],
     reviews = [],
     issueComments = [],
+    commentsTruncated = false,
     reviewThreads = [],
     threadsTruncated = false,
     nowMs = Date.now(),
@@ -391,10 +554,14 @@ export function evaluateAutoMergeGate(input) {
     checkRuns,
     reviews,
     issueComments,
+    commentsTruncated,
+    repoOwner,
     headUpdatedAtIso: pr.head_updated_at || pr.updated_at,
     nowMs,
   });
-  if (codeRabbit.state !== 'approved') {
+  const isCodeRabbitApproved =
+    codeRabbit.state === 'approved' || codeRabbit.state === 'approved_via_local_fallback';
+  if (!isCodeRabbitApproved) {
     if (codeRabbit.needsHuman) {
       needsHuman = true;
       blockingReasons.push(codeRabbit.reason);
@@ -403,7 +570,13 @@ export function evaluateAutoMergeGate(input) {
     }
   }
 
-  const threadResult = evaluateReviewThreads({ reviews, reviewThreads, threadsTruncated });
+  const threadResult = evaluateReviewThreads({
+    reviews,
+    reviewThreads,
+    threadsTruncated,
+    headSha: pr.head.sha,
+    allowStaleCodeRabbitChangesRequested: codeRabbit.state === 'approved_via_local_fallback',
+  });
   if (!threadResult.ok) {
     if (threadResult.needsHuman) {
       needsHuman = true;
@@ -414,22 +587,10 @@ export function evaluateAutoMergeGate(input) {
   }
 
   if (needsHuman) {
-    return {
-      action: 'needs_human',
-      shouldMerge: false,
-      needsHuman: true,
-      codeRabbitState: codeRabbit.state,
-      reasons: [...blockingReasons, ...waitingReasons],
-    };
+    return { action: 'needs_human', shouldMerge: false, needsHuman: true, codeRabbitState: codeRabbit.state, reasons: [...blockingReasons, ...waitingReasons] };
   }
   if (waitingReasons.length > 0 || blockingReasons.length > 0) {
-    return {
-      action: 'wait',
-      shouldMerge: false,
-      needsHuman: false,
-      codeRabbitState: codeRabbit.state,
-      reasons: [...blockingReasons, ...waitingReasons],
-    };
+    return { action: 'wait', shouldMerge: false, needsHuman: false, codeRabbitState: codeRabbit.state, reasons: [...blockingReasons, ...waitingReasons] };
   }
   return { action: 'merge', shouldMerge: true, needsHuman: false, codeRabbitState: codeRabbit.state, reasons: [] };
 }
@@ -454,10 +615,7 @@ async function upsertNeedsHumanNotice(token, owner, repo, prNumber, headSha, rea
 
   const body = formatGateComment(headSha, reasons);
   const existing = issueComments.find(
-    (c) =>
-      typeof c.body === 'string' &&
-      c.body.includes(GATE_COMMENT_MARKER) &&
-      (!c.user || c.user.type === 'Bot'),
+    (c) => typeof c.body === 'string' && c.body.includes(GATE_COMMENT_MARKER) && (!c.user || c.user.type === 'Bot'),
   );
   if (existing) {
     if (existing.body === body) {
@@ -518,11 +676,8 @@ async function evaluateAndProcessPr({
         fetchPackageScriptsAtRef(token, owner, repo, file.filename, pr.base.sha),
         fetchPackageScriptsAtRef(token, owner, repo, file.filename, headSha),
       ]);
-      if (baseScripts && headScripts) {
-        packageScriptsDiffs[file.filename] = { base: baseScripts, head: headScripts };
-      } else {
-        packageScriptsDiffs[file.filename] = { fetchFailed: true };
-      }
+      packageScriptsDiffs[file.filename] =
+        baseScripts && headScripts ? { base: baseScripts, head: headScripts } : { fetchFailed: true };
     }
   }
 
@@ -531,6 +686,7 @@ async function evaluateAndProcessPr({
 
   const decision = evaluateAutoMergeGate({
     pr: { ...pr, head_updated_at: headCommittedAt },
+    repoOwner: owner,
     currentMainHeadSha,
     ciGateCheckRun,
     ciGateMeta,
@@ -543,6 +699,7 @@ async function evaluateAndProcessPr({
     checkRuns: checksRes.items,
     reviews: reviewsRes.items,
     issueComments: commentsRes.items,
+    commentsTruncated: commentsRes.truncated,
     reviewThreads: threadsRes.threads,
     threadsTruncated: threadsRes.truncated,
   });

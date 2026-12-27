@@ -99,3 +99,7 @@
     2. `coderabbitai[bot]` による実レビューが最新 `head.sha` に対して完了し、`CHANGES_REQUESTED` がなく、未解決レビューコメントが 0 件。
     3. 安全ゲート（保護ファイル変更なし、テスト削減・スキップなし、Lint/型無効化ディレクティブ追加なし、破壊的 SQL なし、認証/親 PIN 領域変更なし）を全通過。
   - 条件を 1 つでも満たさない場合は `needs-human` ラベルと理由コメントを付与して安全側で停止する。
+  - **CodeRabbit レート制限（`Review rate limited`）時のフォールバック運用**:
+    - CodeRabbit 無料枠のレート制限に当たった場合、単独では `needs-human` ラベルを貼らず待機状態（`wait`）となる。
+    - 最新 `head.sha` に対して 2 席の独立レビューを実施し、妥当な指摘の修正・全検証の通過・未解決レビューコメントの全 resolve を完了した上で、オーナー権限で `<!-- local-review-lgtm sha:<40桁SHA> -->` とレビュー根拠を PR コメント投稿すると、`issue_comment` トリガー経由で `Fail-Closed Auto-merge` が自動マージを実行する（新規コミット push 時に古い SHA の LGTM は自動失効する）。
+    - このフォールバックは CodeRabbit が `rate_limited` の場合のみ有効であり、`pending` / `changes` / `skipped` / `absent` では無効。保護ファイル変更・認証/親 PIN・破壊的 DB 変更・無断 self-resolve などの安全ゲートは一切緩和されず、従来どおり人間確認が必要。

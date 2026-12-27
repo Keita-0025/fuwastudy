@@ -10,12 +10,15 @@ import {
   evaluateReviewThreads,
   extractCiGateMeta,
   formatGateComment,
+  hasValidLocalReviewLgtm,
 } from './check-auto-merge-gate.mjs';
 import { classifyChangedFiles } from './detect-changes.mjs';
 import { buildNightlyIssuePayload } from './nightly-report.mjs';
 
 const MAIN_SHA = '1111111111111111111111111111111111111111';
 const HEAD_SHA = '2222222222222222222222222222222222222222';
+const OLD_SHA = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const REPO_OWNER = 'Keita-0025';
 const NOW_MS = Date.parse('2026-12-27T12:00:00Z');
 
 function makeFile(filename, patch, extra = {}) {
@@ -52,6 +55,7 @@ function makeBaseInput(overrides = {}) {
       head_updated_at: '2026-12-27T11:55:00Z',
       ...(overrides.pr || {}),
     },
+    repoOwner: overrides.repoOwner !== undefined ? overrides.repoOwner : REPO_OWNER,
     currentMainHeadSha: overrides.currentMainHeadSha ?? MAIN_SHA,
     ciGateCheckRun: overrides.ciGateCheckRun !== undefined ? overrides.ciGateCheckRun : makeCiGateCheckRun(),
     baseTestCounts: overrides.baseTestCounts ?? { go: 25, web: 18, ci_gate: 25 },
@@ -131,15 +135,17 @@ describe('CodeRabbit state classification', () => {
     assert.equal(res.codeRabbitState, 'skipped');
   });
 
-  it('flags rate_limited status as needs_human', () => {
+  it('waits without needs_human on rate_limited status when no local review LGTM exists', () => {
     const res = evaluateAutoMergeGate(
       makeBaseInput({
         statuses: [{ context: 'CodeRabbit', state: 'failure', description: 'Rate limit exceeded' }],
         reviews: [],
       }),
     );
-    assert.equal(res.action, 'needs_human');
+    assert.equal(res.action, 'wait');
+    assert.equal(res.needsHuman, false);
     assert.equal(res.codeRabbitState, 'rate_limited');
+    assert.ok(res.reasons.some((r) => r.includes(`<!-- local-review-lgtm sha:${HEAD_SHA} -->`)));
   });
 
   it('waits when CodeRabbit is pending or absent under 30 minutes, escalates at >=30 minutes', () => {
@@ -542,5 +548,210 @@ describe('Security hardening regressions from independent review', () => {
       expectedFileCount: 1,
     });
     assert.ok(tamperedSum.some((v) => v.includes('atlas.sum')));
+  });
+});
+
+describe('CodeRabbit rate_limited local review LGTM fallback', () => {
+  const rlStatus = [{ context: 'CodeRabbit', state: 'failure', description: 'Review rate limited' }];
+  const ownerLgtm = (sha = HEAD_SHA, overrides = {}) => ({
+    author_association: 'OWNER',
+    user: { login: REPO_OWNER },
+    body: `Independent 2-seat review LGTM\n<!-- local-review-lgtm sha:${sha} -->`,
+    ...overrides,
+  });
+
+  it('merges on rate_limited status or comment when OWNER posts latest headSha LGTM', () => {
+    const viaStatus = evaluateAutoMergeGate(makeBaseInput({ statuses: rlStatus, reviews: [], issueComments: [ownerLgtm()] }));
+    assert.equal(viaStatus.action, 'merge');
+    assert.equal(viaStatus.shouldMerge, true);
+    assert.equal(viaStatus.codeRabbitState, 'approved_via_local_fallback');
+
+    const viaComment = evaluateAutoMergeGate(
+      makeBaseInput({
+        statuses: [{ context: 'CodeRabbit', state: 'success', description: 'Review skipped' }],
+        reviews: [],
+        issueComments: [
+          { user: { login: 'coderabbitai[bot]' }, body: 'Review skipped: Rate limit exceeded', created_at: '2026-12-27T11:56:00Z' },
+          ownerLgtm(HEAD_SHA.toUpperCase(), { user: { login: REPO_OWNER.toLowerCase() } }),
+        ],
+      }),
+    );
+    assert.equal(viaComment.action, 'merge');
+    assert.equal(viaComment.codeRabbitState, 'approved_via_local_fallback');
+  });
+
+  it('merges when stale CodeRabbit CHANGES_REQUESTED is from an older commit and all threads are addressed', () => {
+    const res = evaluateAutoMergeGate(
+      makeBaseInput({
+        statuses: rlStatus,
+        reviews: [{ user: { login: 'coderabbitai[bot]' }, state: 'CHANGES_REQUESTED', commit_id: OLD_SHA }],
+        reviewThreads: [
+          {
+            path: 'apps/api/internal/pdca/engine.go',
+            isResolved: true,
+            isOutdated: false,
+            resolvedBy: { login: REPO_OWNER },
+            comments: {
+              nodes: [
+                { author: { login: 'coderabbitai[bot]' }, body: 'Handle nil error' },
+                { author: { login: REPO_OWNER }, body: `Fixed in ${HEAD_SHA.slice(0, 7)}` },
+              ],
+            },
+          },
+        ],
+        issueComments: [ownerLgtm()],
+      }),
+    );
+    assert.equal(res.action, 'merge');
+    assert.equal(res.shouldMerge, true);
+    assert.equal(res.codeRabbitState, 'approved_via_local_fallback');
+  });
+
+  it('blocks when CodeRabbit CHANGES_REQUESTED or non-rate-limit failure exists on headSha even with rate_limited + OWNER LGTM', () => {
+    const onHead = evaluateAutoMergeGate(
+      makeBaseInput({
+        statuses: rlStatus,
+        reviews: [{ user: { login: 'coderabbitai[bot]' }, state: 'CHANGES_REQUESTED', commit_id: HEAD_SHA }],
+        issueComments: [ownerLgtm()],
+      }),
+    );
+    assert.equal(onHead.action, 'wait');
+    assert.equal(onHead.codeRabbitState, 'changes');
+
+    const failWithRlComment = evaluateAutoMergeGate(
+      makeBaseInput({
+        statuses: [{ context: 'CodeRabbit', state: 'failure', description: 'Changes requested' }],
+        reviews: [],
+        issueComments: [
+          { user: { login: 'coderabbitai[bot]' }, body: 'Review rate limited', created_at: '2026-12-27T11:56:00Z' },
+          ownerLgtm(),
+        ],
+      }),
+    );
+    assert.equal(failWithRlComment.action, 'wait');
+    assert.equal(failWithRlComment.codeRabbitState, 'changes');
+
+    const mixedCheckFail = evaluateAutoMergeGate(
+      makeBaseInput({
+        statuses: rlStatus,
+        checkRuns: [{ name: 'CodeRabbit', status: 'completed', conclusion: 'failure', output: { title: 'Changes requested' } }],
+        reviews: [],
+        issueComments: [ownerLgtm()],
+      }),
+    );
+    assert.equal(mixedCheckFail.action, 'wait');
+    assert.equal(mixedCheckFail.codeRabbitState, 'changes');
+
+    const missingCommitId = evaluateReviewThreads({
+      reviews: [{ user: { login: 'coderabbitai[bot]' }, state: 'CHANGES_REQUESTED' }],
+      reviewThreads: [],
+      headSha: HEAD_SHA,
+      allowStaleCodeRabbitChangesRequested: true,
+    });
+    assert.equal(missingCommitId.ok, false);
+  });
+
+  it('rejects non-OWNER, mismatched login, missing repoOwner, truncated comments, and quote-reply/code-block LGTM markers', () => {
+    const marker = `<!-- local-review-lgtm sha:${HEAD_SHA} -->`;
+    const spoofedComments = [
+      ownerLgtm(HEAD_SHA, { author_association: 'CONTRIBUTOR', user: { login: REPO_OWNER } }),
+      ownerLgtm(HEAD_SHA, { author_association: 'NONE', user: { login: 'attacker' } }),
+      ownerLgtm(HEAD_SHA, { author_association: 'OWNER', user: { login: 'other-user' } }),
+      ownerLgtm(HEAD_SHA, { body: `> ${marker}\n\nまだマージしないでください` }),
+      ownerLgtm(HEAD_SHA, { body: `確認後に \`${marker}\` を貼ります` }),
+      ownerLgtm(HEAD_SHA, { body: `\`\`\`markdown\n    \`\`\`\n${marker}\n\`\`\`` }),
+      ownerLgtm(HEAD_SHA, { body: `    ${marker}` }),
+    ];
+    for (const comment of spoofedComments) {
+      const res = evaluateAutoMergeGate(makeBaseInput({ statuses: rlStatus, reviews: [], issueComments: [comment] }));
+      assert.equal(res.action, 'wait');
+      assert.equal(res.codeRabbitState, 'rate_limited');
+    }
+    assert.equal(evaluateAutoMergeGate(makeBaseInput({ repoOwner: null, statuses: rlStatus, reviews: [], issueComments: [ownerLgtm()] })).action, 'wait');
+    assert.equal(hasValidLocalReviewLgtm({ headSha: HEAD_SHA, repoOwner: '', issueComments: [ownerLgtm()] }), false);
+    assert.equal(hasValidLocalReviewLgtm({ headSha: HEAD_SHA, repoOwner: REPO_OWNER, issueComments: [ownerLgtm()], commentsTruncated: true }), false);
+  });
+
+  it('rejects stale SHA or malformed SHA markers from OWNER', () => {
+    for (const badSha of [OLD_SHA, HEAD_SHA.slice(0, 39), `${HEAD_SHA}a`, 'not-a-sha']) {
+      const res = evaluateAutoMergeGate(makeBaseInput({ statuses: rlStatus, reviews: [], issueComments: [ownerLgtm(badSha)] }));
+      assert.equal(res.action, 'wait');
+      assert.equal(res.codeRabbitState, 'rate_limited');
+    }
+  });
+
+  it('keeps blocking protected files, auth edits, unresolved threads, self-resolve, and human CHANGES_REQUESTED', () => {
+    assert.equal(evaluateAutoMergeGate(makeBaseInput({ files: [makeFile('.github/workflows/auto-merge.yml', '@@ -1 +1 @@\n+x')], statuses: rlStatus, reviews: [], issueComments: [ownerLgtm()] })).action, 'needs_human');
+    assert.equal(evaluateAutoMergeGate(makeBaseInput({ files: [makeFile('apps/api/internal/family/auth.go', '@@ -1 +1 @@\n+x')], statuses: rlStatus, reviews: [], issueComments: [ownerLgtm()] })).action, 'needs_human');
+    assert.equal(
+      evaluateAutoMergeGate(
+        makeBaseInput({
+          statuses: rlStatus,
+          reviews: [{ user: { login: 'coderabbitai[bot]' }, state: 'CHANGES_REQUESTED', commit_id: OLD_SHA }],
+          reviewThreads: [{ path: 'a.go', isResolved: false, isOutdated: false, comments: { nodes: [] } }],
+          issueComments: [ownerLgtm()],
+        }),
+      ).action,
+      'wait',
+    );
+    assert.equal(
+      evaluateAutoMergeGate(
+        makeBaseInput({
+          statuses: rlStatus,
+          reviews: [{ user: { login: 'coderabbitai[bot]' }, state: 'CHANGES_REQUESTED', commit_id: OLD_SHA }],
+          reviewThreads: [{ path: 'a.go', isResolved: true, isOutdated: false, resolvedBy: { login: REPO_OWNER }, comments: { nodes: [{ author: { login: 'coderabbitai[bot]' }, body: 'Fix' }] } }],
+          issueComments: [ownerLgtm()],
+        }),
+      ).action,
+      'needs_human',
+    );
+    assert.equal(
+      evaluateAutoMergeGate(
+        makeBaseInput({
+          statuses: rlStatus,
+          reviews: [{ user: { login: 'human-reviewer' }, state: 'CHANGES_REQUESTED', commit_id: OLD_SHA }],
+          issueComments: [ownerLgtm()],
+        }),
+      ).action,
+      'wait',
+    );
+  });
+
+  it('never bypasses pending, absent, skipped, explicit-skipped, or changes states even with OWNER LGTM', () => {
+    const walkthrough = { user: { login: 'coderabbitai[bot]' }, body: '<!-- This is an auto-generated comment: summarize by coderabbit.ai -->\nWalkthrough: Added `rate_limited` and Too Many Requests', created_at: '2026-12-27T11:55:00Z' };
+    const cases = [
+      [{ statuses: [{ context: 'CodeRabbit', state: 'pending', description: 'In progress' }], reviews: [] }, 'wait', 'pending'],
+      [{ statuses: [], reviews: [], issueComments: [walkthrough, ownerLgtm()] }, 'wait', 'absent'],
+      [{ statuses: [{ context: 'CodeRabbit', state: 'success', description: 'Review skipped' }], reviews: [], issueComments: [walkthrough, ownerLgtm()] }, 'needs_human', 'skipped'],
+      [{ statuses: [{ context: 'CodeRabbit', state: 'success', description: 'Auto-review is disabled' }], reviews: [], issueComments: [{ user: { login: 'coderabbitai[bot]' }, body: 'Review rate limited', created_at: '2026-12-27T11:55:00Z' }, ownerLgtm()] }, 'needs_human', 'skipped'],
+      [{ statuses: [{ context: 'CodeRabbit', state: 'failure', description: 'Changes requested' }], reviews: [{ user: { login: 'coderabbitai[bot]' }, state: 'CHANGES_REQUESTED', commit_id: HEAD_SHA }] }, 'wait', 'changes'],
+    ];
+    for (const [override, expectedAction, expectedState] of cases) {
+      const res = evaluateAutoMergeGate(makeBaseInput({ issueComments: [ownerLgtm()], ...override }));
+      assert.equal(res.action, expectedAction);
+      assert.equal(res.codeRabbitState, expectedState);
+    }
+  });
+
+  it('recovers to approved when CodeRabbit later completes review, ignores prose rate limit mentions, and is order-independent', () => {
+    const recovered = evaluateAutoMergeGate(
+      makeBaseInput({
+        statuses: [{ context: 'CodeRabbit', state: 'success', description: 'Review completed' }],
+        reviews: [{ user: { login: 'coderabbitai[bot]' }, state: 'APPROVED', commit_id: HEAD_SHA }],
+        issueComments: [
+          { id: 100, user: { login: 'coderabbitai[bot]' }, body: 'Walkthrough: Added API rate limit middleware', created_at: '2026-12-27T11:54:00Z', updated_at: '2026-12-27T11:59:00Z' },
+          { id: 200, user: { login: 'coderabbitai[bot]' }, body: 'Review rate limited', created_at: '2026-12-27T11:56:00Z' },
+        ],
+      }),
+    );
+    assert.equal(recovered.action, 'merge');
+    assert.equal(recovered.codeRabbitState, 'approved');
+
+    const skipStatus = { context: 'CodeRabbit Skip', state: 'success', description: 'Review skipped' };
+    const rateStatus = { context: 'CodeRabbit Rate', state: 'failure', description: 'Rate limit exceeded' };
+    const orderA = classifyCodeRabbitState({ headSha: HEAD_SHA, files: [{ filename: 'apps/api/internal/pdca/engine.go' }], statuses: [skipStatus, rateStatus], issueComments: [ownerLgtm()], repoOwner: REPO_OWNER, nowMs: NOW_MS });
+    const orderB = classifyCodeRabbitState({ headSha: HEAD_SHA, files: [{ filename: 'apps/api/internal/pdca/engine.go' }], statuses: [rateStatus, skipStatus], issueComments: [ownerLgtm()], repoOwner: REPO_OWNER, nowMs: NOW_MS });
+    assert.equal(orderA.state, 'approved_via_local_fallback');
+    assert.equal(orderB.state, 'approved_via_local_fallback');
   });
 });
