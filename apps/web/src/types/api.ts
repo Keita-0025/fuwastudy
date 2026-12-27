@@ -68,6 +68,8 @@ export interface SubjectPlugin {
   color: string;
 }
 
+export type StageStatus = 'locked' | 'active' | 'boss_ready' | 'cleared' | 'mastered';
+
 export interface UnitBlock {
   id: string;
   subject_id: string;
@@ -75,6 +77,12 @@ export interface UnitBlock {
   order: number;
   skill_ids: string[];
   crown_test_ready: boolean;
+  unlocked: boolean;
+  boss_cleared: boolean;
+  cleared_count: number;
+  mastered_count: number;
+  total_count: number;
+  stage_status: StageStatus;
 }
 
 export interface SkillNode {
@@ -131,6 +139,8 @@ export interface QuestionItem {
   speak_lang: 'ja-JP' | 'en-US';
   audio_url?: string;
   audio_off: boolean;
+  allow_audio_read: boolean;
+  target_response_ms: number;
   visual_emoji?: string;
   clock_hour?: number;
   clock_minute?: number;

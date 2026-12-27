@@ -152,6 +152,33 @@ func validateRequiredCharSets(hiraganaChars, englishChars map[string]bool) []str
 	return errs
 }
 
+var seion46AllowedRunes = buildSeion46AllowedRunes()
+
+func buildSeion46AllowedRunes() map[rune]bool {
+	m := make(map[rune]bool, len(requiredHiragana46)+6)
+	for _, s := range requiredHiragana46 {
+		for _, r := range s {
+			m[r] = true
+		}
+	}
+	for _, r := range []rune{' ', '　', '、', '。', '「', '」'} {
+		m[r] = true
+	}
+	return m
+}
+
+func ValidateLayer2SeionPrompt(prompt string) (bool, rune) {
+	if strings.TrimSpace(prompt) == "" {
+		return false, 0
+	}
+	for _, r := range prompt {
+		if !seion46AllowedRunes[r] {
+			return false, r
+		}
+	}
+	return true, 0
+}
+
 func validateQuestions(repo *Repository) (map[string]int, []string) {
 	var errs []string
 	seen := map[string]bool{}
@@ -172,6 +199,11 @@ func validateQuestions(repo *Repository) (map[string]int, []string) {
 		skillsWithQuestions[q.SkillID]++
 		errs = append(errs, validateQuestionBody(q)...)
 	}
+	for _, sk := range repo.skills {
+		if (sk.SubjectID == "reading" || sk.SubjectID == "thinking") && skillsWithQuestions[sk.ID] < 3 {
+			errs = append(errs, fmt.Sprintf("skill %s (%s) must have at least 3 question variants, got %d", sk.ID, sk.SubjectID, skillsWithQuestions[sk.ID]))
+		}
+	}
 	return skillsWithQuestions, errs
 }
 
@@ -183,6 +215,29 @@ func validateQuestionBody(q Question) []string {
 	if len(q.Options) == 0 {
 		errs = append(errs, fmt.Sprintf("question %s has no options", q.ID))
 	}
+	errs = append(errs, validateQuestionOptions(q)...)
+	if q.Format == "sentence_picture" && (!q.AudioOff || q.AllowAudioRead) {
+		errs = append(errs, fmt.Sprintf("layer-2 sentence_picture question %s must have audio_off=true and allow_audio_read=false", q.ID))
+	}
+	if q.AllowAudioRead == q.AudioOff {
+		errs = append(errs, fmt.Sprintf("question %s has inconsistent audio_off=%v and allow_audio_read=%v", q.ID, q.AudioOff, q.AllowAudioRead))
+	}
+	if q.TargetResponseMs <= 0 {
+		errs = append(errs, fmt.Sprintf("question %s must have target_response_ms > 0", q.ID))
+	}
+	if q.Layer == 2 && q.Format == "sentence_picture" {
+		if ok, bad := ValidateLayer2SeionPrompt(q.Prompt); !ok {
+			errs = append(errs, fmt.Sprintf("layer-2 sentence_picture question %s contains non-seion46 character %q in prompt %q", q.ID, bad, q.Prompt))
+		}
+	}
+	if q.Format == "handwriting" && q.ExpectedStrokes <= 0 {
+		errs = append(errs, fmt.Sprintf("handwriting question %s must define expected_strokes > 0", q.ID))
+	}
+	return errs
+}
+
+func validateQuestionOptions(q Question) []string {
+	var errs []string
 	optIDs := map[string]bool{}
 	optLabels := map[string]bool{}
 	answerMatches := 0
@@ -201,12 +256,6 @@ func validateQuestionBody(q Question) []string {
 	}
 	if answerMatches != 1 {
 		errs = append(errs, fmt.Sprintf("question %s answer_id %s matched %d options (must be 1)", q.ID, q.AnswerID, answerMatches))
-	}
-	if q.Format == "sentence_picture" && !q.AudioOff {
-		errs = append(errs, fmt.Sprintf("layer-2 sentence_picture question %s must have audio_off=true", q.ID))
-	}
-	if q.Format == "handwriting" && q.ExpectedStrokes <= 0 {
-		errs = append(errs, fmt.Sprintf("handwriting question %s must define expected_strokes > 0", q.ID))
 	}
 	return errs
 }

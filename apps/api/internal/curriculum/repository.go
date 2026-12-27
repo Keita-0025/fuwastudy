@@ -120,6 +120,12 @@ func (r *Repository) Subject(id string) (SubjectPlugin, bool) {
 func (r *Repository) Unit(id string) (UnitBlock, bool)    { u, ok := r.unitByID[id]; return u, ok }
 func (r *Repository) Skill(id string) (Skill, bool)       { sk, ok := r.skillByID[id]; return sk, ok }
 func (r *Repository) Question(id string) (Question, bool) { q, ok := r.questionByID[id]; return q, ok }
+func (r *Repository) ResolveQuestion(id string) (Question, bool) {
+	if q, ok := r.questionByID[id]; ok {
+		return q, true
+	}
+	return r.DecodeDynamicQuestion(id)
+}
 func (r *Repository) QuestionsBySkill(skillID string) []Question {
 	return append([]Question(nil), r.questionsBySkill[skillID]...)
 }

@@ -45,7 +45,9 @@
           "peer_char": "お",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_あ_write",
@@ -80,7 +82,9 @@
           "peer_char": "お",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_い_listen",
@@ -127,7 +131,9 @@
           "peer_char": "り",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_い_write",
@@ -162,7 +168,9 @@
           "peer_char": "り",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_う_listen",
@@ -209,7 +217,9 @@
           "peer_char": "ら",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_う_write",
@@ -244,7 +254,9 @@
           "peer_char": "ら",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_え_listen",
@@ -291,7 +303,9 @@
           "peer_char": "ん",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_え_write",
@@ -326,7 +340,9 @@
           "peer_char": "ん",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_お_listen",
@@ -373,7 +389,9 @@
           "peer_char": "あ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_お_write",
@@ -408,7 +426,9 @@
           "peer_char": "あ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_か_listen",
@@ -455,7 +475,9 @@
           "peer_char": "や",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_か_write",
@@ -490,7 +512,9 @@
           "peer_char": "や",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_き_listen",
@@ -537,7 +561,9 @@
           "peer_char": "さ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_き_write",
@@ -572,7 +598,9 @@
           "peer_char": "さ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_く_listen",
@@ -619,7 +647,9 @@
           "peer_char": "へ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_く_write",
@@ -654,7 +684,9 @@
           "peer_char": "へ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_け_listen",
@@ -701,7 +733,9 @@
           "peer_char": "は",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_け_write",
@@ -736,7 +770,9 @@
           "peer_char": "は",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_こ_listen",
@@ -783,7 +819,9 @@
           "peer_char": "い",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_こ_write",
@@ -818,7 +856,9 @@
           "peer_char": "い",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_さ_listen",
@@ -865,7 +905,9 @@
           "peer_char": "き",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_さ_write",
@@ -900,7 +942,9 @@
           "peer_char": "き",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_し_listen",
@@ -947,7 +991,9 @@
           "peer_char": "つ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_し_write",
@@ -982,7 +1028,9 @@
           "peer_char": "つ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_す_listen",
@@ -1029,7 +1077,9 @@
           "peer_char": "む",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_す_write",
@@ -1064,7 +1114,9 @@
           "peer_char": "む",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_せ_listen",
@@ -1111,7 +1163,9 @@
           "peer_char": "さ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_せ_write",
@@ -1146,7 +1200,9 @@
           "peer_char": "さ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_そ_listen",
@@ -1193,7 +1249,9 @@
           "peer_char": "ろ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_そ_write",
@@ -1228,7 +1286,9 @@
           "peer_char": "ろ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_た_listen",
@@ -1275,7 +1335,9 @@
           "peer_char": "な",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_た_write",
@@ -1310,7 +1372,9 @@
           "peer_char": "な",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ち_listen",
@@ -1357,7 +1421,9 @@
           "peer_char": "さ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ち_write",
@@ -1392,7 +1458,9 @@
           "peer_char": "さ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_つ_listen",
@@ -1439,7 +1507,9 @@
           "peer_char": "し",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_つ_write",
@@ -1474,7 +1544,9 @@
           "peer_char": "し",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_て_listen",
@@ -1521,7 +1593,9 @@
           "peer_char": "と",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_て_write",
@@ -1556,7 +1630,9 @@
           "peer_char": "と",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_と_listen",
@@ -1603,7 +1679,9 @@
           "peer_char": "て",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_と_write",
@@ -1638,7 +1716,9 @@
           "peer_char": "て",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_な_listen",
@@ -1685,7 +1765,9 @@
           "peer_char": "た",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_な_write",
@@ -1720,7 +1802,9 @@
           "peer_char": "た",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_に_listen",
@@ -1767,7 +1851,9 @@
           "peer_char": "こ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_に_write",
@@ -1802,7 +1888,9 @@
           "peer_char": "こ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ぬ_listen",
@@ -1849,7 +1937,9 @@
           "peer_char": "め",
           "hint_focus": "しっぽの くるん が あるかな？"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ぬ_write",
@@ -1884,7 +1974,9 @@
           "peer_char": "め",
           "hint_focus": "しっぽの くるん が あるかな？"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ね_listen",
@@ -1931,7 +2023,9 @@
           "peer_char": "れ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ね_write",
@@ -1966,7 +2060,9 @@
           "peer_char": "れ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_の_listen",
@@ -2013,7 +2109,9 @@
           "peer_char": "め",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_の_write",
@@ -2048,7 +2146,9 @@
           "peer_char": "め",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_は_listen",
@@ -2095,7 +2195,9 @@
           "peer_char": "ほ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_は_write",
@@ -2130,7 +2232,9 @@
           "peer_char": "ほ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ひ_listen",
@@ -2177,7 +2281,9 @@
           "peer_char": "へ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ひ_write",
@@ -2212,7 +2318,9 @@
           "peer_char": "へ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ふ_listen",
@@ -2259,7 +2367,9 @@
           "peer_char": "う",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ふ_write",
@@ -2294,7 +2404,9 @@
           "peer_char": "う",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_へ_listen",
@@ -2341,7 +2453,9 @@
           "peer_char": "く",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_へ_write",
@@ -2376,7 +2490,9 @@
           "peer_char": "く",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ほ_listen",
@@ -2423,7 +2539,9 @@
           "peer_char": "は",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ほ_write",
@@ -2458,7 +2576,9 @@
           "peer_char": "は",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ま_listen",
@@ -2505,7 +2625,9 @@
           "peer_char": "ほ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ま_write",
@@ -2540,7 +2662,9 @@
           "peer_char": "ほ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_み_listen",
@@ -2587,7 +2711,9 @@
           "peer_char": "む",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_み_write",
@@ -2622,7 +2748,9 @@
           "peer_char": "む",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_む_listen",
@@ -2669,7 +2797,9 @@
           "peer_char": "す",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_む_write",
@@ -2704,7 +2834,9 @@
           "peer_char": "す",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_め_listen",
@@ -2751,7 +2883,9 @@
           "peer_char": "ぬ",
           "hint_focus": "しっぽの くるん が あるかな？"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_め_write",
@@ -2786,7 +2920,9 @@
           "peer_char": "ぬ",
           "hint_focus": "しっぽの くるん が あるかな？"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_も_listen",
@@ -2833,7 +2969,9 @@
           "peer_char": "ま",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_も_write",
@@ -2868,7 +3006,9 @@
           "peer_char": "ま",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_や_listen",
@@ -2915,7 +3055,9 @@
           "peer_char": "か",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_や_write",
@@ -2950,7 +3092,9 @@
           "peer_char": "か",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ゆ_listen",
@@ -2997,7 +3141,9 @@
           "peer_char": "や",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ゆ_write",
@@ -3032,7 +3178,9 @@
           "peer_char": "や",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_よ_listen",
@@ -3079,7 +3227,9 @@
           "peer_char": "ま",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_よ_write",
@@ -3114,7 +3264,9 @@
           "peer_char": "ま",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ら_listen",
@@ -3161,7 +3313,9 @@
           "peer_char": "ち",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ら_write",
@@ -3196,7 +3350,9 @@
           "peer_char": "ち",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_り_listen",
@@ -3243,7 +3399,9 @@
           "peer_char": "い",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_り_write",
@@ -3278,7 +3436,9 @@
           "peer_char": "い",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_る_listen",
@@ -3325,7 +3485,9 @@
           "peer_char": "ろ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_る_write",
@@ -3360,7 +3522,9 @@
           "peer_char": "ろ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_れ_listen",
@@ -3407,7 +3571,9 @@
           "peer_char": "ね",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_れ_write",
@@ -3442,7 +3608,9 @@
           "peer_char": "ね",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ろ_listen",
@@ -3489,7 +3657,9 @@
           "peer_char": "る",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ろ_write",
@@ -3524,7 +3694,9 @@
           "peer_char": "る",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_わ_listen",
@@ -3571,7 +3743,9 @@
           "peer_char": "れ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_わ_write",
@@ -3606,7 +3780,9 @@
           "peer_char": "れ",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_を_listen",
@@ -3653,7 +3829,9 @@
           "peer_char": "ち",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_を_write",
@@ -3688,7 +3866,9 @@
           "peer_char": "ち",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_jp_hira_ん_listen",
@@ -3735,7 +3915,9 @@
           "peer_char": "え",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_jp_hira_ん_write",
@@ -3770,7 +3952,9 @@
           "peer_char": "え",
           "hint_focus": "はね や まがりかた を みてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 12000
     },
     {
       "id": "q_en_alpha_A_phonics",
@@ -3817,7 +4001,9 @@
           "peer_char": "H",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_B_phonics",
@@ -3864,7 +4050,9 @@
           "peer_char": "D",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_C_phonics",
@@ -3911,7 +4099,9 @@
           "peer_char": "G",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_D_phonics",
@@ -3958,7 +4148,9 @@
           "peer_char": "B",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_E_phonics",
@@ -4005,7 +4197,9 @@
           "peer_char": "F",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_F_phonics",
@@ -4052,7 +4246,9 @@
           "peer_char": "E",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_G_phonics",
@@ -4099,7 +4295,9 @@
           "peer_char": "C",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_H_phonics",
@@ -4146,7 +4344,9 @@
           "peer_char": "N",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_I_phonics",
@@ -4193,7 +4393,9 @@
           "peer_char": "L",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_J_phonics",
@@ -4240,7 +4442,9 @@
           "peer_char": "I",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_K_phonics",
@@ -4287,7 +4491,9 @@
           "peer_char": "X",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_L_phonics",
@@ -4334,7 +4540,9 @@
           "peer_char": "I",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_M_phonics",
@@ -4381,7 +4589,9 @@
           "peer_char": "N",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_N_phonics",
@@ -4428,7 +4638,9 @@
           "peer_char": "M",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_O_phonics",
@@ -4475,7 +4687,9 @@
           "peer_char": "Q",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_P_phonics",
@@ -4522,7 +4736,9 @@
           "peer_char": "Q",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_Q_phonics",
@@ -4569,7 +4785,9 @@
           "peer_char": "O",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_R_phonics",
@@ -4616,7 +4834,9 @@
           "peer_char": "P",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_S_phonics",
@@ -4663,7 +4883,9 @@
           "peer_char": "Z",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_T_phonics",
@@ -4710,7 +4932,9 @@
           "peer_char": "I",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_U_phonics",
@@ -4757,7 +4981,9 @@
           "peer_char": "V",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_V_phonics",
@@ -4804,7 +5030,9 @@
           "peer_char": "U",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_W_phonics",
@@ -4851,7 +5079,9 @@
           "peer_char": "M",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_X_phonics",
@@ -4898,7 +5128,9 @@
           "peer_char": "K",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_Y_phonics",
@@ -4945,7 +5177,9 @@
           "peer_char": "V",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_en_alpha_Z_phonics",
@@ -4992,7 +5226,9 @@
           "peer_char": "S",
           "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_num_zero",
@@ -5040,7 +5276,9 @@
           "box_capacity": 10,
           "answer_text": "0"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_num_compare",
@@ -5088,7 +5326,9 @@
           "box_capacity": 10,
           "answer_text": "7"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_ordinal",
@@ -5136,7 +5376,9 @@
           "box_capacity": 10,
           "answer_text": "🐰"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_comp_5",
@@ -5184,7 +5426,9 @@
           "box_capacity": 5,
           "answer_text": "2"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_comp_10",
@@ -5232,7 +5476,9 @@
           "box_capacity": 10,
           "answer_text": "3"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_add_1_2",
@@ -5280,7 +5526,9 @@
           "box_capacity": 5,
           "answer_text": "3"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_add_2_3",
@@ -5328,7 +5576,9 @@
           "box_capacity": 5,
           "answer_text": "5"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_add_4_3",
@@ -5376,7 +5626,9 @@
           "box_capacity": 10,
           "answer_text": "7"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_add_6_3",
@@ -5424,7 +5676,9 @@
           "box_capacity": 10,
           "answer_text": "9"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_add_7_5",
@@ -5472,7 +5726,9 @@
           "box_capacity": 10,
           "answer_text": "12"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_sub_rem_5_2",
@@ -5520,7 +5776,9 @@
           "box_capacity": 5,
           "answer_text": "3"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_sub_rem_8_3",
@@ -5568,7 +5826,9 @@
           "box_capacity": 10,
           "answer_text": "5"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_sub_diff_7_4",
@@ -5616,7 +5876,9 @@
           "box_capacity": 10,
           "answer_text": "3"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_math_sub_diff_9_5",
@@ -5664,7 +5926,9 @@
           "box_capacity": 10,
           "answer_text": "4"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_clock_short_3",
@@ -5713,7 +5977,9 @@
           "next_hour": 4,
           "target_minute": 0
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_clock_short_6",
@@ -5762,7 +6028,9 @@
           "next_hour": 7,
           "target_minute": 0
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_clock_half_3",
@@ -5811,7 +6079,9 @@
           "next_hour": 4,
           "target_minute": 30
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_clock_half_7",
@@ -5860,7 +6130,9 @@
           "next_hour": 8,
           "target_minute": 30
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_clock_half_10",
@@ -5909,199 +6181,9 @@
           "next_hour": 11,
           "target_minute": 30
         }
-      }
-    },
-    {
-      "id": "q_read_dog_meat",
-      "skill_id": "read_dog_meat",
-      "subject_id": "reading",
-      "layer": 2,
-      "format": "sentence_picture",
-      "prompt": "いぬ が にく を たべる",
-      "speak_text": "いぬ が にく を たべる",
-      "speak_lang": "ja-JP",
-      "audio_url": "",
-      "audio_off": true,
-      "visual_emoji": "📖",
-      "options": [
-        {
-          "id": "opt_いぬが にくを たべている",
-          "label": "いぬが にくを たべている",
-          "emoji": "🐶🍖"
-        },
-        {
-          "id": "opt_d0_ねこが さかなを たべている",
-          "label": "ねこが さかなを たべている",
-          "emoji": "🐱🐟"
-        },
-        {
-          "id": "opt_d1_いぬが ねている",
-          "label": "いぬが ねている",
-          "emoji": "🐶💤"
-        },
-        {
-          "id": "opt_d2_うさぎが にんじんを たべている",
-          "label": "うさぎが にんじんを たべている",
-          "emoji": "🐰🥕"
-        }
-      ],
-      "answer_id": "opt_いぬが にくを たべている",
-      "difficulty_tag": "silent_reading",
-      "confusion_pair_key": "",
-      "discovery": {
-        "type": "sentence_blocks",
-        "prompt": "ぶんを「だれが」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
-        "data": {
-          "sentence": "いぬ が にく を たべる",
-          "who": "🐶 いぬ が",
-          "what": "🍖 にく を",
-          "action": "😋 たべる"
-        }
-      }
-    },
-    {
-      "id": "q_read_cat_milk",
-      "skill_id": "read_cat_milk",
-      "subject_id": "reading",
-      "layer": 2,
-      "format": "sentence_picture",
-      "prompt": "ねこ が みるく を のむ",
-      "speak_text": "ねこ が みるく を のむ",
-      "speak_lang": "ja-JP",
-      "audio_url": "",
-      "audio_off": true,
-      "visual_emoji": "📖",
-      "options": [
-        {
-          "id": "opt_ねこが みるくを のんでいる",
-          "label": "ねこが みるくを のんでいる",
-          "emoji": "🐱🥛"
-        },
-        {
-          "id": "opt_d0_いぬが みるくを のんでいる",
-          "label": "いぬが みるくを のんでいる",
-          "emoji": "🐶🥛"
-        },
-        {
-          "id": "opt_d1_ねこが ぼーるで あそぶ",
-          "label": "ねこが ぼーるで あそぶ",
-          "emoji": "🐱⚽"
-        },
-        {
-          "id": "opt_d2_くまが はちみつを たべる",
-          "label": "くまが はちみつを たべる",
-          "emoji": "🐻🍯"
-        }
-      ],
-      "answer_id": "opt_ねこが みるくを のんでいる",
-      "difficulty_tag": "silent_reading",
-      "confusion_pair_key": "",
-      "discovery": {
-        "type": "sentence_blocks",
-        "prompt": "ぶんを「だれが」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
-        "data": {
-          "sentence": "ねこ が みるく を のむ",
-          "who": "🐱 ねこ が",
-          "what": "🥛 みるく を",
-          "action": "🥤 のむ"
-        }
-      }
-    },
-    {
-      "id": "q_read_bird_sky",
-      "skill_id": "read_bird_sky",
-      "subject_id": "reading",
-      "layer": 2,
-      "format": "sentence_picture",
-      "prompt": "とり が そら を とぶ",
-      "speak_text": "とり が そら を とぶ",
-      "speak_lang": "ja-JP",
-      "audio_url": "",
-      "audio_off": true,
-      "visual_emoji": "📖",
-      "options": [
-        {
-          "id": "opt_とりが そらを とんでいる",
-          "label": "とりが そらを とんでいる",
-          "emoji": "🐦☁️"
-        },
-        {
-          "id": "opt_d0_さかなが うみを およぐ",
-          "label": "さかなが うみを およぐ",
-          "emoji": "🐟🌊"
-        },
-        {
-          "id": "opt_d1_うさぎが やまを はしる",
-          "label": "うさぎが やまを はしる",
-          "emoji": "🐰⛰️"
-        },
-        {
-          "id": "opt_d2_とりが きで ねている",
-          "label": "とりが きで ねている",
-          "emoji": "🐦💤"
-        }
-      ],
-      "answer_id": "opt_とりが そらを とんでいる",
-      "difficulty_tag": "silent_reading",
-      "confusion_pair_key": "",
-      "discovery": {
-        "type": "sentence_blocks",
-        "prompt": "ぶんを「だれが」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
-        "data": {
-          "sentence": "とり が そら を とぶ",
-          "who": "🐦 とり が",
-          "what": "☁️ そら を",
-          "action": "🪽 とぶ"
-        }
-      }
-    },
-    {
-      "id": "q_read_bear_apple",
-      "skill_id": "read_bear_apple",
-      "subject_id": "reading",
-      "layer": 2,
-      "format": "sentence_picture",
-      "prompt": "くま が りんご を もつ",
-      "speak_text": "くま が りんご を もつ",
-      "speak_lang": "ja-JP",
-      "audio_url": "",
-      "audio_off": true,
-      "visual_emoji": "📖",
-      "options": [
-        {
-          "id": "opt_くまが りんごを もっている",
-          "label": "くまが りんごを もっている",
-          "emoji": "🐻🍎"
-        },
-        {
-          "id": "opt_d0_くまが ばななを もっている",
-          "label": "くまが ばななを もっている",
-          "emoji": "🐻🍌"
-        },
-        {
-          "id": "opt_d1_さるが りんごを もっている",
-          "label": "さるが りんごを もっている",
-          "emoji": "🐵🍎"
-        },
-        {
-          "id": "opt_d2_くまが かわで およぐ",
-          "label": "くまが かわで およぐ",
-          "emoji": "🐻🌊"
-        }
-      ],
-      "answer_id": "opt_くまが りんごを もっている",
-      "difficulty_tag": "silent_reading",
-      "confusion_pair_key": "",
-      "discovery": {
-        "type": "sentence_blocks",
-        "prompt": "ぶんを「だれが」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
-        "data": {
-          "sentence": "くま が りんご を もつ",
-          "who": "🐻 くま が",
-          "what": "🍎 りんご を",
-          "action": "🤲 もつ"
-        }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 4000
     },
     {
       "id": "q_think_increase_decrease",
@@ -6149,7 +6231,9 @@
           "box_capacity": 10,
           "answer_text": "6（ふえた！）"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 10000
     },
     {
       "id": "q_think_clock_why_room",
@@ -6196,7 +6280,9 @@
           "next_hour": 4,
           "target_minute": 30
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 10000
     },
     {
       "id": "q_think_zero_add",
@@ -6244,7 +6330,9 @@
           "box_capacity": 5,
           "answer_text": "5"
         }
-      }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 10000
     },
     {
       "id": "q_think_sentence_meaning",
@@ -6291,6 +6379,1006 @@
           "who": "🐶 いぬ が",
           "what": "🐱 ねこ を",
           "action": "🏃 おいかける"
+        }
+      },
+      "allow_audio_read": true,
+      "target_response_ms": 10000
+    },
+    {
+      "id": "q_read_dog_meat",
+      "skill_id": "read_dog_meat",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "いぬ は ほね を もつ",
+      "speak_text": "いぬ は ほね を もつ",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_いぬが ほねを もっている",
+          "label": "いぬが ほねを もっている",
+          "emoji": "🐶🦴"
+        },
+        {
+          "id": "opt_d0_ねこが さかなを みている",
+          "label": "ねこが さかなを みている",
+          "emoji": "🐱🐟"
+        },
+        {
+          "id": "opt_d1_いぬが ねている",
+          "label": "いぬが ねている",
+          "emoji": "🐶💤"
+        },
+        {
+          "id": "opt_d2_うさぎが にんじんを もつ",
+          "label": "うさぎが にんじんを もつ",
+          "emoji": "🐰🥕"
+        }
+      ],
+      "answer_id": "opt_いぬが ほねを もっている",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "いぬ は ほね を もつ",
+          "who": "🐶 いぬ は",
+          "what": "🦴 ほね を",
+          "action": "🤲 もつ"
+        }
+      }
+    },
+    {
+      "id": "q_read_dog_meat_v2",
+      "skill_id": "read_dog_meat",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "いぬ は かわ を みる",
+      "speak_text": "いぬ は かわ を みる",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_いぬが かわを みている",
+          "label": "いぬが かわを みている",
+          "emoji": "🐶🌊"
+        },
+        {
+          "id": "opt_d0_ねこが かわを みている",
+          "label": "ねこが かわを みている",
+          "emoji": "🐱🌊"
+        },
+        {
+          "id": "opt_d1_いぬが やまを みている",
+          "label": "いぬが やまを みている",
+          "emoji": "🐶⛰️"
+        },
+        {
+          "id": "opt_d2_とりが そらに いる",
+          "label": "とりが そらに いる",
+          "emoji": "🐦☁️"
+        }
+      ],
+      "answer_id": "opt_いぬが かわを みている",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "いぬ は かわ を みる",
+          "who": "🐶 いぬ は",
+          "what": "🌊 かわ を",
+          "action": "👀 みる"
+        }
+      }
+    },
+    {
+      "id": "q_read_dog_meat_v3",
+      "skill_id": "read_dog_meat",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "いぬ は はら を はしる",
+      "speak_text": "いぬ は はら を はしる",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_いぬが はらを はしる",
+          "label": "いぬが はらを はしる",
+          "emoji": "🐶🌿"
+        },
+        {
+          "id": "opt_d0_いぬが ねている",
+          "label": "いぬが ねている",
+          "emoji": "🐶💤"
+        },
+        {
+          "id": "opt_d1_ねこが はらを はしる",
+          "label": "ねこが はらを はしる",
+          "emoji": "🐱🌿"
+        },
+        {
+          "id": "opt_d2_さかなが うみに いる",
+          "label": "さかなが うみに いる",
+          "emoji": "🐟🌊"
+        }
+      ],
+      "answer_id": "opt_いぬが はらを はしる",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「どこを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "いぬ は はら を はしる",
+          "who": "🐶 いぬ は",
+          "what": "🌿 はら を",
+          "action": "🏃 はしる"
+        }
+      }
+    },
+    {
+      "id": "q_read_cat_milk",
+      "skill_id": "read_cat_milk",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "ねこ は みるく を のむ",
+      "speak_text": "ねこ は みるく を のむ",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_ねこが みるくを のんでいる",
+          "label": "ねこが みるくを のんでいる",
+          "emoji": "🐱🥛"
+        },
+        {
+          "id": "opt_d0_いぬが みるくを のんでいる",
+          "label": "いぬが みるくを のんでいる",
+          "emoji": "🐶🥛"
+        },
+        {
+          "id": "opt_d1_ねこが さかなを みる",
+          "label": "ねこが さかなを みる",
+          "emoji": "🐱🐟"
+        },
+        {
+          "id": "opt_d2_くまが はちみつを もつ",
+          "label": "くまが はちみつを もつ",
+          "emoji": "🐻🍯"
+        }
+      ],
+      "answer_id": "opt_ねこが みるくを のんでいる",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "ねこ は みるく を のむ",
+          "who": "🐱 ねこ は",
+          "what": "🥛 みるく を",
+          "action": "🥤 のむ"
+        }
+      }
+    },
+    {
+      "id": "q_read_cat_milk_v2",
+      "skill_id": "read_cat_milk",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "ねこ は さかな を みる",
+      "speak_text": "ねこ は さかな を みる",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_ねこが さかなを みている",
+          "label": "ねこが さかなを みている",
+          "emoji": "🐱🐟"
+        },
+        {
+          "id": "opt_d0_いぬが さかなを みている",
+          "label": "いぬが さかなを みている",
+          "emoji": "🐶🐟"
+        },
+        {
+          "id": "opt_d1_ねこが みるくを のんでいる",
+          "label": "ねこが みるくを のんでいる",
+          "emoji": "🐱🥛"
+        },
+        {
+          "id": "opt_d2_とりが そらに いる",
+          "label": "とりが そらに いる",
+          "emoji": "🐦☁️"
+        }
+      ],
+      "answer_id": "opt_ねこが さかなを みている",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "ねこ は さかな を みる",
+          "who": "🐱 ねこ は",
+          "what": "🐟 さかな を",
+          "action": "👀 みる"
+        }
+      }
+    },
+    {
+      "id": "q_read_cat_milk_v3",
+      "skill_id": "read_cat_milk",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "ねこ は にわ に いる",
+      "speak_text": "ねこ は にわ に いる",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_ねこが にわに いる",
+          "label": "ねこが にわに いる",
+          "emoji": "🐱🏡"
+        },
+        {
+          "id": "opt_d0_いぬが にわに いる",
+          "label": "いぬが にわに いる",
+          "emoji": "🐶🏡"
+        },
+        {
+          "id": "opt_d1_ねこが うみに いる",
+          "label": "ねこが うみに いる",
+          "emoji": "🐱🌊"
+        },
+        {
+          "id": "opt_d2_うさぎが やまに いる",
+          "label": "うさぎが やまに いる",
+          "emoji": "🐰⛰️"
+        }
+      ],
+      "answer_id": "opt_ねこが にわに いる",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「どこに」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "ねこ は にわ に いる",
+          "who": "🐱 ねこ は",
+          "what": "🏡 にわ に",
+          "action": "✨ いる"
+        }
+      }
+    },
+    {
+      "id": "q_read_bird_sky",
+      "skill_id": "read_bird_sky",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "とり は そら に いる",
+      "speak_text": "とり は そら に いる",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_とりが そらに いる",
+          "label": "とりが そらに いる",
+          "emoji": "🐦☁️"
+        },
+        {
+          "id": "opt_d0_さかなが うみに いる",
+          "label": "さかなが うみに いる",
+          "emoji": "🐟🌊"
+        },
+        {
+          "id": "opt_d1_うさぎが やまに いる",
+          "label": "うさぎが やまに いる",
+          "emoji": "🐰⛰️"
+        },
+        {
+          "id": "opt_d2_とりが ねている",
+          "label": "とりが ねている",
+          "emoji": "🐦💤"
+        }
+      ],
+      "answer_id": "opt_とりが そらに いる",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「どこに」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "とり は そら に いる",
+          "who": "🐦 とり は",
+          "what": "☁️ そら に",
+          "action": "✨ いる"
+        }
+      }
+    },
+    {
+      "id": "q_read_bird_sky_v2",
+      "skill_id": "read_bird_sky",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "とり は き に とまる",
+      "speak_text": "とり は き に とまる",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_とりが きに とまる",
+          "label": "とりが きに とまる",
+          "emoji": "🐦🌳"
+        },
+        {
+          "id": "opt_d0_ねこが きに いる",
+          "label": "ねこが きに いる",
+          "emoji": "🐱🌳"
+        },
+        {
+          "id": "opt_d1_とりが かわに いる",
+          "label": "とりが かわに いる",
+          "emoji": "🐦🌊"
+        },
+        {
+          "id": "opt_d2_いぬが ほねを もつ",
+          "label": "いぬが ほねを もつ",
+          "emoji": "🐶🦴"
+        }
+      ],
+      "answer_id": "opt_とりが きに とまる",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「どこに」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "とり は き に とまる",
+          "who": "🐦 とり は",
+          "what": "🌳 き に",
+          "action": "🪽 とまる"
+        }
+      }
+    },
+    {
+      "id": "q_read_bird_sky_v3",
+      "skill_id": "read_bird_sky",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "とり は はな を みる",
+      "speak_text": "とり は はな を みる",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_とりが はなを みる",
+          "label": "とりが はなを みる",
+          "emoji": "🐦🌸"
+        },
+        {
+          "id": "opt_d0_いぬが はなを みる",
+          "label": "いぬが はなを みる",
+          "emoji": "🐶🌸"
+        },
+        {
+          "id": "opt_d1_とりが そらに いる",
+          "label": "とりが そらに いる",
+          "emoji": "🐦☁️"
+        },
+        {
+          "id": "opt_d2_さかなが うみに いる",
+          "label": "さかなが うみに いる",
+          "emoji": "🐟🌊"
+        }
+      ],
+      "answer_id": "opt_とりが はなを みる",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "とり は はな を みる",
+          "who": "🐦 とり は",
+          "what": "🌸 はな を",
+          "action": "👀 みる"
+        }
+      }
+    },
+    {
+      "id": "q_read_bear_apple",
+      "skill_id": "read_bear_apple",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "くま は もも を もつ",
+      "speak_text": "くま は もも を もつ",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_くまが ももを もっている",
+          "label": "くまが ももを もっている",
+          "emoji": "🐻🍑"
+        },
+        {
+          "id": "opt_d0_くまが ばななを もっている",
+          "label": "くまが ばななを もっている",
+          "emoji": "🐻🍌"
+        },
+        {
+          "id": "opt_d1_さるが ももを もっている",
+          "label": "さるが ももを もっている",
+          "emoji": "🐵🍑"
+        },
+        {
+          "id": "opt_d2_くまが かわに いる",
+          "label": "くまが かわに いる",
+          "emoji": "🐻🌊"
+        }
+      ],
+      "answer_id": "opt_くまが ももを もっている",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "くま は もも を もつ",
+          "who": "🐻 くま は",
+          "what": "🍑 もも を",
+          "action": "🤲 もつ"
+        }
+      }
+    },
+    {
+      "id": "q_read_bear_apple_v2",
+      "skill_id": "read_bear_apple",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "くま は もり を あるく",
+      "speak_text": "くま は もり を あるく",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_くまが もりを あるく",
+          "label": "くまが もりを あるく",
+          "emoji": "🐻🌲"
+        },
+        {
+          "id": "opt_d0_くまが ねている",
+          "label": "くまが ねている",
+          "emoji": "🐻💤"
+        },
+        {
+          "id": "opt_d1_さかなが うみに いる",
+          "label": "さかなが うみに いる",
+          "emoji": "🐟🌊"
+        },
+        {
+          "id": "opt_d2_ねこが もりを あるく",
+          "label": "ねこが もりを あるく",
+          "emoji": "🐱🌲"
+        }
+      ],
+      "answer_id": "opt_くまが もりを あるく",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「どこを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "くま は もり を あるく",
+          "who": "🐻 くま は",
+          "what": "🌲 もり を",
+          "action": "🐾 あるく"
+        }
+      }
+    },
+    {
+      "id": "q_read_bear_apple_v3",
+      "skill_id": "read_bear_apple",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "くま は かわ に いる",
+      "speak_text": "くま は かわ に いる",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "allow_audio_read": false,
+      "target_response_ms": 9000,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_くまが かわに いる",
+          "label": "くまが かわに いる",
+          "emoji": "🐻🌊"
+        },
+        {
+          "id": "opt_d0_くまが もりに いる",
+          "label": "くまが もりに いる",
+          "emoji": "🐻🌲"
+        },
+        {
+          "id": "opt_d1_とりが そらに いる",
+          "label": "とりが そらに いる",
+          "emoji": "🐦☁️"
+        },
+        {
+          "id": "opt_d2_いぬが ほねを もつ",
+          "label": "いぬが ほねを もつ",
+          "emoji": "🐶🦴"
+        }
+      ],
+      "answer_id": "opt_くまが かわに いる",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれは」「どこに」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "くま は かわ に いる",
+          "who": "🐻 くま は",
+          "what": "🌊 かわ に",
+          "action": "✨ いる"
+        }
+      }
+    },
+    {
+      "id": "q_think_increase_decrease_v2",
+      "skill_id": "think_increase_decrease",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "みかんを 6こ もっていて、2こ たべたよ。まえより ふえた？ へった？",
+      "speak_text": "みかんを ろっこ もっていて、にこ たべたよ。まえより ふえた かな？ へった かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": false,
+      "allow_audio_read": true,
+      "target_response_ms": 10000,
+      "visual_emoji": "🍊×6 − 😋×2",
+      "options": [
+        {
+          "id": "opt_へった（ひきざん）",
+          "label": "へった（ひきざん）",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_ふえた（たしざん）",
+          "label": "ふえた（たしざん）",
+          "emoji": "📈"
+        },
+        {
+          "id": "opt_d1_かわらない",
+          "label": "かわらない",
+          "emoji": "➖"
+        },
+        {
+          "id": "opt_d2_10こに なった",
+          "label": "10こに なった",
+          "emoji": "🔟"
+        }
+      ],
+      "answer_id": "opt_へった（ひきざん）",
+      "difficulty_tag": "sub_remain",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "たべた 2こを よけて、まえより へったことを たしかめよう！",
+        "data": {
+          "left_count": 6,
+          "right_count": 2,
+          "box_capacity": 10,
+          "answer_text": "4（へった！）"
+        }
+      }
+    },
+    {
+      "id": "q_think_increase_decrease_v3",
+      "skill_id": "think_increase_decrease",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "ふうせんが 3こ あって、あたらしく 4こ ふくらませたよ。まえより ふえた？ へった？",
+      "speak_text": "ふうせんが さんこ あって、あたらしく よんこ ふくらませたよ。まえより ふえた かな？ へった かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": false,
+      "allow_audio_read": true,
+      "target_response_ms": 10000,
+      "visual_emoji": "🎈×3 ＋ 🎈×4",
+      "options": [
+        {
+          "id": "opt_ふえた（たしざん）",
+          "label": "ふえた（たしざん）",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_へった（ひきざん）",
+          "label": "へった（ひきざん）",
+          "emoji": "📉"
+        },
+        {
+          "id": "opt_d1_かわらない",
+          "label": "かわらない",
+          "emoji": "➖"
+        },
+        {
+          "id": "opt_d2_0こに なった",
+          "label": "0こに なった",
+          "emoji": "🕳️"
+        }
+      ],
+      "answer_id": "opt_ふえた（たしざん）",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "あたらしい 4こを いれて、まえより ふえたことを たしかめよう！",
+        "data": {
+          "left_count": 3,
+          "right_count": 4,
+          "box_capacity": 10,
+          "answer_text": "7（ふえた！）"
+        }
+      }
+    },
+    {
+      "id": "q_think_clock_why_room_v2",
+      "skill_id": "think_clock_why_room",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "みじかい はりが 7 と 8 の あいだに あるとき、いまは なんじの へや？",
+      "speak_text": "みじかい はりが なな と はち の あいだに あるとき、いまは なんじの へや かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": false,
+      "allow_audio_read": true,
+      "target_response_ms": 10000,
+      "visual_emoji": "⏰",
+      "options": [
+        {
+          "id": "opt_7じの へや（まだ8に ついていない）",
+          "label": "7じの へや（まだ8に ついていない）",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_8じの へや",
+          "label": "8じの へや",
+          "emoji": "🕗"
+        },
+        {
+          "id": "opt_d1_6じの へや",
+          "label": "6じの へや",
+          "emoji": "🕕"
+        },
+        {
+          "id": "opt_d2_12じの へや",
+          "label": "12じの へや",
+          "emoji": "🕛"
+        }
+      ],
+      "answer_id": "opt_7じの へや（まだ8に ついていない）",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "clock_room",
+        "prompt": "みじかい はりを うごかして、8の せんに つくまでは 7じの へや なのを たしかめよう！",
+        "data": {
+          "room_hour": 7,
+          "next_hour": 8,
+          "target_minute": 30
+        }
+      }
+    },
+    {
+      "id": "q_think_clock_why_room_v3",
+      "skill_id": "think_clock_why_room",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "ながい はりが 6（した）の とき、みじかい はりが 2つの すうじの まんなかに くるのは なんで？",
+      "speak_text": "ながい はりが ろく の とき、みじかい はりが ふたつの すうじの まんなかに くるのは なんで かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": false,
+      "allow_audio_read": true,
+      "target_response_ms": 10000,
+      "visual_emoji": "⏰",
+      "options": [
+        {
+          "id": "opt_つぎの じかんへ はんぶん すすんだから",
+          "label": "つぎの じかんへ はんぶん すすんだから",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_はりが うごかなくなったから",
+          "label": "はりが うごかなくなったから",
+          "emoji": "🛑"
+        },
+        {
+          "id": "opt_d1_ながい はりが じかんを かえるから",
+          "label": "ながい はりが じかんを かえるから",
+          "emoji": "🌀"
+        },
+        {
+          "id": "opt_d2_6じに なったから",
+          "label": "6じに なったから",
+          "emoji": "🕕"
+        }
+      ],
+      "answer_id": "opt_つぎの じかんへ はんぶん すすんだから",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "clock_room",
+        "prompt": "みじかい はりを うごかして、はんぶん すすむと まんなかに くるのを たしかめよう！",
+        "data": {
+          "room_hour": 5,
+          "next_hour": 6,
+          "target_minute": 30
+        }
+      }
+    },
+    {
+      "id": "q_think_zero_add_v2",
+      "skill_id": "think_zero_add",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "7 - 0 が 7 のまま なのは なんで？",
+      "speak_text": "なな ひく ぜろ が なな のまま なのは、なんで かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": false,
+      "allow_audio_read": true,
+      "target_response_ms": 10000,
+      "visual_emoji": "🍎×7 − 🍽️0",
+      "options": [
+        {
+          "id": "opt_0は ひとつも へらないから",
+          "label": "0は ひとつも へらないから",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_7が ぜんぶ なくなるから",
+          "label": "7が ぜんぶ なくなるから",
+          "emoji": "💨"
+        },
+        {
+          "id": "opt_d1_1こ へるから",
+          "label": "1こ へるから",
+          "emoji": "➖"
+        },
+        {
+          "id": "opt_d2_0の ほうが おおきいから",
+          "label": "0の ほうが おおきいから",
+          "emoji": "👑"
+        }
+      ],
+      "answer_id": "opt_0は ひとつも へらないから",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "7こ から 0こ ひいても、ひとつも へらず 7この ままなのを たしかめよう！",
+        "data": {
+          "left_count": 7,
+          "right_count": 0,
+          "box_capacity": 10,
+          "answer_text": "7"
+        }
+      }
+    },
+    {
+      "id": "q_think_zero_add_v3",
+      "skill_id": "think_zero_add",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "0 + 4 が 4 に なるのは なんで？",
+      "speak_text": "ぜろ たす よん が よん に なるのは、なんで かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": false,
+      "allow_audio_read": true,
+      "target_response_ms": 10000,
+      "visual_emoji": "🍽️0 ＋ 🍓×4",
+      "options": [
+        {
+          "id": "opt_なにもない ところに 4こ ふえたから",
+          "label": "なにもない ところに 4こ ふえたから",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_0に なって しまうから",
+          "label": "0に なって しまうから",
+          "emoji": "🕳️"
+        },
+        {
+          "id": "opt_d1_5こに なるから",
+          "label": "5こに なるから",
+          "emoji": "5️⃣"
+        },
+        {
+          "id": "opt_d2_かずが きえるから",
+          "label": "かずが きえるから",
+          "emoji": "💨"
+        }
+      ],
+      "answer_id": "opt_なにもない ところに 4こ ふえたから",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "からっぽの はこに 4こ いれると 4こに なるのを たしかめよう！",
+        "data": {
+          "left_count": 0,
+          "right_count": 4,
+          "box_capacity": 5,
+          "answer_text": "4"
+        }
+      }
+    },
+    {
+      "id": "q_think_sentence_meaning_v2",
+      "skill_id": "think_sentence_meaning",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "「もも を くま が もっている」もっているのは だれ？",
+      "speak_text": "もも を、くま が もっている。もっているのは だれ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": false,
+      "allow_audio_read": true,
+      "target_response_ms": 10000,
+      "visual_emoji": "🍑 🐻",
+      "options": [
+        {
+          "id": "opt_くま",
+          "label": "くま",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_もも",
+          "label": "もも",
+          "emoji": "🍑"
+        },
+        {
+          "id": "opt_d1_ねこ",
+          "label": "ねこ",
+          "emoji": "🐱"
+        },
+        {
+          "id": "opt_d2_だれも いない",
+          "label": "だれも いない",
+          "emoji": "❓"
+        }
+      ],
+      "answer_id": "opt_くま",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "「だれが」と「なにを」を ぶろっくで ならべて たしかめよう！",
+        "data": {
+          "sentence": "もも を くま が もっている",
+          "who": "🐻 くま が",
+          "what": "🍑 もも を",
+          "action": "🤲 もっている"
+        }
+      }
+    },
+    {
+      "id": "q_think_sentence_meaning_v3",
+      "skill_id": "think_sentence_meaning",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "「うさぎ が かめ を おうえんする」おうえん されているのは だれ？",
+      "speak_text": "うさぎ が、かめ を おうえんする。おうえん されているのは だれ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": false,
+      "allow_audio_read": true,
+      "target_response_ms": 10000,
+      "visual_emoji": "🐰📣 🐢",
+      "options": [
+        {
+          "id": "opt_かめ",
+          "label": "かめ",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_うさぎ",
+          "label": "うさぎ",
+          "emoji": "🐰"
+        },
+        {
+          "id": "opt_d1_いぬ",
+          "label": "いぬ",
+          "emoji": "🐶"
+        },
+        {
+          "id": "opt_d2_とり",
+          "label": "とり",
+          "emoji": "🐦"
+        }
+      ],
+      "answer_id": "opt_かめ",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "「だれが」と「だれを」を ぶろっくで ならべて たしかめよう！",
+        "data": {
+          "sentence": "うさぎ が かめ を おうえんする",
+          "who": "🐰 うさぎ が",
+          "what": "🐢 かめ を",
+          "action": "📣 おうえんする"
         }
       }
     }

@@ -5,6 +5,7 @@ import { ParentDashboard } from './components/ParentDashboard';
 import { ParentGateModal } from './components/ParentGateModal';
 import { PlaySession } from './components/PlaySession';
 import { SecretLetters } from './components/SecretLetters';
+import { pickDefaultAdventureUnitId } from './domain/adventureMap';
 import { toggleIdInList } from './domain/rewardsAndHome';
 import { apiClient } from './lib/apiClient';
 import {
@@ -46,10 +47,12 @@ export function App() {
     (activeChildId: string, nextTree: CurriculumTree, epoch: number) => {
       const firstSub = nextTree.subjects.find((s) => s.enabled);
       if (!firstSub) return;
-      const cacheKey = `${activeChildId}:${firstSub.id}:practice`;
+      const firstSubUnits = nextTree.units.filter((u) => u.subject_id === firstSub.id);
+      const defaultUnitId = pickDefaultAdventureUnitId(firstSubUnits);
+      const cacheKey = `${activeChildId}:${firstSub.id}:practice:${defaultUnitId ?? ''}`;
       if (prefetchCacheRef.current.has(cacheKey)) return;
       apiClient
-        .startSession(firstSub.id, 'practice')
+        .startSession(firstSub.id, 'practice', defaultUnitId)
         .then((ps) => {
           if (epoch === requestEpochRef.current) {
             prefetchCacheRef.current.set(cacheKey, ps);
@@ -77,6 +80,7 @@ export function App() {
     }
     const [t, r] = await Promise.all([apiClient.getCurriculumTree(), apiClient.getRewardState()]);
     if (epoch !== requestEpochRef.current) return;
+    prefetchCacheRef.current.clear();
     setTree(t);
     setReward(r);
     scheduleFirstSubjectPrefetch(sess.active_child_id || sess.child_id, t, epoch);
@@ -120,8 +124,8 @@ export function App() {
   const handleStartSubject = async (subjectId: string, mode: SessionMode, unitId?: string) => {
     await safeRun(async () => {
       const childKey = session?.active_child_id || session?.child_id || '';
-      const cacheKey = `${childKey}:${subjectId}:${mode}`;
-      const cached = !unitId ? prefetchCacheRef.current.get(cacheKey) : undefined;
+      const cacheKey = `${childKey}:${subjectId}:${mode}:${unitId ?? ''}`;
+      const cached = prefetchCacheRef.current.get(cacheKey);
       if (cached) {
         prefetchCacheRef.current.delete(cacheKey);
         setActivePlay(cached);
@@ -353,6 +357,7 @@ export function App() {
 
       {view === 'home' && tree && reward && (
         <HomeRoom
+          key={session.active_child_id || session.child_id}
           childName={session.child_name}
           reward={reward}
           tree={tree}

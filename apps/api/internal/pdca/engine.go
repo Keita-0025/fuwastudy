@@ -166,16 +166,30 @@ func (e *Engine) StartSessionForDay(ctx context.Context, childID string, started
 		return PlaySession{}, fmt.Errorf("no skills in subject %s", subjectID)
 	}
 
+	resolvedUnitID, err := e.validateRequestedUnit(subjectID, unitID, mode, progMap)
+	if err != nil {
+		return PlaySession{}, err
+	}
+
+	var hist recentAttemptHistory
+	if mode != ModePractice {
+		attempts, listErr := e.store.ListAttempts(ctx, childID)
+		if listErr != nil {
+			return PlaySession{}, listErr
+		}
+		hist = buildRecentAttemptHistory(e.repo, attempts)
+	}
+
 	var questions []curriculum.Question
 	switch mode {
 	case ModePractice:
-		questions = e.buildPracticeSet(subjectSkills, progMap, introGear)
+		questions = e.buildPracticeSetForUnit(subjectSkills, resolvedUnitID, progMap, introGear)
 	case ModeCrownTest:
-		questions = e.buildCrownTestSet(subjectSkills, unitID)
+		questions = e.buildCrownTestSet(subjectSkills, resolvedUnitID, progMap, hist)
 	case ModeRevenge:
-		questions = e.buildRevengeSet(subjectSkills, progMap)
+		questions = e.buildRevengeSet(subjectSkills, progMap, hist)
 	case ModeSurpriseMastery:
-		questions = e.buildSurpriseMasterySet(subjectSkills, progMap, learningDayFn)
+		questions = e.buildSurpriseMasterySet(subjectSkills, progMap, learningDayFn, hist)
 	default:
 		return PlaySession{}, fmt.Errorf("unsupported mode: %s", mode)
 	}
@@ -186,7 +200,7 @@ func (e *Engine) StartSessionForDay(ctx context.Context, childID string, started
 	return PlaySession{
 		SessionID:       e.rng.NewID("sess"),
 		SubjectID:       subjectID,
-		UnitID:          unitID,
+		UnitID:          resolvedUnitID,
 		Mode:            mode,
 		IntroGearActive: introGear,
 		NoHint:          mode != ModePractice,
@@ -194,72 +208,40 @@ func (e *Engine) StartSessionForDay(ctx context.Context, childID string, started
 	}, nil
 }
 
-func (e *Engine) buildPracticeSet(subjectSkills []curriculum.Skill, progMap map[string]SkillProgress, introGear bool) []curriculum.Question {
-	newSkill, knownSkills := partitionPracticeSkills(subjectSkills, progMap)
-	set := make([]curriculum.Question, 0, 10)
-
-	encounterQ := e.buildPracticeEncounter(newSkill.ID, introGear)
-	set = append(set, encounterQ)
-
-	for i := 0; i < 2 && i < len(knownSkills); i++ {
-		q := e.pickQuestionForSkill(knownSkills[i].ID, false, introGear)
-		q.Role = "delayed_spacer"
-		set = append(set, q)
-	}
-
-	recallQ := e.buildPracticeRecall(newSkill.ID, encounterQ.Format == "handwriting", introGear)
-	set = append(set, recallQ)
-
-	if len(knownSkills) > 0 {
-		for len(set) < 10 {
-			idx := (len(set) - 2) % len(knownSkills)
-			q := e.pickQuestionForSkill(knownSkills[idx].ID, false, introGear)
-			q.Role = "known_easy"
-			if q.Format == "handwriting" && !introGear {
-				q.HandwritingGuide = "faint"
-			}
-			set = append(set, q)
+func (e *Engine) validateRequestedUnit(subjectID, unitID string, mode SessionMode, progMap map[string]SkillProgress) (string, error) {
+	if unitID == "" {
+		if mode == ModeCrownTest {
+			return e.defaultUnlockedUnitID(subjectID, progMap), nil
 		}
+		return "", nil
 	}
-
-	return set
+	u, ok := e.repo.Unit(unitID)
+	if !ok || u.SubjectID != subjectID {
+		return "", fmt.Errorf("unknown unit %s for subject %s", unitID, subjectID)
+	}
+	stage, found := FindUnitStage(e.repo.Units(), progMap, unitID)
+	if !found || !stage.Unlocked {
+		return "", fmt.Errorf("unit %s is locked", unitID)
+	}
+	return unitID, nil
 }
 
-func partitionPracticeSkills(subjectSkills []curriculum.Skill, progMap map[string]SkillProgress) (curriculum.Skill, []curriculum.Skill) {
-	var knownSkills []curriculum.Skill
-	var stretchSkills []curriculum.Skill
-	knownSeen := map[string]bool{}
-	for _, sk := range subjectSkills {
-		p, ok := progMap[sk.ID]
-		if ok && (p.PracticeCleared || p.SelfMastered) && p.MasteryState != StateRevengeNeeded {
-			knownSkills = append(knownSkills, sk)
-			knownSeen[sk.ID] = true
-		} else {
-			stretchSkills = append(stretchSkills, sk)
+func (e *Engine) defaultUnlockedUnitID(subjectID string, progMap map[string]SkillProgress) string {
+	lastUnlocked := ""
+	for _, st := range EvaluateUnitStages(e.repo.Units(), progMap) {
+		if st.SubjectID != subjectID || !st.Unlocked {
+			continue
+		}
+		lastUnlocked = st.ID
+		if !st.BossCleared {
+			return st.ID
 		}
 	}
-	if len(stretchSkills) == 0 {
-		stretchSkills = append(stretchSkills, subjectSkills[len(subjectSkills)-1])
-	}
-	newSkill := stretchSkills[0]
-
-	if len(knownSkills) < 2 {
-		for _, sk := range subjectSkills {
-			if sk.ID == newSkill.ID || knownSeen[sk.ID] {
-				continue
-			}
-			knownSkills = append(knownSkills, sk)
-			knownSeen[sk.ID] = true
-			if len(knownSkills) >= 4 {
-				break
-			}
-		}
-	}
-	return newSkill, knownSkills
+	return lastUnlocked
 }
 
 func (e *Engine) buildPracticeEncounter(skillID string, introGear bool) curriculum.Question {
-	q := e.pickQuestionForSkill(skillID, true, introGear)
+	q := curriculum.NormalizeQuestion(e.pickQuestionForSkill(skillID, true, introGear))
 	q.Role = "new_encounter"
 	if q.Format == "handwriting" {
 		if introGear {
@@ -272,7 +254,7 @@ func (e *Engine) buildPracticeEncounter(skillID string, introGear bool) curricul
 }
 
 func (e *Engine) buildPracticeRecall(skillID string, preferHandwriting, introGear bool) curriculum.Question {
-	q := e.pickQuestionForSkill(skillID, preferHandwriting, false)
+	q := curriculum.NormalizeQuestion(e.pickQuestionForSkill(skillID, preferHandwriting, false))
 	q.Role = "delayed_recall"
 	if q.Format == "handwriting" {
 		if introGear {
@@ -284,19 +266,16 @@ func (e *Engine) buildPracticeRecall(skillID string, preferHandwriting, introGea
 	return q
 }
 
-func (e *Engine) buildCrownTestSet(subjectSkills []curriculum.Skill, unitID string) []curriculum.Question {
+func (e *Engine) buildCrownTestSet(subjectSkills []curriculum.Skill, unitID string, progMap map[string]SkillProgress, hist recentAttemptHistory) []curriculum.Question {
 	targetSkills := e.selectCrownTargetSkills(subjectSkills, unitID)
-	targetSkills = e.appendConfusionPeers(targetSkills, 6)
+	targetSkills = e.appendConfusionPeers(targetSkills, max(6, len(targetSkills)), progMap)
 
+	usedIDs := make(map[string]bool, len(targetSkills))
+	usedPrompts := make(map[string]bool, len(targetSkills))
 	qs := make([]curriculum.Question, 0, len(targetSkills))
 	for i, sk := range targetSkills {
 		preferHW := sk.SubjectID == "japanese" && i%2 == 1
-		q := e.pickQuestionForSkill(sk.ID, preferHW, false)
-		q.Role = "crown_test"
-		if q.Format == "handwriting" {
-			q.HandwritingGuide = "blank"
-		}
-		q.Options = e.shuffleOptions(q.Options)
+		q := e.selectDynamicQuestion(sk.ID, ModeCrownTest, preferHW, hist, usedIDs, usedPrompts)
 		qs = append(qs, q)
 	}
 	return e.shuffleQuestions(qs)
@@ -320,7 +299,13 @@ func (e *Engine) selectCrownTargetSkills(subjectSkills []curriculum.Skill, unitI
 	return targetSkills
 }
 
-func (e *Engine) appendConfusionPeers(targetSkills []curriculum.Skill, maxCount int) []curriculum.Skill {
+func (e *Engine) appendConfusionPeers(targetSkills []curriculum.Skill, maxCount int, progMap map[string]SkillProgress) []curriculum.Skill {
+	unlockedUnits := make(map[string]bool)
+	for _, st := range EvaluateUnitStages(e.repo.Units(), progMap) {
+		if st.Unlocked {
+			unlockedUnits[st.ID] = true
+		}
+	}
 	seen := make(map[string]bool, len(targetSkills))
 	for _, sk := range targetSkills {
 		seen[sk.ID] = true
@@ -333,7 +318,7 @@ func (e *Engine) appendConfusionPeers(targetSkills []curriculum.Skill, maxCount 
 			if seen[peerID] {
 				continue
 			}
-			if peer, ok := e.repo.Skill(peerID); ok && peer.SubjectID == sk.SubjectID {
+			if peer, ok := e.repo.Skill(peerID); ok && peer.SubjectID == sk.SubjectID && unlockedUnits[peer.UnitID] {
 				targetSkills = append(targetSkills, peer)
 				seen[peerID] = true
 			}
@@ -342,28 +327,27 @@ func (e *Engine) appendConfusionPeers(targetSkills []curriculum.Skill, maxCount 
 	return targetSkills
 }
 
-func (e *Engine) buildRevengeSet(subjectSkills []curriculum.Skill, progMap map[string]SkillProgress) []curriculum.Question {
+func (e *Engine) buildRevengeSet(subjectSkills []curriculum.Skill, progMap map[string]SkillProgress, hist recentAttemptHistory) []curriculum.Question {
+	usedIDs := make(map[string]bool)
+	usedPrompts := make(map[string]bool)
 	qs := make([]curriculum.Question, 0)
 	for i, sk := range subjectSkills {
 		if p, ok := progMap[sk.ID]; ok && p.MasteryState == StateRevengeNeeded {
-			q := e.pickQuestionForSkill(sk.ID, sk.SubjectID == "japanese" && i%2 == 1, false)
-			q.Role = "revenge"
-			if q.Format == "handwriting" {
-				q.HandwritingGuide = "blank"
-			}
+			q := e.selectDynamicQuestion(sk.ID, ModeRevenge, sk.SubjectID == "japanese" && i%2 == 1, hist, usedIDs, usedPrompts)
 			qs = append(qs, q)
 		}
 	}
 	if len(qs) == 0 && len(subjectSkills) > 0 {
-		q := e.pickQuestionForSkill(subjectSkills[0].ID, false, false)
-		q.Role = "revenge"
+		q := e.selectDynamicQuestion(subjectSkills[0].ID, ModeRevenge, false, hist, usedIDs, usedPrompts)
 		qs = append(qs, q)
 	}
-	return qs
+	return e.shuffleQuestions(qs)
 }
 
-func (e *Engine) buildSurpriseMasterySet(subjectSkills []curriculum.Skill, progMap map[string]SkillProgress, learningDayFn func(time.Time) string) []curriculum.Question {
+func (e *Engine) buildSurpriseMasterySet(subjectSkills []curriculum.Skill, progMap map[string]SkillProgress, learningDayFn func(time.Time) string, hist recentAttemptHistory) []curriculum.Question {
 	now := e.clock.Now()
+	usedIDs := make(map[string]bool)
+	usedPrompts := make(map[string]bool)
 	qs := make([]curriculum.Question, 0)
 	for i, sk := range subjectSkills {
 		p, ok := progMap[sk.ID]
@@ -371,15 +355,11 @@ func (e *Engine) buildSurpriseMasterySet(subjectSkills []curriculum.Skill, progM
 			continue
 		}
 		if IsDueForSurpriseMastery(p, now, learningDayFn) {
-			q := e.pickQuestionForSkill(sk.ID, sk.SubjectID == "japanese" && i%2 == 1, false)
-			q.Role = "surprise_mastery"
-			if q.Format == "handwriting" {
-				q.HandwritingGuide = "blank"
-			}
+			q := e.selectDynamicQuestion(sk.ID, ModeSurpriseMastery, sk.SubjectID == "japanese" && i%2 == 1, hist, usedIDs, usedPrompts)
 			qs = append(qs, q)
 		}
 	}
-	return qs
+	return e.shuffleQuestions(qs)
 }
 
 func (e *Engine) pickQuestionForSkill(skillID string, preferHandwriting bool, introGear bool) curriculum.Question {
@@ -393,16 +373,16 @@ func (e *Engine) pickQuestionForSkill(skillID string, preferHandwriting bool, in
 				if introGear {
 					q.HandwritingGuide = "trace"
 				}
-				return q
+				return curriculum.NormalizeQuestion(q)
 			}
 		}
 	}
 	for _, q := range qs {
 		if q.Format != "handwriting" {
-			return q
+			return curriculum.NormalizeQuestion(q)
 		}
 	}
-	return qs[0]
+	return curriculum.NormalizeQuestion(qs[0])
 }
 
 func (e *Engine) RecordBatch(ctx context.Context, childID string, inputs []AttemptInput) ([]AttemptOutcome, int, error) {
@@ -426,36 +406,43 @@ func (e *Engine) RecordBatchForDay(ctx context.Context, childID string, inputs [
 	return outcomes, totalStones, nil
 }
 
-type evaluatedAttempt struct {
-	expectedID    string
-	difficultyTag string
-	discoveryType string
-	isCorrect     bool
-	ignoredRapid  bool
-	answeredAt    time.Time
-}
-
 func (e *Engine) recordSingleAttempt(ctx context.Context, childID string, in AttemptInput, now time.Time, learningDayFn func(time.Time) string, nextReviewFn func(time.Time) time.Time) (AttemptOutcome, error) {
 	clientEventID, dupOutcome, isDup, err := e.resolveClientEvent(ctx, childID, in)
 	if err != nil || isDup {
 		return dupOutcome, err
 	}
 
-	ev := e.evaluateAttemptInput(in, now)
+	ev, err := e.evaluateAttemptInput(ctx, childID, in, now)
+	if err != nil {
+		return AttemptOutcome{}, err
+	}
+	if !ev.valid {
+		return AttemptOutcome{
+			ClientEventID: clientEventID,
+			SkillID:       in.SkillID,
+			Accepted:      false,
+			Message:       "もんだいじょうほうが ふせいです",
+		}, nil
+	}
+
+	in.SkillID = ev.skillID
+	in.SubjectID = ev.subjectID
+	in.UsedHint = ev.usedHint
+
 	rec := AttemptRecord{
 		ID:                 e.rng.NewID("att"),
 		ClientEventID:      clientEventID,
 		ChildID:            childID,
 		SessionID:          in.SessionID,
 		QuestionID:         in.QuestionID,
-		SkillID:            in.SkillID,
-		SubjectID:          in.SubjectID,
+		SkillID:            ev.skillID,
+		SubjectID:          ev.subjectID,
 		Mode:               in.Mode,
 		SelectedID:         in.SelectedID,
 		ExpectedID:         ev.expectedID,
 		IsCorrect:          ev.isCorrect && !ev.ignoredRapid,
 		ResponseMs:         in.ResponseMs,
-		UsedHint:           in.UsedHint,
+		UsedHint:           ev.usedHint,
 		IgnoredRapidTap:    ev.ignoredRapid,
 		DiscoveryCompleted: in.DiscoveryCompleted,
 		DifficultyTag:      ev.difficultyTag,
@@ -466,7 +453,7 @@ func (e *Engine) recordSingleAttempt(ctx context.Context, childID string, in Att
 		return AttemptOutcome{}, err
 	}
 
-	prog, err := e.loadOrInitProgress(ctx, childID, in.SkillID, in.SubjectID)
+	prog, err := e.loadOrInitProgress(ctx, childID, ev.skillID, ev.subjectID)
 	if err != nil {
 		return AttemptOutcome{}, err
 	}
@@ -474,7 +461,7 @@ func (e *Engine) recordSingleAttempt(ctx context.Context, childID string, in Att
 	if ev.ignoredRapid {
 		return AttemptOutcome{
 			ClientEventID:   clientEventID,
-			SkillID:         in.SkillID,
+			SkillID:         ev.skillID,
 			Accepted:        false,
 			IgnoredRapidTap: true,
 			MasteryState:    prog.MasteryState,
@@ -485,14 +472,14 @@ func (e *Engine) recordSingleAttempt(ctx context.Context, childID string, in Att
 	prog.LastPracticedAt = &ev.answeredAt
 	outcome := AttemptOutcome{
 		ClientEventID: clientEventID,
-		SkillID:       in.SkillID,
+		SkillID:       ev.skillID,
 		Accepted:      true,
 	}
 
 	if !ev.isCorrect {
-		e.applyIncorrectAttempt(ctx, childID, in.SkillID, ev.discoveryType, ev.answeredAt, &prog, &outcome)
+		e.applyIncorrectAttempt(ctx, childID, ev.skillID, ev.discoveryType, ev.answeredAt, &prog, &outcome)
 	} else {
-		e.applyCorrectAttempt(ctx, childID, in, ev.answeredAt, learningDayFn, nextReviewFn, &prog, &outcome)
+		e.applyCorrectAttempt(ctx, childID, in, ev, learningDayFn, nextReviewFn, &prog, &outcome)
 	}
 
 	if err := e.store.UpsertProgress(ctx, prog); err != nil {
@@ -521,39 +508,6 @@ func (e *Engine) resolveClientEvent(ctx context.Context, childID string, in Atte
 		MasteryState:  p.MasteryState,
 		Message:       "きろくずみ",
 	}, true, nil
-}
-
-func (e *Engine) evaluateAttemptInput(in AttemptInput, now time.Time) evaluatedAttempt {
-	mode := SessionMode(in.Mode)
-	isTestMode := mode == ModeCrownTest || mode == ModeRevenge || mode == ModeSurpriseMastery
-	ignoredRapid := (isTestMode && in.ResponseMs < MinValidTestResponseMs) ||
-		(mode == ModePractice && in.ResponseMs < minPracticeResponseMs)
-
-	answeredAt := in.AnsweredAt
-	if answeredAt.IsZero() || answeredAt.After(now) {
-		answeredAt = now
-	}
-
-	ev := evaluatedAttempt{
-		expectedID:    in.ExpectedID,
-		difficultyTag: in.DifficultyTag,
-		isCorrect:     in.IsCorrect,
-		ignoredRapid:  ignoredRapid,
-		answeredAt:    answeredAt,
-	}
-	if q, ok := e.repo.Question(in.QuestionID); ok {
-		ev.expectedID = q.AnswerID
-		if ev.difficultyTag == "" {
-			ev.difficultyTag = q.DifficultyTag
-		}
-		if q.Discovery != nil {
-			ev.discoveryType = q.Discovery.Type
-		}
-		if q.Format != "handwriting" {
-			ev.isCorrect = in.SelectedID == q.AnswerID
-		}
-	}
-	return ev
 }
 
 func (e *Engine) loadOrInitProgress(ctx context.Context, childID, skillID, subjectID string) (SkillProgress, error) {
@@ -586,17 +540,17 @@ func (e *Engine) applyIncorrectAttempt(ctx context.Context, childID, skillID, di
 	e.ensureOpenCycle(ctx, childID, skillID, discoveryType, answeredAt)
 }
 
-func (e *Engine) applyCorrectAttempt(ctx context.Context, childID string, in AttemptInput, answeredAt time.Time, learningDayFn func(time.Time) string, nextReviewFn func(time.Time) time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
+func (e *Engine) applyCorrectAttempt(ctx context.Context, childID string, in AttemptInput, ev evaluatedAttempt, learningDayFn func(time.Time) string, nextReviewFn func(time.Time) time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
 	prog.ConsecutiveMisses = 0
 	switch SessionMode(in.Mode) {
 	case ModePractice:
 		applyPracticeSuccess(in.UsedHint, prog, outcome)
 	case ModeCrownTest:
-		applyCrownTestSuccess(in.UsedHint, answeredAt, nextReviewFn, prog, outcome)
+		applyCrownTestSuccess(in.UsedHint, ev.answeredAt, nextReviewFn, prog, outcome)
 	case ModeRevenge:
-		e.applyRevengeSuccess(ctx, childID, in, answeredAt, nextReviewFn, prog, outcome)
+		e.applyRevengeSuccess(ctx, childID, in, ev.answeredAt, nextReviewFn, prog, outcome)
 	case ModeSurpriseMastery:
-		e.applySurpriseMasterySuccess(ctx, childID, in, answeredAt, learningDayFn, nextReviewFn, prog, outcome)
+		e.applySurpriseMasterySuccess(ctx, childID, in, ev, learningDayFn, nextReviewFn, prog, outcome)
 	default:
 	}
 }
@@ -663,9 +617,13 @@ func (e *Engine) applyRevengeSuccess(ctx context.Context, childID string, in Att
 	e.markLatestCycleRevenge(ctx, childID, in.SkillID, answeredAt)
 }
 
-func (e *Engine) applySurpriseMasterySuccess(ctx context.Context, childID string, in AttemptInput, answeredAt time.Time, learningDayFn func(time.Time) string, nextReviewFn func(time.Time) time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
-	isEligible := IsDueForSurpriseMastery(*prog, answeredAt, learningDayFn)
-	isFastEnough := in.ResponseMs <= SurpriseMasteryFastMs
+func (e *Engine) applySurpriseMasterySuccess(ctx context.Context, childID string, in AttemptInput, ev evaluatedAttempt, learningDayFn func(time.Time) string, nextReviewFn func(time.Time) time.Time, prog *SkillProgress, outcome *AttemptOutcome) {
+	targetMs := ev.targetResponseMs
+	if targetMs <= 0 {
+		targetMs = SurpriseMasteryFastMs
+	}
+	isEligible := IsDueForSurpriseMastery(*prog, ev.answeredAt, learningDayFn)
+	isFastEnough := in.ResponseMs <= targetMs
 	if !in.UsedHint && isEligible && isFastEnough {
 		prog.PracticeCleared = true
 		prog.SelfMastered = true
@@ -673,11 +631,11 @@ func (e *Engine) applySurpriseMasterySuccess(ctx context.Context, childID string
 		prog.NextReviewAt = nil
 		outcome.StonesAwarded = RewardSurpriseMasteryStones
 		outcome.Message = "そくとう マスター かくてい👑 ちょうレア ボーナス！"
-		e.markLatestCycleMastered(ctx, childID, in.SkillID, answeredAt)
+		e.markLatestCycleMastered(ctx, childID, in.SkillID, ev.answeredAt)
 		return
 	}
 	if prog.MasteryState == StateCrownReady {
-		nextRev := computeNextReviewAt(answeredAt, nextReviewFn)
+		nextRev := computeNextReviewAt(ev.answeredAt, nextReviewFn)
 		prog.NextReviewAt = &nextRev
 	}
 	outcome.StonesAwarded = RewardPracticeStones

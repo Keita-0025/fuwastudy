@@ -82,6 +82,52 @@ var charTemplates = map[string][]strokeTemplate{
 	"ん": {st(0.50, 0.15, 0.32, 0.72, 0.82, 0.72, true)},
 }
 
+var charTemplateVariants = map[string][][]strokeTemplate{
+	"き": {
+		{
+			st(0.24, 0.26, 0.50, 0.24, 0.76, 0.22, true),
+			st(0.22, 0.46, 0.50, 0.44, 0.78, 0.42, true),
+			st(0.44, 0.14, 0.58, 0.62, 0.72, 0.80, true),
+		},
+	},
+	"さ": {
+		{
+			st(0.22, 0.32, 0.50, 0.28, 0.78, 0.24, true),
+			st(0.44, 0.14, 0.60, 0.62, 0.72, 0.80, true),
+		},
+	},
+	"り": {
+		{
+			st(0.28, 0.20, 0.68, 0.42, 0.54, 0.86, true),
+		},
+	},
+	"そ": {
+		{
+			st(0.30, 0.20, 0.64, 0.24, 0.34, 0.46, true),
+			st(0.22, 0.48, 0.68, 0.52, 0.62, 0.84, true),
+		},
+	},
+	"ふ": {
+		{
+			st(0.44, 0.16, 0.58, 0.52, 0.46, 0.80, true),
+			st(0.22, 0.62, 0.24, 0.70, 0.28, 0.78, true),
+			st(0.76, 0.58, 0.80, 0.66, 0.84, 0.74, true),
+		},
+	},
+}
+
+func templatesForChar(targetChar string) ([][]strokeTemplate, bool) {
+	base, ok := charTemplates[targetChar]
+	if !ok {
+		return nil, false
+	}
+	extra := charTemplateVariants[targetChar]
+	out := make([][]strokeTemplate, 0, 1+len(extra))
+	out = append(out, base)
+	out = append(out, extra...)
+	return out, true
+}
+
 func EvaluateHandwriting(targetChar string, expectedStrokes int, strokes [][]StrokePoint) HandwritingResult {
 	if len(strokes) == 0 {
 		return HandwritingResult{
@@ -104,16 +150,35 @@ func EvaluateHandwriting(targetChar string, expectedStrokes int, strokes [][]Str
 		expectedStrokes = len(validStrokes)
 	}
 
-	strokeDiff := int(math.Abs(float64(len(validStrokes) - expectedStrokes)))
-	strokeCountOK := strokeDiff == 0 || (expectedStrokes >= 3 && strokeDiff <= 1)
-
-	templates, hasTemplate := charTemplates[targetChar]
+	variants, hasTemplate := templatesForChar(targetChar)
 	if !hasTemplate {
+		strokeDiff := int(math.Abs(float64(len(validStrokes) - expectedStrokes)))
+		strokeCountOK := strokeDiff == 0 || (expectedStrokes >= 3 && strokeDiff <= 1)
 		return evaluateGenericStrokes(expectedStrokes, validStrokes, strokeCountOK)
 	}
 
+	mirroredStrokes := mirrorStrokesHorizontally(validStrokes)
+	hasMultipleVariants := len(variants) > 1
+	best := evaluateAgainstVariant(validStrokes, mirroredStrokes, variants[0], expectedStrokes, hasMultipleVariants)
+	for _, tplSet := range variants[1:] {
+		cand := evaluateAgainstVariant(validStrokes, mirroredStrokes, tplSet, len(tplSet), hasMultipleVariants)
+		if isBetterHandwritingResult(cand, best) {
+			best = cand
+		}
+	}
+	return best
+}
+
+func evaluateAgainstVariant(validStrokes, mirroredStrokes [][]StrokePoint, templates []strokeTemplate, expectedStrokes int, strictStrokeCount bool) HandwritingResult {
+	targetCount := len(templates)
+	if !strictStrokeCount && expectedStrokes > 0 {
+		targetCount = expectedStrokes
+	}
+	strokeDiff := int(math.Abs(float64(len(validStrokes) - targetCount)))
+	strokeCountOK := strokeDiff == 0 || (!strictStrokeCount && targetCount >= 3 && strokeDiff <= 1)
+
 	normalScore, dirOK, startEndOK := scoreAgainstTemplates(validStrokes, templates)
-	mirroredScore, _, _ := scoreAgainstTemplates(mirrorStrokesHorizontally(validStrokes), templates)
+	mirroredScore, _, _ := scoreAgainstTemplates(mirroredStrokes, templates)
 	mirrorDetected := hasAsymmetricTemplate(templates) && mirroredScore > normalScore+0.12 && normalScore < 0.72
 
 	finalScore := computeTemplateScore(normalScore, strokeCountOK, mirrorDetected)
@@ -128,6 +193,19 @@ func EvaluateHandwriting(targetChar string, expectedStrokes int, strokes [][]Str
 		MirrorDetected: mirrorDetected,
 		Feedback:       handwritingFeedback(mirrorDetected, strokeCountOK, dirOK, startEndOK, passed),
 	}
+}
+
+func isBetterHandwritingResult(cand, cur HandwritingResult) bool {
+	if cand.Passed != cur.Passed {
+		return cand.Passed
+	}
+	if cand.StrokeCountOK != cur.StrokeCountOK {
+		return cand.StrokeCountOK
+	}
+	if cand.MirrorDetected != cur.MirrorDetected {
+		return cand.MirrorDetected
+	}
+	return cand.Score > cur.Score
 }
 
 func filterValidStrokes(strokes [][]StrokePoint) ([][]StrokePoint, float64) {

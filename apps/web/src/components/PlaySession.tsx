@@ -6,6 +6,7 @@ import {
   didUseHandwritingHint,
   evaluateMissOutcome,
   getSessionModeLabel,
+  isQuestionAudioDisabled,
   isRapidTapBlocked,
   resolveEffectiveAttemptMode,
   resolveHandwritingGuideMode,
@@ -175,7 +176,8 @@ function QuestionOptionsGrid({
   onSelectOption: (optionId: string) => void;
 }) {
   const isPictureOnlyChoice = question.format === 'sentence_picture';
-  const isThinkingAudioChoice = question.format === 'thinking_choice';
+  const isThinkingAudioChoice =
+    question.format === 'thinking_choice' && !isQuestionAudioDisabled(question);
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 w-full">
@@ -269,7 +271,7 @@ function QuestionCard({
         lang={question.speak_lang}
         audioUrl={question.audio_url}
         pitch={voicePitch}
-        disabled={question.audio_off}
+        disabled={isQuestionAudioDisabled(question)}
       />
 
       <QuestionVisual question={question} />
@@ -351,7 +353,7 @@ export function PlaySession({
     questionStartRef.current = Date.now();
     setBanner('');
     setHwFeedback('');
-    if (!currentQ.audio_off) {
+    if (!isQuestionAudioDisabled(currentQ)) {
       void speakQuestion({
         text: currentQ.speak_text,
         lang: currentQ.speak_lang,
@@ -500,7 +502,9 @@ export function PlaySession({
     applyMissOutcome(
       Boolean(currentQ.discovery),
       '🔍 おしい！ひみつの こうりゃく タイムで みつけよう！',
-      '🌈 もういっかい おとを きいて チャレンジしてみよう！',
+      isQuestionAudioDisabled(currentQ)
+        ? '🌈 もういっかい じっくり みて チャレンジしてみよう！'
+        : '🌈 もういっかい おとを きいて チャレンジしてみよう！',
     );
   };
 
