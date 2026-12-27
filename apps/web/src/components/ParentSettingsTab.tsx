@@ -97,7 +97,7 @@ export function ParentSettingsTab({
           </h2>
           <p className="text-xs text-slate-600 mt-1 leading-relaxed">
             この端末内（IndexedDB）だけに保存され、サーバー送信や他端末同期は行われません。Safari
-            のデータ消去や長期間未使用時は消えることがあります（PNG/JPEG/WebP・5MB以下・保存時に長辺512pxへ自動最適化）。
+            のデータ消去や長期間未使用時は消えることがあります（PNG/JPEG/WebP・5MB以下。保存時に長辺512px以下への最適化を試みますが、再エンコード後にサイズが増える場合やデコードに失敗した場合は縮小せず元画像のまま保存されます）。
           </p>
         </div>
 
@@ -153,6 +153,7 @@ export function ParentSettingsTab({
                   <button
                     type="button"
                     onClick={async () => {
+                      onError('');
                       try {
                         const updated = await setActiveLocalMascot(asset.active ? null : asset.id);
                         onLocalAssetsChange(updated);
@@ -172,6 +173,7 @@ export function ParentSettingsTab({
                 <button
                   type="button"
                   onClick={async () => {
+                    onError('');
                     try {
                       const updated = await deleteLocalCustomAsset(asset.id);
                       onLocalAssetsChange(updated);

@@ -65,15 +65,31 @@ export function ParentDashboard({
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(true);
-  const lineRequestEpochRef = useRef(0);
+  const childEpochRef = useRef(0);
+  const frequencyEpochRef = useRef(0);
+  const frequencyCommittedEpochRef = useRef(0);
+  const latestSavedFrequencyRef = useRef<LineReportFrequency | null>(null);
+  const testSendEpochRef = useRef(0);
 
   useEffect(() => {
     setTickets(initialTickets);
   }, [initialTickets]);
 
+  const mergeCommittedFrequency = (
+    next: LineReportPreviewResponse,
+    committedAtStart: number,
+  ): LineReportPreviewResponse => {
+    const committedFreq = latestSavedFrequencyRef.current;
+    if (frequencyCommittedEpochRef.current !== committedAtStart && committedFreq) {
+      return { ...next, frequency: committedFreq };
+    }
+    return next;
+  };
+
   useEffect(() => {
     let active = true;
-    const epoch = ++lineRequestEpochRef.current;
+    const childEpoch = ++childEpochRef.current;
+    const committedFreqAtStart = frequencyCommittedEpochRef.current;
     setLoading(true);
     setAnalytics(null);
     setLineData(null);
@@ -81,11 +97,14 @@ export function ParentDashboard({
     void activeChildId;
     Promise.all([apiClient.getParentAnalytics(), apiClient.getLineReportPreview()])
       .then(([a, l]) => {
-        if (!active) return;
+        if (!active || childEpoch !== childEpochRef.current) return;
         setAnalytics(a);
-        if (epoch === lineRequestEpochRef.current) {
-          setLineData(l);
-        }
+        const committedFreq = latestSavedFrequencyRef.current;
+        setLineData(
+          frequencyCommittedEpochRef.current !== committedFreqAtStart && committedFreq
+            ? { ...l, frequency: committedFreq }
+            : l,
+        );
       })
       .catch((err) => {
         if (active) setErrorMsg(err instanceof Error ? err.message : '読み込みに失敗しました');
@@ -117,17 +136,21 @@ export function ParentDashboard({
     setStatusMsg('');
     setErrorMsg('');
     setSavingLineFrequency(true);
-    const epoch = ++lineRequestEpochRef.current;
+    const freqEpoch = ++frequencyEpochRef.current;
     try {
       const updated = await apiClient.updateLineReportSettings(frequency);
-      if (epoch === lineRequestEpochRef.current) {
+      if (freqEpoch === frequencyEpochRef.current) {
+        frequencyCommittedEpochRef.current += 1;
+        latestSavedFrequencyRef.current = updated.frequency;
         setLineData((prev) => (prev ? { ...prev, frequency: updated.frequency } : prev));
       }
       setStatusMsg('LINEレポートの配信頻度を更新しました。');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '配信頻度の更新に失敗しました');
     } finally {
-      setSavingLineFrequency(false);
+      if (freqEpoch === frequencyEpochRef.current) {
+        setSavingLineFrequency(false);
+      }
     }
   };
 
@@ -136,18 +159,24 @@ export function ParentDashboard({
     setStatusMsg('');
     setErrorMsg('');
     setSendingTestLine(true);
-    const epoch = ++lineRequestEpochRef.current;
+    const childEpoch = childEpochRef.current;
+    const testEpoch = ++testSendEpochRef.current;
+    const committedFreqAtStart = frequencyCommittedEpochRef.current;
+    const isCurrent = () =>
+      childEpoch === childEpochRef.current && testEpoch === testSendEpochRef.current;
     try {
       await apiClient.sendTestLineReport();
       const updated = await apiClient.getLineReportPreview();
-      if (epoch === lineRequestEpochRef.current) {
-        setLineData(updated);
-      }
+      if (!isCurrent()) return;
+      setLineData(mergeCommittedFrequency(updated, committedFreqAtStart));
       setStatusMsg('LINEレポートのテスト送信（未設定時はプレビュー保存）を完了しました。');
     } catch (err) {
+      if (!isCurrent()) return;
       setErrorMsg(err instanceof Error ? err.message : '送信に失敗しました');
     } finally {
-      setSendingTestLine(false);
+      if (testEpoch === testSendEpochRef.current) {
+        setSendingTestLine(false);
+      }
     }
   };
 

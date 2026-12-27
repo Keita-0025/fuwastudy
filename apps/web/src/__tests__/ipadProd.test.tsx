@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HandwritingCanvas } from '../components/HandwritingCanvas';
 import { ParentLineSettings } from '../components/ParentLineSettings';
@@ -187,6 +187,123 @@ describe('iPad Safari audio unlock, interrupted recovery, and speech cancellatio
     await pendingSpeak;
 
     expect(speak).not.toHaveBeenCalled();
+  });
+
+  it('prevents delayed oncanplaythrough from playing after 1200ms timeout while preserving normal playback', async () => {
+    vi.useFakeTimers();
+    try {
+      const speak = vi.fn();
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        writable: true,
+        value: {
+          speaking: false,
+          paused: false,
+          getVoices: () => [],
+          cancel: vi.fn(),
+          resume: vi.fn(),
+          speak,
+        },
+      });
+      class MockUtterance {
+        text: string;
+        lang = '';
+        rate = 1;
+        pitch = 1;
+        constructor(text: string) {
+          this.text = text;
+        }
+      }
+      globalThis.SpeechSynthesisUtterance =
+        MockUtterance as unknown as typeof SpeechSynthesisUtterance;
+
+      const instances: Array<{
+        play: ReturnType<typeof vi.fn>;
+        pause: ReturnType<typeof vi.fn>;
+        capturedCanPlayThrough: (() => void) | null;
+        currentCanPlayThrough: (() => void) | null;
+        currentOnError: (() => void) | null;
+      }> = [];
+
+      class TrackedAudio {
+        playbackRate = 1;
+        play = vi.fn().mockResolvedValue(undefined);
+        pause = vi.fn();
+        load = vi.fn();
+        private _oncanplaythrough: (() => void) | null = null;
+        private _onerror: (() => void) | null = null;
+        private record: (typeof instances)[number];
+
+        constructor() {
+          this.record = {
+            play: this.play,
+            pause: this.pause,
+            capturedCanPlayThrough: null,
+            currentCanPlayThrough: null,
+            currentOnError: null,
+          };
+          instances.push(this.record);
+        }
+
+        get oncanplaythrough() {
+          return this._oncanplaythrough;
+        }
+
+        set oncanplaythrough(fn: (() => void) | null) {
+          this._oncanplaythrough = fn;
+          this.record.currentCanPlayThrough = fn;
+          if (fn) {
+            this.record.capturedCanPlayThrough = fn;
+          }
+        }
+
+        get onerror() {
+          return this._onerror;
+        }
+
+        set onerror(fn: (() => void) | null) {
+          this._onerror = fn;
+          this.record.currentOnError = fn;
+        }
+      }
+      globalThis.Audio = TrackedAudio as unknown as typeof Audio;
+
+      const slowSpeak = speakQuestion({
+        text: 'タイムアウト問題',
+        lang: 'ja-JP',
+        audioUrl: '/content/audio/slow-timeout-regression.wav',
+      });
+      await vi.advanceTimersByTimeAsync(1200);
+      await slowSpeak;
+
+      const slowAudio = instances[0];
+      expect(slowAudio?.pause).toHaveBeenCalledTimes(1);
+      expect(slowAudio?.currentCanPlayThrough).toBeNull();
+      expect(slowAudio?.currentOnError).toBeNull();
+      expect(slowAudio?.play).not.toHaveBeenCalled();
+      expect(speak).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(300);
+      slowAudio?.capturedCanPlayThrough?.();
+      await Promise.resolve();
+      expect(slowAudio?.play).not.toHaveBeenCalled();
+
+      const fastSpeak = speakQuestion({
+        text: '正常読み込み問題',
+        lang: 'ja-JP',
+        audioUrl: '/content/audio/fast-load-regression.wav',
+      });
+      await vi.advanceTimersByTimeAsync(200);
+      const fastAudio = instances[1];
+      fastAudio?.currentCanPlayThrough?.();
+      await fastSpeak;
+
+      expect(fastAudio?.play).toHaveBeenCalledTimes(1);
+      expect(speak).toHaveBeenCalledTimes(1);
+    } finally {
+      stopSpeaking();
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -463,7 +580,13 @@ describe('Parent LINE settings and device-only asset disclosure UI', () => {
     expect(sendingBtn.disabled).toBe(true);
   });
 
-  it('clearly states device-only IndexedDB scope and Safari eviction risk on parent settings tab', () => {
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('clearly states device-only IndexedDB scope, Safari eviction risk, and conditional 512px fallback on parent settings tab', () => {
     render(
       <ParentSettingsTab
         tickets={[]}
@@ -491,6 +614,11 @@ describe('Parent LINE settings and device-only asset disclosure UI', () => {
     ).toBeTruthy();
     expect(
       screen.getByText(/Safari のデータ消去や長期間未使用時は消えることがあります/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /保存時に長辺512px以下への最適化を試みますが.*縮小せず元画像のまま保存されます/,
+      ),
     ).toBeTruthy();
   });
 });

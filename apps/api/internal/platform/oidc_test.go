@@ -224,3 +224,93 @@ func TestGoogleOIDCVerifierValidationAndRotation(t *testing.T) {
 		})
 	}
 }
+
+func TestGoogleOIDCVerifierFailureCooldownAndRecovery(t *testing.T) {
+	key1, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("generate key1: %v", err)
+	}
+
+	var failJWKS atomic.Bool
+	var jwksHits atomic.Int32
+	jwksSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		jwksHits.Add(1)
+		if failJWKS.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Cache-Control", "public, max-age=600")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"keys": []map[string]string{makeJWK("kid-1", &key1.PublicKey)},
+		})
+	}))
+	defer jwksSrv.Close()
+
+	now := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	clk := &platform.FixedClock{Current: now}
+	verifier := platform.NewGoogleOIDCVerifierWithOptions(
+		"https://fuwastudy.example.com/internal/jobs/daily-line-report",
+		"scheduler-sa@project.iam.gserviceaccount.com",
+		jwksSrv.URL,
+		jwksSrv.Client(),
+		clk,
+	)
+
+	makeToken := func(at time.Time) string {
+		return signTestJWT(t, key1, map[string]any{"alg": "RS256", "kid": "kid-1", "typ": "JWT"}, map[string]any{
+			"iss":            "https://accounts.google.com",
+			"aud":            "https://fuwastudy.example.com/internal/jobs/daily-line-report",
+			"email":          "scheduler-sa@project.iam.gserviceaccount.com",
+			"email_verified": true,
+			"iat":            at.Add(-1 * time.Minute).Unix(),
+			"exp":            at.Add(30 * time.Minute).Unix(),
+		})
+	}
+
+	if err := verifier.Verify(context.Background(), makeToken(clk.Current)); err != nil {
+		t.Fatalf("initial verify failed: %v", err)
+	}
+	if hits := jwksHits.Load(); hits != 1 {
+		t.Fatalf("expected 1 initial JWKS fetch, got %d", hits)
+	}
+
+	clk.Current = clk.Current.Add(11 * time.Minute)
+	failJWKS.Store(true)
+	expiredTok := makeToken(clk.Current)
+	for i := range 3 {
+		if err := verifier.Verify(context.Background(), expiredTok); err == nil {
+			t.Fatalf("attempt %d: expected verify to fail while JWKS returns 503", i+1)
+		}
+	}
+	if hits := jwksHits.Load(); hits != 2 {
+		t.Fatalf("expected 3 requests during 503 cooldown to issue only 1 JWKS fetch (total 2), got %d", hits)
+	}
+
+	failJWKS.Store(false)
+	clk.Current = clk.Current.Add(31 * time.Second)
+	if err := verifier.Verify(context.Background(), makeToken(clk.Current)); err != nil {
+		t.Fatalf("expected verify to recover after failure cooldown: %v", err)
+	}
+	if hits := jwksHits.Load(); hits != 3 {
+		t.Fatalf("expected 1 recovery JWKS fetch (total 3), got %d", hits)
+	}
+
+	emptyVerifier := platform.NewGoogleOIDCVerifierWithOptions(
+		"https://fuwastudy.example.com/internal/jobs/daily-line-report",
+		"scheduler-sa@project.iam.gserviceaccount.com",
+		jwksSrv.URL,
+		jwksSrv.Client(),
+		clk,
+	)
+	failJWKS.Store(true)
+	hitsBeforeEmpty := jwksHits.Load()
+	tokEmpty := makeToken(clk.Current)
+	for i := range 3 {
+		if err := emptyVerifier.Verify(context.Background(), tokEmpty); err == nil {
+			t.Fatalf("empty cache attempt %d: expected verify to fail on 503", i+1)
+		}
+	}
+	if got := jwksHits.Load() - hitsBeforeEmpty; got != 1 {
+		t.Fatalf("expected empty cache 503 cooldown to limit 3 requests to 1 fetch, got %d", got)
+	}
+}

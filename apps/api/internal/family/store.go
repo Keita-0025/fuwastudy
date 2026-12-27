@@ -27,6 +27,7 @@ type Store interface {
 
 	SaveLineReport(ctx context.Context, rec LineReportRecord) error
 	HasScheduledLineReport(ctx context.Context, familyID, childID, reportDate string) (bool, error)
+	FindLatestScheduledLineReport(ctx context.Context, familyID, childID, reportDate, retryKey string) (LineReportRecord, bool, error)
 	ListLineReports(ctx context.Context, familyID string) ([]LineReportRecord, error)
 }
 
@@ -192,12 +193,19 @@ func (s *MemoryStore) SaveLineReport(_ context.Context, rec LineReportRecord) er
 	}
 	if rec.TriggerSource == LineTriggerScheduled && isDeliveredScheduledStatus(rec.Status) {
 		for _, existing := range s.reports[rec.FamilyID] {
-			if existing.ChildID == rec.ChildID &&
+			if existing.ID != rec.ID &&
+				existing.ChildID == rec.ChildID &&
 				existing.Date == rec.Date &&
 				existing.TriggerSource == LineTriggerScheduled &&
 				isDeliveredScheduledStatus(existing.Status) {
 				return ErrDuplicateScheduledReport
 			}
+		}
+	}
+	for i, existing := range s.reports[rec.FamilyID] {
+		if existing.ID == rec.ID {
+			s.reports[rec.FamilyID][i] = rec
+			return nil
 		}
 	}
 	s.reports[rec.FamilyID] = append([]LineReportRecord{rec}, s.reports[rec.FamilyID]...)
@@ -216,6 +224,20 @@ func (s *MemoryStore) HasScheduledLineReport(_ context.Context, familyID, childI
 		}
 	}
 	return false, nil
+}
+
+func (s *MemoryStore) FindLatestScheduledLineReport(_ context.Context, familyID, childID, reportDate, retryKey string) (LineReportRecord, bool, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, existing := range s.reports[familyID] {
+		if existing.ChildID == childID &&
+			existing.Date == reportDate &&
+			existing.TriggerSource == LineTriggerScheduled &&
+			existing.RetryKey == retryKey {
+			return existing, true, nil
+		}
+	}
+	return LineReportRecord{}, false, nil
 }
 
 func (s *MemoryStore) ListLineReports(_ context.Context, familyID string) ([]LineReportRecord, error) {

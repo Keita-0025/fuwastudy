@@ -208,7 +208,7 @@ func (s *ReportService) SendDailyReportForChild(ctx context.Context, acc Account
 	return s.sendReportForChildAt(ctx, acc, child, s.clock.Now(), LineTriggerManual, "")
 }
 
-func (s *ReportService) sendReportForChildAt(
+func (s *ReportService) prepareReportRecord(
 	ctx context.Context,
 	acc Account,
 	child ChildProfile,
@@ -216,6 +216,20 @@ func (s *ReportService) sendReportForChildAt(
 	triggerSource string,
 	retryKey string,
 ) (LineReportRecord, error) {
+	if triggerSource == LineTriggerScheduled && retryKey != "" {
+		reportDate := LearningDayOrDefault(rawNow, acc.EffectiveTimezone(), acc.EffectiveDayRolloverHour())
+		prev, found, err := s.store.FindLatestScheduledLineReport(ctx, acc.ID, child.ID, reportDate, retryKey)
+		if err != nil {
+			return LineReportRecord{}, err
+		}
+		if found {
+			if isDeliveredScheduledStatus(prev.Status) {
+				return prev, ErrDuplicateScheduledReport
+			}
+			return prev, nil
+		}
+	}
+
 	rec, err := s.buildPreviewForChildAt(ctx, acc, child, rawNow)
 	if err != nil {
 		return LineReportRecord{}, err
@@ -226,8 +240,30 @@ func (s *ReportService) sendReportForChildAt(
 	}
 	rec.RetryKey = retryKey
 
+	if triggerSource == LineTriggerScheduled {
+		rec.Status = "pending"
+		if err := s.store.SaveLineReport(ctx, rec); err != nil {
+			return LineReportRecord{}, err
+		}
+	}
+	return rec, nil
+}
+
+func (s *ReportService) sendReportForChildAt(
+	ctx context.Context,
+	acc Account,
+	child ChildProfile,
+	rawNow time.Time,
+	triggerSource string,
+	retryKey string,
+) (LineReportRecord, error) {
+	rec, err := s.prepareReportRecord(ctx, acc, child, rawNow, triggerSource, retryKey)
+	if err != nil {
+		return rec, err
+	}
+
 	imgURL := s.resolveDeliveryImageURL(ctx, rec.BestHandwritingURL)
-	mode, status, err := s.notifier.PushMessage(ctx, rec.MessageText, imgURL, retryKey)
+	mode, status, err := s.notifier.PushMessage(ctx, rec.MessageText, imgURL, rec.RetryKey)
 	rec.DeliveryMode = mode
 	rec.Status = status
 	if err != nil {

@@ -54,14 +54,18 @@ func TestPostgresLineReportFrequencyAndScheduledIdempotency(t *testing.T) {
 	if err != nil {
 		t.Fatalf("connect postgres: %v", err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 
 	store := familypostgres.NewStore(pool)
 	famID := "fam_pg_test_pr7"
 	childID := "child_pg_test_pr7"
-	_, _ = pool.Exec(ctx, `DELETE FROM families WHERE id = $1`, famID)
+	if _, err := pool.Exec(ctx, `DELETE FROM families WHERE id = $1`, famID); err != nil {
+		t.Fatalf("cleanup stale family %s: %v", famID, err)
+	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `DELETE FROM families WHERE id = $1`, famID)
+		if _, err := pool.Exec(context.Background(), `DELETE FROM families WHERE id = $1`, famID); err != nil {
+			t.Errorf("cleanup family %s: %v", famID, err)
+		}
 	})
 
 	now := time.Date(2026, 12, 20, 11, 0, 0, 0, time.UTC)
@@ -147,5 +151,62 @@ func TestPostgresLineReportFrequencyAndScheduledIdempotency(t *testing.T) {
 	}
 	if count != 1 {
 		t.Fatalf("expected exactly 1 persisted line_report row, got %d", count)
+	}
+
+	retryFamID := "fam_pg_retry_pr7"
+	retryChildID := "child_pg_retry_pr7"
+	if _, err := pool.Exec(ctx, `DELETE FROM families WHERE id = $1`, retryFamID); err != nil {
+		t.Fatalf("cleanup stale retry family %s: %v", retryFamID, err)
+	}
+	t.Cleanup(func() {
+		if _, err := pool.Exec(context.Background(), `DELETE FROM families WHERE id = $1`, retryFamID); err != nil {
+			t.Errorf("cleanup retry family %s: %v", retryFamID, err)
+		}
+	})
+	if err := store.UpsertAccount(ctx, family.Account{
+		ID:                  retryFamID,
+		Email:               "pg-retry-pr7@example.com",
+		PasswordHash:        "scrypt$deadbeef$deadbeef",
+		ParentPINHash:       "scrypt$deadbeef$deadbeef",
+		ChildID:             retryChildID,
+		ChildName:           "そうた",
+		Timezone:            "Asia/Tokyo",
+		DayRolloverHour:     4,
+		LineReportFrequency: family.LineFrequencyDaily,
+		StartedAt:           now,
+	}); err != nil {
+		t.Fatalf("UpsertAccount retry family: %v", err)
+	}
+	retryKey := family.ScheduledRetryKey(retryFamID, retryChildID, "2026-12-20")
+	initialRec := family.LineReportRecord{
+		ID:                  "rep_pg_retry_1",
+		FamilyID:            retryFamID,
+		ChildID:             retryChildID,
+		Date:                "2026-12-20",
+		TriggerSource:       family.LineTriggerScheduled,
+		RetryKey:            retryKey,
+		DeliveryMode:        "line",
+		Status:              "failed",
+		Highlights:          "きょうは 1もん チャレンジしました！",
+		BestHandwritingURL:  "/api/v1/assets/handwriting/child_pg_retry_pr7/hw1.png",
+		BestHandwritingChar: "あ",
+		TryingNow:           "「あ」に ちょうせんちゅう！",
+		ParentURL:           "https://fuwastudy.example.com/?parent=1",
+		MessageText:         "initial-payload-1",
+	}
+	if err := store.SaveLineReport(ctx, initialRec); err != nil {
+		t.Fatalf("SaveLineReport failed attempt: %v", err)
+	}
+	foundRec, found, err := store.FindLatestScheduledLineReport(ctx, retryFamID, retryChildID, "2026-12-20", retryKey)
+	if err != nil || !found || foundRec.ID != initialRec.ID || foundRec.MessageText != "initial-payload-1" {
+		t.Fatalf("FindLatestScheduledLineReport = %+v found=%v err=%v", foundRec, found, err)
+	}
+	foundRec.Status = "sent"
+	if err := store.SaveLineReport(ctx, foundRec); err != nil {
+		t.Fatalf("SaveLineReport upsert to sent: %v", err)
+	}
+	history, err := store.ListLineReports(ctx, retryFamID)
+	if err != nil || len(history) != 1 || history[0].Status != "sent" || history[0].MessageText != "initial-payload-1" {
+		t.Fatalf("unexpected retry history after upsert: %+v err=%v", history, err)
 	}
 }

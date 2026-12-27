@@ -558,3 +558,125 @@ func TestReportServiceFrequencyRulesAndScheduledIdempotency(t *testing.T) {
 		t.Fatalf("UpdateLineReportFrequency failed: saved=%q err=%v", saved, err)
 	}
 }
+
+type dynamicPresigner struct {
+	keys  []string
+	count int
+}
+
+func (p *dynamicPresigner) PresignGet(_ context.Context, key string, _ time.Duration) (string, error) {
+	p.count++
+	p.keys = append(p.keys, key)
+	return fmt.Sprintf("https://r2.example.com/%s?X-Amz-Signature=sig%d", key, p.count), nil
+}
+
+type retryConflictNotifier struct {
+	calls          []notifierCall
+	acceptedByKey  map[string]string
+	loseFirstReply bool
+}
+
+func (n *retryConflictNotifier) Mode() string { return "line" }
+
+func (n *retryConflictNotifier) PushMessage(_ context.Context, text string, imageURL string, retryKey string) (string, string, error) {
+	n.calls = append(n.calls, notifierCall{text: text, imageURL: imageURL, retryKey: retryKey})
+	if n.acceptedByKey == nil {
+		n.acceptedByKey = make(map[string]string)
+	}
+	if _, exists := n.acceptedByKey[retryKey]; exists {
+		return "line", "sent", nil
+	}
+	n.acceptedByKey[retryKey] = text
+	if n.loseFirstReply {
+		return "line", "error", errors.New("connection reset after LINE accepted request")
+	}
+	return "line", "sent", nil
+}
+
+func TestScheduledRetryReusesInitialMessageAndPresignsFreshImageURL(t *testing.T) {
+	ctx := context.Background()
+	clk := &fixedClock{current: time.Date(2026, 12, 20, 11, 0, 0, 0, time.UTC)}
+	store := family.NewMemoryStore()
+	if err := store.UpsertAccount(ctx, family.Account{
+		ID:                  "fam_retry",
+		Email:               "retry@example.com",
+		ChildID:             "c_retry",
+		ChildName:           "ひまり",
+		Timezone:            "Asia/Tokyo",
+		DayRolloverHour:     4,
+		LineReportFrequency: family.LineFrequencyDaily,
+	}); err != nil {
+		t.Fatalf("upsert account: %v", err)
+	}
+
+	reader := &stubSummaryReader{
+		summary: analytics.DailyPositiveSummary{
+			TodayAttempts:      1,
+			BestHandwritingURL: "/api/v1/assets/handwriting/c_retry/hw1.png",
+			BestHandwritingChr: "あ",
+			TopConfusionHint:   "「あ」の れんしゅうに チャレンジ中！",
+		},
+	}
+	presigner := &dynamicPresigner{}
+	notifier := &retryConflictNotifier{loseFirstReply: true}
+	svc := family.NewReportService(store, reader, notifier, presigner, clk, &stubRandom{}, "https://fuwastudy.example.com")
+
+	res1, err := svc.RunDailyJob(ctx)
+	if err == nil || res1.FailedCount != 1 {
+		t.Fatalf("expected first attempt to fail on lost response, got %+v err=%v", res1, err)
+	}
+	if len(notifier.calls) != 1 {
+		t.Fatalf("expected 1 notifier call on first run, got %d", len(notifier.calls))
+	}
+	initialText := notifier.calls[0].text
+	initialRetryKey := notifier.calls[0].retryKey
+	if !strings.Contains(initialText, "1もん") {
+		t.Fatalf("expected initial message to mention 1 question:\n%s", initialText)
+	}
+	if notifier.calls[0].imageURL != "https://r2.example.com/handwriting/c_retry/hw1.png?X-Amz-Signature=sig1" {
+		t.Fatalf("unexpected first presigned URL: %q", notifier.calls[0].imageURL)
+	}
+
+	reader.summary = analytics.DailyPositiveSummary{
+		TodayAttempts:      5,
+		BestHandwritingURL: "/api/v1/assets/handwriting/c_retry/hw2.png",
+		BestHandwritingChr: "い",
+		TopConfusionHint:   "「い」の れんしゅうに チャレンジ中！",
+	}
+
+	res2, err := svc.RunDailyJob(ctx)
+	if err != nil || res2.SentCount != 1 || res2.LastReport == nil {
+		t.Fatalf("expected retry with 409 conflict to succeed, got %+v err=%v", res2, err)
+	}
+	if len(notifier.calls) != 2 {
+		t.Fatalf("expected 2 notifier calls after retry, got %d", len(notifier.calls))
+	}
+	if notifier.calls[1].retryKey != initialRetryKey {
+		t.Fatalf("retryKey mismatch: got %q want %q", notifier.calls[1].retryKey, initialRetryKey)
+	}
+	if notifier.calls[1].text != initialText {
+		t.Fatalf("retry must reuse initial text:\ngot:\n%s\nwant:\n%s", notifier.calls[1].text, initialText)
+	}
+	if notifier.calls[1].imageURL != "https://r2.example.com/handwriting/c_retry/hw1.png?X-Amz-Signature=sig2" {
+		t.Fatalf("retry must re-presign original image key freshly, got %q", notifier.calls[1].imageURL)
+	}
+	if res2.LastReport.MessageText != initialText {
+		t.Fatalf("sent record message_text drifted from delivered initial text:\ngot:\n%s\nwant:\n%s", res2.LastReport.MessageText, initialText)
+	}
+	if res2.LastReport.BestHandwritingURL != "/api/v1/assets/handwriting/c_retry/hw1.png" || res2.LastReport.BestHandwritingChar != "あ" {
+		t.Fatalf("sent record must preserve original handwriting key/char, got url=%q char=%q", res2.LastReport.BestHandwritingURL, res2.LastReport.BestHandwritingChar)
+	}
+
+	history, err := store.ListLineReports(ctx, "fam_retry")
+	if err != nil || len(history) != 1 {
+		t.Fatalf("expected single updated sent record in history, got len=%d err=%v", len(history), err)
+	}
+	if history[0].Status != "sent" || history[0].MessageText != initialText || history[0].BestHandwritingURL != "/api/v1/assets/handwriting/c_retry/hw1.png" {
+		t.Fatalf("persisted history must match initial delivered payload: %+v", history[0])
+	}
+
+	res3, err := svc.RunDailyJob(ctx)
+	if err != nil || res3.SkippedDuplicateCount != 1 || len(notifier.calls) != 2 {
+		t.Fatalf("expected third run to skip duplicate without re-notifying, got %+v calls=%d err=%v", res3, len(notifier.calls), err)
+	}
+}

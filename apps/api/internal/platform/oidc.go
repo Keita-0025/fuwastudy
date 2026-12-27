@@ -44,6 +44,8 @@ type GoogleOIDCVerifier struct {
 	keys          map[string]*rsa.PublicKey
 	expiresAt     time.Time
 	lastRefreshAt time.Time
+	lastFailureAt time.Time
+	lastFailure   error
 	generation    uint64
 }
 
@@ -227,10 +229,17 @@ func (v *GoogleOIDCVerifier) getPublicKey(ctx context.Context, kid string) (*rsa
 	}
 	prevGen := v.generation
 	recentlyRefreshed := cacheValid && !v.lastRefreshAt.IsZero() && now.Sub(v.lastRefreshAt) < minRefreshCooldown
+	var recentFailure error
+	if !v.lastFailureAt.IsZero() && now.Sub(v.lastFailureAt) < minRefreshCooldown {
+		recentFailure = v.lastFailure
+	}
 	v.mu.RUnlock()
 
 	if recentlyRefreshed {
 		return nil, errors.New("unknown jwt kid")
+	}
+	if recentFailure != nil {
+		return nil, recentFailure
 	}
 
 	if err := v.refreshKeys(ctx, prevGen); err != nil {
@@ -260,27 +269,57 @@ func (v *GoogleOIDCVerifier) refreshKeys(ctx context.Context, prevGen uint64) er
 		v.mu.RUnlock()
 		return nil
 	}
+	if !v.lastFailureAt.IsZero() && now.Sub(v.lastFailureAt) < minRefreshCooldown {
+		err := v.lastFailure
+		v.mu.RUnlock()
+		return err
+	}
 	v.mu.RUnlock()
 
+	parsed, ttl, err := v.fetchJWKS(ctx)
+	if err != nil {
+		if ctx.Err() == nil {
+			failedAt := v.clock.Now()
+			v.mu.Lock()
+			v.lastFailureAt = failedAt
+			v.lastFailure = err
+			v.mu.Unlock()
+		}
+		return err
+	}
+
+	refreshedAt := v.clock.Now()
+	v.mu.Lock()
+	v.keys = parsed
+	v.expiresAt = refreshedAt.Add(ttl)
+	v.lastRefreshAt = refreshedAt
+	v.lastFailureAt = time.Time{}
+	v.lastFailure = nil
+	v.generation++
+	v.mu.Unlock()
+	return nil
+}
+
+func (v *GoogleOIDCVerifier) fetchJWKS(ctx context.Context) (map[string]*rsa.PublicKey, time.Duration, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, v.jwksURL, nil)
 	if err != nil {
-		return fmt.Errorf("create jwks request: %w", err)
+		return nil, 0, fmt.Errorf("create jwks request: %w", err)
 	}
 	resp, err := v.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("fetch jwks: %w", err)
+		return nil, 0, fmt.Errorf("fetch jwks: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("fetch jwks failed (%d)", resp.StatusCode)
+		return nil, 0, fmt.Errorf("fetch jwks failed (%d)", resp.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
 	if err != nil {
-		return fmt.Errorf("read jwks body: %w", err)
+		return nil, 0, fmt.Errorf("read jwks body: %w", err)
 	}
 	var doc jwksDocument
 	if err := json.Unmarshal(body, &doc); err != nil {
-		return fmt.Errorf("parse jwks json: %w", err)
+		return nil, 0, fmt.Errorf("parse jwks json: %w", err)
 	}
 
 	parsed := make(map[string]*rsa.PublicKey, len(doc.Keys))
@@ -291,18 +330,9 @@ func (v *GoogleOIDCVerifier) refreshKeys(ctx context.Context, prevGen uint64) er
 		}
 	}
 	if len(parsed) == 0 {
-		return errors.New("jwks contained no usable RSA keys")
+		return nil, 0, errors.New("jwks contained no usable RSA keys")
 	}
-
-	refreshedAt := v.clock.Now()
-	ttl := parseCacheTTL(resp.Header.Get("Cache-Control"))
-	v.mu.Lock()
-	v.keys = parsed
-	v.expiresAt = refreshedAt.Add(ttl)
-	v.lastRefreshAt = refreshedAt
-	v.generation++
-	v.mu.Unlock()
-	return nil
+	return parsed, parseCacheTTL(resp.Header.Get("Cache-Control")), nil
 }
 
 func parseRSAPublicKey(entry jwkEntry) (*rsa.PublicKey, bool) {

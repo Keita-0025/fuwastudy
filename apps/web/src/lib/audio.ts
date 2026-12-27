@@ -227,15 +227,29 @@ function tryPlayPreGeneratedAudio(url: string, rate: number): Promise<boolean> {
       if (settled) return;
       settled = true;
       window.clearTimeout(timeoutId);
+      audio.oncanplaythrough = null;
+      audio.onerror = null;
+      if (!ok) {
+        audio.pause();
+        if (activeAudio === audio) activeAudio = null;
+      }
       if (activeAudioCancel === cancel) activeAudioCancel = null;
       resolve(ok);
     };
     const cancel = () => done(false);
     activeAudioCancel = cancel;
     audio.oncanplaythrough = () => {
+      if (settled) return;
+      audio.oncanplaythrough = null;
       audio
         .play()
-        .then(() => done(true))
+        .then(() => {
+          if (settled) {
+            audio.pause();
+            return;
+          }
+          done(true);
+        })
         .catch(() => done(false));
     };
     audio.onerror = () => done(false);

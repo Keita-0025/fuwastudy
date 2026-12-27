@@ -178,7 +178,10 @@ func (s *Store) SaveLineReport(ctx context.Context, rec family.LineReportRecord)
 		INSERT INTO line_reports (
 			id, family_id, child_id, report_date, trigger_source, retry_key, delivery_mode, status,
 			highlights, best_handwriting_url, best_handwriting_char, trying_now, parent_url, message_text
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+		ON CONFLICT (id) DO UPDATE SET
+			delivery_mode = EXCLUDED.delivery_mode,
+			status = EXCLUDED.status`,
 		rec.ID, rec.FamilyID, rec.ChildID, rec.Date, triggerSource, rec.RetryKey, rec.DeliveryMode, rec.Status,
 		rec.Highlights, rec.BestHandwritingURL, rec.BestHandwritingChar, rec.TryingNow, rec.ParentURL, rec.MessageText)
 	if err != nil {
@@ -206,6 +209,34 @@ func (s *Store) HasScheduledLineReport(ctx context.Context, familyID, childID, r
 		return false, err
 	}
 	return exists, nil
+}
+
+func (s *Store) FindLatestScheduledLineReport(ctx context.Context, familyID, childID, reportDate, retryKey string) (family.LineReportRecord, bool, error) {
+	var r family.LineReportRecord
+	var createdAt time.Time
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, family_id, child_id, TO_CHAR(report_date, 'YYYY-MM-DD'), trigger_source, retry_key,
+		       delivery_mode, status, highlights, best_handwriting_url, best_handwriting_char,
+		       trying_now, parent_url, message_text, created_at
+		FROM line_reports
+		WHERE family_id = $1
+		  AND child_id = $2
+		  AND report_date = $3
+		  AND trigger_source = 'scheduled'
+		  AND retry_key = $4
+		ORDER BY created_at DESC, id DESC
+		LIMIT 1`, familyID, childID, reportDate, retryKey).Scan(
+		&r.ID, &r.FamilyID, &r.ChildID, &r.Date, &r.TriggerSource, &r.RetryKey,
+		&r.DeliveryMode, &r.Status, &r.Highlights, &r.BestHandwritingURL, &r.BestHandwritingChar,
+		&r.TryingNow, &r.ParentURL, &r.MessageText, &createdAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return family.LineReportRecord{}, false, nil
+		}
+		return family.LineReportRecord{}, false, err
+	}
+	r.CreatedAt = createdAt.Format(time.RFC3339)
+	return r, true, nil
 }
 
 func (s *Store) ListLineReports(ctx context.Context, familyID string) ([]family.LineReportRecord, error) {
