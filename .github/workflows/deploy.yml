@@ -1,0 +1,404 @@
+name: Deploy to Cloud Run
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'content/**'
+      - 'db/**'
+      - 'Dockerfile'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  check-config:
+    name: Check GCP Deploy Config
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Verify branch and required GCP repository variables
+        id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          GCP_DEPLOY_SA: ${{ vars.GCP_DEPLOY_SA }}
+          GCP_AR_REPO: ${{ vars.GCP_AR_REPO }}
+          GCP_RUN_SERVICE: ${{ vars.GCP_RUN_SERVICE }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "::error::Production deploy can only run from refs/heads/main (got ${GITHUB_REF})."
+            exit 1
+          fi
+
+          missing=()
+          for name in GCP_PROJECT_ID GCP_WIF_PROVIDER GCP_DEPLOY_SA GCP_AR_REPO GCP_RUN_SERVICE; do
+            if [ -z "${!name:-}" ]; then
+              missing+=("${name}")
+            fi
+          done
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            missing_list=$(IFS=', '; echo "${missing[*]}")
+            if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+              echo "::error::Missing required GitHub Repository Variables: ${missing_list}"
+              exit 1
+            fi
+            echo "::notice::Skipping Cloud Run deploy until GCP Repository Variables are configured: ${missing_list}"
+            {
+              echo "## Cloud Run Deploy Skipped"
+              echo ""
+              echo "Missing GitHub Repository Variables: \`${missing_list}\`"
+              echo "See \`docs/gcp-deploy-guide.md\` for initial setup."
+            } >> "${GITHUB_STEP_SUMMARY}"
+            echo "configured=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          echo "configured=true" >> "${GITHUB_OUTPUT}"
+
+  deploy:
+    name: Build, Migrate & Deploy to Cloud Run
+    needs: [check-config]
+    if: needs.check-config.outputs.configured == 'true' && github.ref == 'refs/heads/main'
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate deployment configuration and secrets
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          CLOUD_SCHEDULER_AUDIENCE: ${{ vars.CLOUD_SCHEDULER_AUDIENCE }}
+          CLOUD_SCHEDULER_SERVICE_ACCOUNT: ${{ vars.CLOUD_SCHEDULER_SERVICE_ACCOUNT }}
+          GCP_RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NEON_DATABASE_URL}" ]; then
+            echo "::error::GitHub Secret NEON_DATABASE_URL is required for Atlas production migrations."
+            exit 1
+          fi
+          if { [ -n "${CLOUD_SCHEDULER_AUDIENCE}" ] && [ -z "${CLOUD_SCHEDULER_SERVICE_ACCOUNT}" ]; } || \
+             { [ -z "${CLOUD_SCHEDULER_AUDIENCE}" ] && [ -n "${CLOUD_SCHEDULER_SERVICE_ACCOUNT}" ]; }; then
+            echo "::error::CLOUD_SCHEDULER_AUDIENCE and CLOUD_SCHEDULER_SERVICE_ACCOUNT must either both be set or both be empty."
+            exit 1
+          fi
+          if [ -z "${GCP_RUNTIME_SA}" ]; then
+            echo "::warning::GCP_RUNTIME_SA is not set; Cloud Run will use the default Compute Engine service account."
+          fi
+
+      - name: Authenticate to Google Cloud (WIF)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Preflight Secret Manager bindings
+        id: preflight
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          STORAGE_MODE: ${{ vars.STORAGE_MODE }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          BOOTSTRAP_FAMILY_EMAIL: ${{ vars.BOOTSTRAP_FAMILY_EMAIL }}
+        run: |
+          set -euo pipefail
+
+          existing_secrets=$(gcloud secrets list \
+            --project="${GCP_PROJECT_ID}" \
+            --format="value(name.basename())")
+
+          secret_exists() {
+            printf '%s\n' "${existing_secrets}" | grep -Fxq "$1"
+          }
+
+          active_versions_total=0
+          inspect_secret() {
+            local name="$1"
+            SECRET_ENABLED=false
+            if ! secret_exists "${name}"; then
+              return 0
+            fi
+            local states latest_state non_destroyed_count
+            if ! states=$(gcloud secrets versions list "${name}" \
+              --project="${GCP_PROJECT_ID}" \
+              --sort-by="~createTime" \
+              --format="value(state)"); then
+              echo "::error::Failed to inspect Secret Manager versions for ${name}."
+              exit 1
+            fi
+            non_destroyed_count=$(printf '%s\n' "${states}" | awk 'NF && $0 != "DESTROYED" { c++ } END { print c + 0 }')
+            active_versions_total=$((active_versions_total + non_destroyed_count))
+            latest_state=$(printf '%s\n' "${states}" | head -n 1)
+            if [ "${latest_state}" = "ENABLED" ]; then
+              SECRET_ENABLED=true
+              return 0
+            fi
+            if [ "${latest_state}" = "DISABLED" ]; then
+              echo "::error::Secret Manager secret ${name} has a DISABLED latest version; add an ENABLED version or delete the secret to avoid :latest failures and free-tier charges."
+              exit 1
+            fi
+          }
+
+          inspect_secret "DATABASE_URL"
+          if [ "${SECRET_ENABLED}" != "true" ]; then
+            echo "::error::Secret Manager secret DATABASE_URL must have an ENABLED latest version."
+            exit 1
+          fi
+
+          secrets_list=("DATABASE_URL=DATABASE_URL:latest")
+
+          inspect_secret "R2_ACCESS_KEY_ID"
+          r2_key_ok="${SECRET_ENABLED}"
+          inspect_secret "R2_SECRET_ACCESS_KEY"
+          r2_secret_ok="${SECRET_ENABLED}"
+          if [ "${r2_key_ok}" != "${r2_secret_ok}" ]; then
+            echo "::error::R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY must both have ENABLED latest versions in Secret Manager."
+            exit 1
+          fi
+          if [ "${STORAGE_MODE}" = "r2" ] || [ -n "${R2_ENDPOINT}" ] || [ -n "${R2_BUCKET}" ]; then
+            if [ "${r2_key_ok}" != "true" ]; then
+              echo "::error::R2 storage is configured, but R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY are not ENABLED in Secret Manager."
+              exit 1
+            fi
+          fi
+          if [ "${r2_key_ok}" = "true" ]; then
+            secrets_list+=("R2_ACCESS_KEY_ID=R2_ACCESS_KEY_ID:latest" "R2_SECRET_ACCESS_KEY=R2_SECRET_ACCESS_KEY:latest")
+          fi
+
+          inspect_secret "LINE_CHANNEL_ACCESS_TOKEN"
+          line_token_ok="${SECRET_ENABLED}"
+          inspect_secret "LINE_TARGET_ID"
+          line_target_ok="${SECRET_ENABLED}"
+          if [ "${line_token_ok}" != "${line_target_ok}" ]; then
+            echo "::error::LINE_CHANNEL_ACCESS_TOKEN and LINE_TARGET_ID must both have ENABLED latest versions in Secret Manager."
+            exit 1
+          fi
+          if [ "${line_token_ok}" = "true" ]; then
+            secrets_list+=("LINE_CHANNEL_ACCESS_TOKEN=LINE_CHANNEL_ACCESS_TOKEN:latest" "LINE_TARGET_ID=LINE_TARGET_ID:latest")
+          fi
+
+          inspect_secret "BOOTSTRAP_FAMILY_PASSWORD"
+          boot_pw_ok="${SECRET_ENABLED}"
+          inspect_secret "BOOTSTRAP_PARENT_PIN"
+          boot_pin_ok="${SECRET_ENABLED}"
+          if [ "${boot_pw_ok}" != "${boot_pin_ok}" ]; then
+            echo "::error::BOOTSTRAP_FAMILY_PASSWORD and BOOTSTRAP_PARENT_PIN must both be ENABLED or both be removed."
+            exit 1
+          fi
+          if [ "${boot_pw_ok}" = "true" ]; then
+            if [ -z "${BOOTSTRAP_FAMILY_EMAIL}" ]; then
+              echo "::error::BOOTSTRAP_FAMILY_EMAIL variable must be set while BOOTSTRAP_FAMILY_PASSWORD / BOOTSTRAP_PARENT_PIN are ENABLED."
+              exit 1
+            fi
+            secrets_list+=("BOOTSTRAP_FAMILY_PASSWORD=BOOTSTRAP_FAMILY_PASSWORD:latest" "BOOTSTRAP_PARENT_PIN=BOOTSTRAP_PARENT_PIN:latest")
+          fi
+
+          if [ "${active_versions_total}" -gt 6 ]; then
+            echo "::warning::Managed Secret Manager secrets have ${active_versions_total} non-DESTROYED versions (free tier limit is 6); destroy old versions or remove BOOTSTRAP_* secrets after initial login."
+          fi
+
+          secrets_arg=$(IFS=','; echo "${secrets_list[*]}")
+          echo "secrets_arg=${secrets_arg}" >> "${GITHUB_OUTPUT}"
+          echo "r2_enabled=${r2_key_ok}" >> "${GITHUB_OUTPUT}"
+          echo "line_enabled=${line_token_ok}" >> "${GITHUB_OUTPUT}"
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker asia-northeast1-docker.pkg.dev --quiet
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push container image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          sbom: false
+          tags: asia-northeast1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_AR_REPO }}/fuwastudy:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Set up Atlas CLI
+        uses: ariga/setup-atlas@v0
+        with:
+          version: v0.37.0
+
+      - name: Apply production database migrations
+        working-directory: db
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          atlas migrate apply --env prod
+
+      - name: Deploy service to Cloud Run
+        id: deploy
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_AR_REPO: ${{ vars.GCP_AR_REPO }}
+          GCP_RUN_SERVICE: ${{ vars.GCP_RUN_SERVICE }}
+          GCP_RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          SECRETS_ARG: ${{ steps.preflight.outputs.secrets_arg }}
+          STORAGE_MODE: ${{ vars.STORAGE_MODE }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+          CLOUD_SCHEDULER_AUDIENCE: ${{ vars.CLOUD_SCHEDULER_AUDIENCE }}
+          CLOUD_SCHEDULER_SERVICE_ACCOUNT: ${{ vars.CLOUD_SCHEDULER_SERVICE_ACCOUNT }}
+          BOOTSTRAP_FAMILY_EMAIL: ${{ vars.BOOTSTRAP_FAMILY_EMAIL }}
+          BOOTSTRAP_CHILD_NAME: ${{ vars.BOOTSTRAP_CHILD_NAME }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IMAGE_DIGEST}" ]; then
+            echo "::error::Container image digest output is empty."
+            exit 1
+          fi
+
+          env_file=$(mktemp "${RUNNER_TEMP}/cloudrun-env.XXXXXX.yaml")
+          trap 'rm -f "${env_file}"' EXIT
+          python3 - "${env_file}" <<'PY'
+          import json
+          import os
+          import sys
+
+          env_vars = {
+              "FUWASTUDY_DEV_MODE": "false",
+              "COOKIE_SECURE": "true",
+          }
+          optional_keys = [
+              "STORAGE_MODE",
+              "R2_ENDPOINT",
+              "R2_BUCKET",
+              "PUBLIC_BASE_URL",
+              "CLOUD_SCHEDULER_AUDIENCE",
+              "CLOUD_SCHEDULER_SERVICE_ACCOUNT",
+              "BOOTSTRAP_FAMILY_EMAIL",
+              "BOOTSTRAP_CHILD_NAME",
+          ]
+          for key in optional_keys:
+              val = os.environ.get(key, "").strip()
+              if val:
+                  env_vars[key] = val
+
+          with open(sys.argv[1], "w", encoding="utf-8") as fh:
+              for key, val in env_vars.items():
+                  fh.write(f"{key}: {json.dumps(val, ensure_ascii=False)}\n")
+          PY
+
+          image_uri="asia-northeast1-docker.pkg.dev/${GCP_PROJECT_ID}/${GCP_AR_REPO}/fuwastudy@${IMAGE_DIGEST}"
+
+          # Omit --allow-unauthenticated so existing IAM state (including a budget kill-switch revoking allUsers) is preserved.
+          deploy_args=(
+            run deploy "${GCP_RUN_SERVICE}"
+            --project="${GCP_PROJECT_ID}"
+            --region="asia-northeast1"
+            --image="${image_uri}"
+            --min-instances=0
+            --max-instances=1
+            --cpu=1
+            --memory=256Mi
+            --concurrency=40
+            --timeout=30s
+            --cpu-throttling
+            --port=8080
+            --env-vars-file="${env_file}"
+            --set-secrets="${SECRETS_ARG}"
+            --quiet
+          )
+          if [ -n "${GCP_RUNTIME_SA}" ]; then
+            deploy_args+=(--service-account="${GCP_RUNTIME_SA}")
+          fi
+
+          gcloud "${deploy_args[@]}"
+
+          service_url=$(gcloud run services describe "${GCP_RUN_SERVICE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --region="asia-northeast1" \
+            --format="value(status.url)")
+          if [ -z "${service_url}" ]; then
+            echo "::error::Failed to resolve Cloud Run service URL."
+            exit 1
+          fi
+          echo "service_url=${service_url}" >> "${GITHUB_OUTPUT}"
+
+      - name: Mint OIDC token for smoke test
+        id: smoke-auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+          token_format: 'id_token'
+          id_token_audience: ${{ steps.deploy.outputs.service_url }}
+          id_token_include_email: true
+
+      - name: Smoke test /healthz endpoint
+        env:
+          SERVICE_URL: ${{ steps.deploy.outputs.service_url }}
+          ID_TOKEN: ${{ steps.smoke-auth.outputs.id_token }}
+          STORAGE_MODE: ${{ vars.STORAGE_MODE }}
+          LINE_ENABLED: ${{ steps.preflight.outputs.line_enabled }}
+        run: |
+          set -euo pipefail
+          health_url="${SERVICE_URL%/}/healthz"
+          body=""
+          for attempt in 1 2 3 4 5; do
+            if body=$(printf 'header = "Authorization: Bearer %s"\n' "${ID_TOKEN}" | curl -fsS --max-time 15 -K - "${health_url}"); then
+              break
+            fi
+            if [ "${attempt}" -eq 5 ]; then
+              echo "::error::Smoke test failed for ${health_url} after 5 attempts."
+              exit 1
+            fi
+            sleep 3
+          done
+
+          HEALTH_BODY="${body}" EXPECTED_STORAGE_MODE="${STORAGE_MODE}" EXPECTED_LINE_ENABLED="${LINE_ENABLED}" python3 - <<'PY'
+          import json
+          import os
+          import sys
+
+          payload = json.loads(os.environ["HEALTH_BODY"])
+          if payload.get("status") != "ok":
+              sys.exit(f"Unexpected healthz status: {payload}")
+          if payload.get("db_mode") != "postgres":
+              sys.exit(f"Expected db_mode=postgres in production, got: {payload}")
+          expected_storage = os.environ.get("EXPECTED_STORAGE_MODE", "").strip()
+          if expected_storage and payload.get("storage_mode") != expected_storage:
+              sys.exit(f"Expected storage_mode={expected_storage}, got: {payload}")
+          if os.environ.get("EXPECTED_LINE_ENABLED") == "true" and payload.get("line_mode") != "line":
+              sys.exit(f"Expected line_mode=line when LINE secrets are enabled, got: {payload}")
+          print(f"Healthz verified: {json.dumps(payload)}")
+          PY
+
+          {
+            echo "## Cloud Run Deploy Succeeded"
+            echo ""
+            echo "- Service URL: \`${SERVICE_URL}\`"
+            echo "- Health Check: \`/healthz\` returned \`200 OK\`"
+          } >> "${GITHUB_STEP_SUMMARY}"

@@ -23,3 +23,10 @@ env "ci" {
     }
   }
 }
+
+env "prod" {
+  url = getenv("DATABASE_URL")
+  migration {
+    dir = "file://migrations"
+  }
+}
