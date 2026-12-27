@@ -1,0 +1,1881 @@
+{
+  "subjects": [
+    {
+      "id": "japanese",
+      "name": "こくご",
+      "icon": "✏️",
+      "layer_default": 1,
+      "wave": 1,
+      "enabled": true,
+      "color": "#ff6b9d"
+    },
+    {
+      "id": "english",
+      "name": "えいご",
+      "icon": "🌈",
+      "layer_default": 1,
+      "wave": 1,
+      "enabled": true,
+      "color": "#60a5fa"
+    },
+    {
+      "id": "math",
+      "name": "さんすう",
+      "icon": "🍓",
+      "layer_default": 1,
+      "wave": 1,
+      "enabled": true,
+      "color": "#fb923c"
+    },
+    {
+      "id": "clock",
+      "name": "とけい",
+      "icon": "⏰",
+      "layer_default": 1,
+      "wave": 1,
+      "enabled": true,
+      "color": "#a78bfa"
+    },
+    {
+      "id": "reading",
+      "name": "よみとり",
+      "icon": "📖",
+      "layer_default": 2,
+      "wave": 1,
+      "enabled": true,
+      "color": "#34d399"
+    },
+    {
+      "id": "thinking",
+      "name": "かんがえる",
+      "icon": "💡",
+      "layer_default": 3,
+      "wave": 1,
+      "enabled": true,
+      "color": "#facc15"
+    },
+    {
+      "id": "romaji",
+      "name": "ローマ字・タイピング",
+      "icon": "⌨️",
+      "layer_default": 1,
+      "wave": 2,
+      "enabled": false,
+      "color": "#38bdf8"
+    },
+    {
+      "id": "science",
+      "name": "りか（ふしぎ）",
+      "icon": "🌱",
+      "layer_default": 3,
+      "wave": 3,
+      "enabled": false,
+      "color": "#4ade80"
+    },
+    {
+      "id": "social",
+      "name": "しゃかい（まち）",
+      "icon": "🗺️",
+      "layer_default": 3,
+      "wave": 3,
+      "enabled": false,
+      "color": "#f472b6"
+    }
+  ],
+  "units": [
+    {
+      "id": "jp-u1",
+      "subject_id": "japanese",
+      "title": "あぎょう・かぎょう",
+      "order": 1,
+      "skill_ids": [
+        "jp_hira_あ",
+        "jp_hira_い",
+        "jp_hira_う",
+        "jp_hira_え",
+        "jp_hira_お",
+        "jp_hira_か",
+        "jp_hira_き",
+        "jp_hira_く",
+        "jp_hira_け",
+        "jp_hira_こ"
+      ]
+    },
+    {
+      "id": "jp-u2",
+      "subject_id": "japanese",
+      "title": "さぎょう・たぎょう",
+      "order": 2,
+      "skill_ids": [
+        "jp_hira_さ",
+        "jp_hira_し",
+        "jp_hira_す",
+        "jp_hira_せ",
+        "jp_hira_そ",
+        "jp_hira_た",
+        "jp_hira_ち",
+        "jp_hira_つ",
+        "jp_hira_て",
+        "jp_hira_と"
+      ]
+    },
+    {
+      "id": "jp-u3",
+      "subject_id": "japanese",
+      "title": "なぎょう・はぎょう",
+      "order": 3,
+      "skill_ids": [
+        "jp_hira_な",
+        "jp_hira_に",
+        "jp_hira_ぬ",
+        "jp_hira_ね",
+        "jp_hira_の",
+        "jp_hira_は",
+        "jp_hira_ひ",
+        "jp_hira_ふ",
+        "jp_hira_へ",
+        "jp_hira_ほ"
+      ]
+    },
+    {
+      "id": "jp-u4",
+      "subject_id": "japanese",
+      "title": "まぎょう・やぎょう",
+      "order": 4,
+      "skill_ids": [
+        "jp_hira_ま",
+        "jp_hira_み",
+        "jp_hira_む",
+        "jp_hira_め",
+        "jp_hira_も",
+        "jp_hira_や",
+        "jp_hira_ゆ",
+        "jp_hira_よ"
+      ]
+    },
+    {
+      "id": "jp-u5",
+      "subject_id": "japanese",
+      "title": "らぎょう・わぎょう",
+      "order": 5,
+      "skill_ids": [
+        "jp_hira_ら",
+        "jp_hira_り",
+        "jp_hira_る",
+        "jp_hira_れ",
+        "jp_hira_ろ",
+        "jp_hira_わ",
+        "jp_hira_を",
+        "jp_hira_ん"
+      ]
+    },
+    {
+      "id": "en-u1",
+      "subject_id": "english",
+      "title": "A〜G フォニックス",
+      "order": 1,
+      "skill_ids": [
+        "en_alpha_A",
+        "en_alpha_B",
+        "en_alpha_C",
+        "en_alpha_D",
+        "en_alpha_E",
+        "en_alpha_F",
+        "en_alpha_G"
+      ]
+    },
+    {
+      "id": "en-u2",
+      "subject_id": "english",
+      "title": "H〜N フォニックス",
+      "order": 2,
+      "skill_ids": [
+        "en_alpha_H",
+        "en_alpha_I",
+        "en_alpha_J",
+        "en_alpha_K",
+        "en_alpha_L",
+        "en_alpha_M",
+        "en_alpha_N"
+      ]
+    },
+    {
+      "id": "en-u3",
+      "subject_id": "english",
+      "title": "O〜T フォニックス",
+      "order": 3,
+      "skill_ids": [
+        "en_alpha_O",
+        "en_alpha_P",
+        "en_alpha_Q",
+        "en_alpha_R",
+        "en_alpha_S",
+        "en_alpha_T"
+      ]
+    },
+    {
+      "id": "en-u4",
+      "subject_id": "english",
+      "title": "U〜Z フォニックス",
+      "order": 4,
+      "skill_ids": [
+        "en_alpha_U",
+        "en_alpha_V",
+        "en_alpha_W",
+        "en_alpha_X",
+        "en_alpha_Y",
+        "en_alpha_Z"
+      ]
+    },
+    {
+      "id": "math-u1",
+      "subject_id": "math",
+      "title": "10までのかず・0・なんばんめ",
+      "order": 1,
+      "skill_ids": [
+        "math_num_zero",
+        "math_num_compare",
+        "math_ordinal",
+        "math_comp_5",
+        "math_comp_10"
+      ]
+    },
+    {
+      "id": "math-u2",
+      "subject_id": "math",
+      "title": "1けた たしざん（和≦5 / 和≧6）",
+      "order": 2,
+      "skill_ids": [
+        "math_add_1_2",
+        "math_add_2_3",
+        "math_add_4_3",
+        "math_add_6_3",
+        "math_add_7_5"
+      ]
+    },
+    {
+      "id": "math-u3",
+      "subject_id": "math",
+      "title": "ひきざん（のこり・ちがい）",
+      "order": 3,
+      "skill_ids": [
+        "math_sub_rem_5_2",
+        "math_sub_rem_8_3",
+        "math_sub_diff_7_4",
+        "math_sub_diff_9_5"
+      ]
+    },
+    {
+      "id": "clock-u1",
+      "subject_id": "clock",
+      "title": "みじかいはり・なんじ・なんじはん",
+      "order": 1,
+      "skill_ids": [
+        "clock_short_3",
+        "clock_short_6",
+        "clock_half_3",
+        "clock_half_7",
+        "clock_half_10"
+      ]
+    },
+    {
+      "id": "read-u1",
+      "subject_id": "reading",
+      "title": "じぶんで よんで えを えらぼう",
+      "order": 1,
+      "skill_ids": [
+        "read_dog_meat",
+        "read_cat_milk",
+        "read_bird_sky",
+        "read_bear_apple"
+      ]
+    },
+    {
+      "id": "think-u1",
+      "subject_id": "thinking",
+      "title": "なんで こうなるの？",
+      "order": 1,
+      "skill_ids": [
+        "think_increase_decrease",
+        "think_clock_why_room",
+        "think_zero_add",
+        "think_sentence_meaning"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "jp_hira_あ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u1",
+      "title": "ひらがな「あ」",
+      "label": "あ",
+      "target_char": "あ",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": [
+        "jp_hira_お",
+        "jp_hira_め"
+      ]
+    },
+    {
+      "id": "jp_hira_い",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u1",
+      "title": "ひらがな「い」",
+      "label": "い",
+      "target_char": "い",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_あ"
+      ],
+      "confusion_peers": [
+        "jp_hira_り",
+        "jp_hira_こ"
+      ]
+    },
+    {
+      "id": "jp_hira_う",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u1",
+      "title": "ひらがな「う」",
+      "label": "う",
+      "target_char": "う",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_い"
+      ],
+      "confusion_peers": [
+        "jp_hira_ら",
+        "jp_hira_つ"
+      ]
+    },
+    {
+      "id": "jp_hira_え",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u1",
+      "title": "ひらがな「え」",
+      "label": "え",
+      "target_char": "え",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_う"
+      ],
+      "confusion_peers": [
+        "jp_hira_ん",
+        "jp_hira_そ"
+      ]
+    },
+    {
+      "id": "jp_hira_お",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u1",
+      "title": "ひらがな「お」",
+      "label": "お",
+      "target_char": "お",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_え"
+      ],
+      "confusion_peers": [
+        "jp_hira_あ",
+        "jp_hira_す"
+      ]
+    },
+    {
+      "id": "jp_hira_か",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u1",
+      "title": "ひらがな「か」",
+      "label": "か",
+      "target_char": "か",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_お"
+      ],
+      "confusion_peers": [
+        "jp_hira_や"
+      ]
+    },
+    {
+      "id": "jp_hira_き",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u1",
+      "title": "ひらがな「き」",
+      "label": "き",
+      "target_char": "き",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_か"
+      ],
+      "confusion_peers": [
+        "jp_hira_さ",
+        "jp_hira_ち"
+      ]
+    },
+    {
+      "id": "jp_hira_く",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u1",
+      "title": "ひらがな「く」",
+      "label": "く",
+      "target_char": "く",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_き"
+      ],
+      "confusion_peers": [
+        "jp_hira_へ",
+        "jp_hira_し"
+      ]
+    },
+    {
+      "id": "jp_hira_け",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u1",
+      "title": "ひらがな「け」",
+      "label": "け",
+      "target_char": "け",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_く"
+      ],
+      "confusion_peers": [
+        "jp_hira_は",
+        "jp_hira_に"
+      ]
+    },
+    {
+      "id": "jp_hira_こ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u1",
+      "title": "ひらがな「こ」",
+      "label": "こ",
+      "target_char": "こ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_け"
+      ],
+      "confusion_peers": [
+        "jp_hira_い",
+        "jp_hira_に"
+      ]
+    },
+    {
+      "id": "jp_hira_さ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u2",
+      "title": "ひらがな「さ」",
+      "label": "さ",
+      "target_char": "さ",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": [
+        "jp_hira_き",
+        "jp_hira_ち"
+      ]
+    },
+    {
+      "id": "jp_hira_し",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u2",
+      "title": "ひらがな「し」",
+      "label": "し",
+      "target_char": "し",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_さ"
+      ],
+      "confusion_peers": [
+        "jp_hira_つ",
+        "jp_hira_く"
+      ]
+    },
+    {
+      "id": "jp_hira_す",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u2",
+      "title": "ひらがな「す」",
+      "label": "す",
+      "target_char": "す",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_し"
+      ],
+      "confusion_peers": [
+        "jp_hira_む",
+        "jp_hira_お"
+      ]
+    },
+    {
+      "id": "jp_hira_せ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u2",
+      "title": "ひらがな「せ」",
+      "label": "せ",
+      "target_char": "せ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_す"
+      ],
+      "confusion_peers": [
+        "jp_hira_さ",
+        "jp_hira_も"
+      ]
+    },
+    {
+      "id": "jp_hira_そ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u2",
+      "title": "ひらがな「そ」",
+      "label": "そ",
+      "target_char": "そ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_せ"
+      ],
+      "confusion_peers": [
+        "jp_hira_ろ",
+        "jp_hira_る"
+      ]
+    },
+    {
+      "id": "jp_hira_た",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u2",
+      "title": "ひらがな「た」",
+      "label": "た",
+      "target_char": "た",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_そ"
+      ],
+      "confusion_peers": [
+        "jp_hira_な",
+        "jp_hira_に"
+      ]
+    },
+    {
+      "id": "jp_hira_ち",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u2",
+      "title": "ひらがな「ち」",
+      "label": "ち",
+      "target_char": "ち",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_た"
+      ],
+      "confusion_peers": [
+        "jp_hira_さ",
+        "jp_hira_ら"
+      ]
+    },
+    {
+      "id": "jp_hira_つ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u2",
+      "title": "ひらがな「つ」",
+      "label": "つ",
+      "target_char": "つ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_ち"
+      ],
+      "confusion_peers": [
+        "jp_hira_し",
+        "jp_hira_う"
+      ]
+    },
+    {
+      "id": "jp_hira_て",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u2",
+      "title": "ひらがな「て」",
+      "label": "て",
+      "target_char": "て",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_つ"
+      ],
+      "confusion_peers": [
+        "jp_hira_と",
+        "jp_hira_そ"
+      ]
+    },
+    {
+      "id": "jp_hira_と",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u2",
+      "title": "ひらがな「と」",
+      "label": "と",
+      "target_char": "と",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_て"
+      ],
+      "confusion_peers": [
+        "jp_hira_て",
+        "jp_hira_こ"
+      ]
+    },
+    {
+      "id": "jp_hira_な",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u3",
+      "title": "ひらがな「な」",
+      "label": "な",
+      "target_char": "な",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": [
+        "jp_hira_た",
+        "jp_hira_は"
+      ]
+    },
+    {
+      "id": "jp_hira_に",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u3",
+      "title": "ひらがな「に」",
+      "label": "に",
+      "target_char": "に",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_な"
+      ],
+      "confusion_peers": [
+        "jp_hira_こ",
+        "jp_hira_た"
+      ]
+    },
+    {
+      "id": "jp_hira_ぬ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u3",
+      "title": "ひらがな「ぬ」",
+      "label": "ぬ",
+      "target_char": "ぬ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_に"
+      ],
+      "confusion_peers": [
+        "jp_hira_め",
+        "jp_hira_ね"
+      ]
+    },
+    {
+      "id": "jp_hira_ね",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u3",
+      "title": "ひらがな「ね」",
+      "label": "ね",
+      "target_char": "ね",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_ぬ"
+      ],
+      "confusion_peers": [
+        "jp_hira_れ",
+        "jp_hira_わ"
+      ]
+    },
+    {
+      "id": "jp_hira_の",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u3",
+      "title": "ひらがな「の」",
+      "label": "の",
+      "target_char": "の",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_ね"
+      ],
+      "confusion_peers": [
+        "jp_hira_め",
+        "jp_hira_ぬ"
+      ]
+    },
+    {
+      "id": "jp_hira_は",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u3",
+      "title": "ひらがな「は」",
+      "label": "は",
+      "target_char": "は",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_の"
+      ],
+      "confusion_peers": [
+        "jp_hira_ほ",
+        "jp_hira_ま"
+      ]
+    },
+    {
+      "id": "jp_hira_ひ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u3",
+      "title": "ひらがな「ひ」",
+      "label": "ひ",
+      "target_char": "ひ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_は"
+      ],
+      "confusion_peers": [
+        "jp_hira_へ",
+        "jp_hira_し"
+      ]
+    },
+    {
+      "id": "jp_hira_ふ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u3",
+      "title": "ひらがな「ふ」",
+      "label": "ふ",
+      "target_char": "ふ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_ひ"
+      ],
+      "confusion_peers": [
+        "jp_hira_う"
+      ]
+    },
+    {
+      "id": "jp_hira_へ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u3",
+      "title": "ひらがな「へ」",
+      "label": "へ",
+      "target_char": "へ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_ふ"
+      ],
+      "confusion_peers": [
+        "jp_hira_く",
+        "jp_hira_ひ"
+      ]
+    },
+    {
+      "id": "jp_hira_ほ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u3",
+      "title": "ひらがな「ほ」",
+      "label": "ほ",
+      "target_char": "ほ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_へ"
+      ],
+      "confusion_peers": [
+        "jp_hira_は",
+        "jp_hira_ま"
+      ]
+    },
+    {
+      "id": "jp_hira_ま",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u4",
+      "title": "ひらがな「ま」",
+      "label": "ま",
+      "target_char": "ま",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": [
+        "jp_hira_ほ",
+        "jp_hira_も"
+      ]
+    },
+    {
+      "id": "jp_hira_み",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u4",
+      "title": "ひらがな「み」",
+      "label": "み",
+      "target_char": "み",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_ま"
+      ],
+      "confusion_peers": [
+        "jp_hira_む",
+        "jp_hira_す"
+      ]
+    },
+    {
+      "id": "jp_hira_む",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u4",
+      "title": "ひらがな「む」",
+      "label": "む",
+      "target_char": "む",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_み"
+      ],
+      "confusion_peers": [
+        "jp_hira_す",
+        "jp_hira_み"
+      ]
+    },
+    {
+      "id": "jp_hira_め",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u4",
+      "title": "ひらがな「め」",
+      "label": "め",
+      "target_char": "め",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_む"
+      ],
+      "confusion_peers": [
+        "jp_hira_ぬ",
+        "jp_hira_の"
+      ]
+    },
+    {
+      "id": "jp_hira_も",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u4",
+      "title": "ひらがな「も」",
+      "label": "も",
+      "target_char": "も",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_め"
+      ],
+      "confusion_peers": [
+        "jp_hira_ま",
+        "jp_hira_せ"
+      ]
+    },
+    {
+      "id": "jp_hira_や",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u4",
+      "title": "ひらがな「や」",
+      "label": "や",
+      "target_char": "や",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_も"
+      ],
+      "confusion_peers": [
+        "jp_hira_か",
+        "jp_hira_ゆ"
+      ]
+    },
+    {
+      "id": "jp_hira_ゆ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u4",
+      "title": "ひらがな「ゆ」",
+      "label": "ゆ",
+      "target_char": "ゆ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_や"
+      ],
+      "confusion_peers": [
+        "jp_hira_や",
+        "jp_hira_ぬ"
+      ]
+    },
+    {
+      "id": "jp_hira_よ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u4",
+      "title": "ひらがな「よ」",
+      "label": "よ",
+      "target_char": "よ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_ゆ"
+      ],
+      "confusion_peers": [
+        "jp_hira_ま",
+        "jp_hira_は"
+      ]
+    },
+    {
+      "id": "jp_hira_ら",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u5",
+      "title": "ひらがな「ら」",
+      "label": "ら",
+      "target_char": "ら",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": [
+        "jp_hira_ち",
+        "jp_hira_う"
+      ]
+    },
+    {
+      "id": "jp_hira_り",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u5",
+      "title": "ひらがな「り」",
+      "label": "り",
+      "target_char": "り",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_ら"
+      ],
+      "confusion_peers": [
+        "jp_hira_い",
+        "jp_hira_け"
+      ]
+    },
+    {
+      "id": "jp_hira_る",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u5",
+      "title": "ひらがな「る」",
+      "label": "る",
+      "target_char": "る",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_り"
+      ],
+      "confusion_peers": [
+        "jp_hira_ろ",
+        "jp_hira_そ"
+      ]
+    },
+    {
+      "id": "jp_hira_れ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u5",
+      "title": "ひらがな「れ」",
+      "label": "れ",
+      "target_char": "れ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_る"
+      ],
+      "confusion_peers": [
+        "jp_hira_ね",
+        "jp_hira_わ"
+      ]
+    },
+    {
+      "id": "jp_hira_ろ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u5",
+      "title": "ひらがな「ろ」",
+      "label": "ろ",
+      "target_char": "ろ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_れ"
+      ],
+      "confusion_peers": [
+        "jp_hira_る",
+        "jp_hira_そ"
+      ]
+    },
+    {
+      "id": "jp_hira_わ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u5",
+      "title": "ひらがな「わ」",
+      "label": "わ",
+      "target_char": "わ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_ろ"
+      ],
+      "confusion_peers": [
+        "jp_hira_れ",
+        "jp_hira_ね"
+      ]
+    },
+    {
+      "id": "jp_hira_を",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u5",
+      "title": "ひらがな「を」",
+      "label": "を",
+      "target_char": "を",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_わ"
+      ],
+      "confusion_peers": [
+        "jp_hira_ち",
+        "jp_hira_お"
+      ]
+    },
+    {
+      "id": "jp_hira_ん",
+      "subject_id": "japanese",
+      "layer": 1,
+      "unit_id": "jp-u5",
+      "title": "ひらがな「ん」",
+      "label": "ん",
+      "target_char": "ん",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_を"
+      ],
+      "confusion_peers": [
+        "jp_hira_え",
+        "jp_hira_く"
+      ]
+    },
+    {
+      "id": "en_alpha_A",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u1",
+      "title": "アルファベット A",
+      "label": "A",
+      "target_char": "A",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": [
+        "en_alpha_H",
+        "en_alpha_V"
+      ]
+    },
+    {
+      "id": "en_alpha_B",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u1",
+      "title": "アルファベット B",
+      "label": "B",
+      "target_char": "B",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_A"
+      ],
+      "confusion_peers": [
+        "en_alpha_D",
+        "en_alpha_P"
+      ]
+    },
+    {
+      "id": "en_alpha_C",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u1",
+      "title": "アルファベット C",
+      "label": "C",
+      "target_char": "C",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_B"
+      ],
+      "confusion_peers": [
+        "en_alpha_G",
+        "en_alpha_O"
+      ]
+    },
+    {
+      "id": "en_alpha_D",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u1",
+      "title": "アルファベット D",
+      "label": "D",
+      "target_char": "D",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_C"
+      ],
+      "confusion_peers": [
+        "en_alpha_B",
+        "en_alpha_O"
+      ]
+    },
+    {
+      "id": "en_alpha_E",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u1",
+      "title": "アルファベット E",
+      "label": "E",
+      "target_char": "E",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_D"
+      ],
+      "confusion_peers": [
+        "en_alpha_F",
+        "en_alpha_B"
+      ]
+    },
+    {
+      "id": "en_alpha_F",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u1",
+      "title": "アルファベット F",
+      "label": "F",
+      "target_char": "F",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_E"
+      ],
+      "confusion_peers": [
+        "en_alpha_E",
+        "en_alpha_P"
+      ]
+    },
+    {
+      "id": "en_alpha_G",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u1",
+      "title": "アルファベット G",
+      "label": "G",
+      "target_char": "G",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_F"
+      ],
+      "confusion_peers": [
+        "en_alpha_C",
+        "en_alpha_Q"
+      ]
+    },
+    {
+      "id": "en_alpha_H",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u2",
+      "title": "アルファベット H",
+      "label": "H",
+      "target_char": "H",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": [
+        "en_alpha_N",
+        "en_alpha_A"
+      ]
+    },
+    {
+      "id": "en_alpha_I",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u2",
+      "title": "アルファベット I",
+      "label": "I",
+      "target_char": "I",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_H"
+      ],
+      "confusion_peers": [
+        "en_alpha_L",
+        "en_alpha_T"
+      ]
+    },
+    {
+      "id": "en_alpha_J",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u2",
+      "title": "アルファベット J",
+      "label": "J",
+      "target_char": "J",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_I"
+      ],
+      "confusion_peers": [
+        "en_alpha_I",
+        "en_alpha_L"
+      ]
+    },
+    {
+      "id": "en_alpha_K",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u2",
+      "title": "アルファベット K",
+      "label": "K",
+      "target_char": "K",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_J"
+      ],
+      "confusion_peers": [
+        "en_alpha_X",
+        "en_alpha_R"
+      ]
+    },
+    {
+      "id": "en_alpha_L",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u2",
+      "title": "アルファベット L",
+      "label": "L",
+      "target_char": "L",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_K"
+      ],
+      "confusion_peers": [
+        "en_alpha_I",
+        "en_alpha_T"
+      ]
+    },
+    {
+      "id": "en_alpha_M",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u2",
+      "title": "アルファベット M",
+      "label": "M",
+      "target_char": "M",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_L"
+      ],
+      "confusion_peers": [
+        "en_alpha_N",
+        "en_alpha_W"
+      ]
+    },
+    {
+      "id": "en_alpha_N",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u2",
+      "title": "アルファベット N",
+      "label": "N",
+      "target_char": "N",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_M"
+      ],
+      "confusion_peers": [
+        "en_alpha_M",
+        "en_alpha_H"
+      ]
+    },
+    {
+      "id": "en_alpha_O",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u3",
+      "title": "アルファベット O",
+      "label": "O",
+      "target_char": "O",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": [
+        "en_alpha_Q",
+        "en_alpha_C"
+      ]
+    },
+    {
+      "id": "en_alpha_P",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u3",
+      "title": "アルファベット P",
+      "label": "P",
+      "target_char": "P",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_O"
+      ],
+      "confusion_peers": [
+        "en_alpha_Q",
+        "en_alpha_B"
+      ]
+    },
+    {
+      "id": "en_alpha_Q",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u3",
+      "title": "アルファベット Q",
+      "label": "Q",
+      "target_char": "Q",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_P"
+      ],
+      "confusion_peers": [
+        "en_alpha_O",
+        "en_alpha_P"
+      ]
+    },
+    {
+      "id": "en_alpha_R",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u3",
+      "title": "アルファベット R",
+      "label": "R",
+      "target_char": "R",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_Q"
+      ],
+      "confusion_peers": [
+        "en_alpha_P",
+        "en_alpha_B"
+      ]
+    },
+    {
+      "id": "en_alpha_S",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u3",
+      "title": "アルファベット S",
+      "label": "S",
+      "target_char": "S",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_R"
+      ],
+      "confusion_peers": [
+        "en_alpha_Z",
+        "en_alpha_C"
+      ]
+    },
+    {
+      "id": "en_alpha_T",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u3",
+      "title": "アルファベット T",
+      "label": "T",
+      "target_char": "T",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_S"
+      ],
+      "confusion_peers": [
+        "en_alpha_I",
+        "en_alpha_L"
+      ]
+    },
+    {
+      "id": "en_alpha_U",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u4",
+      "title": "アルファベット U",
+      "label": "U",
+      "target_char": "U",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": [
+        "en_alpha_V",
+        "en_alpha_O"
+      ]
+    },
+    {
+      "id": "en_alpha_V",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u4",
+      "title": "アルファベット V",
+      "label": "V",
+      "target_char": "V",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_U"
+      ],
+      "confusion_peers": [
+        "en_alpha_U",
+        "en_alpha_W"
+      ]
+    },
+    {
+      "id": "en_alpha_W",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u4",
+      "title": "アルファベット W",
+      "label": "W",
+      "target_char": "W",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_V"
+      ],
+      "confusion_peers": [
+        "en_alpha_M",
+        "en_alpha_V"
+      ]
+    },
+    {
+      "id": "en_alpha_X",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u4",
+      "title": "アルファベット X",
+      "label": "X",
+      "target_char": "X",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_W"
+      ],
+      "confusion_peers": [
+        "en_alpha_K",
+        "en_alpha_Y"
+      ]
+    },
+    {
+      "id": "en_alpha_Y",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u4",
+      "title": "アルファベット Y",
+      "label": "Y",
+      "target_char": "Y",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_X"
+      ],
+      "confusion_peers": [
+        "en_alpha_V",
+        "en_alpha_X"
+      ]
+    },
+    {
+      "id": "en_alpha_Z",
+      "subject_id": "english",
+      "layer": 1,
+      "unit_id": "en-u4",
+      "title": "アルファベット Z",
+      "label": "Z",
+      "target_char": "Z",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "en_alpha_Y"
+      ],
+      "confusion_peers": [
+        "en_alpha_S",
+        "en_alpha_N"
+      ]
+    },
+    {
+      "id": "math_num_zero",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u1",
+      "title": "0（なにもない）のいみ",
+      "label": "0のいみ",
+      "target_char": "0",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_num_compare",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u1",
+      "title": "どっちが おおきい？",
+      "label": "かずの だいしょう",
+      "target_char": "7",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_num_zero"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_ordinal",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u1",
+      "title": "なんばんめ（じゅんじょ）",
+      "label": "なんばんめ",
+      "target_char": "🐰",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_num_compare"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_comp_5",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u1",
+      "title": "あわせて 5",
+      "label": "5の ほすう",
+      "target_char": "2",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_ordinal"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_comp_10",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u1",
+      "title": "あわせて 10",
+      "label": "10の ほすう",
+      "target_char": "3",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_comp_5"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_add_1_2",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u2",
+      "title": "たしざん 1+2",
+      "label": "1 + 2",
+      "target_char": "3",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_add_2_3",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u2",
+      "title": "たしざん 2+3",
+      "label": "2 + 3",
+      "target_char": "5",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_add_1_2"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_add_4_3",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u2",
+      "title": "たしざん 4+3",
+      "label": "4 + 3",
+      "target_char": "7",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_add_2_3"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_add_6_3",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u2",
+      "title": "たしざん 6+3",
+      "label": "6 + 3",
+      "target_char": "9",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_add_4_3"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_add_7_5",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u2",
+      "title": "10をつくって たそう 7+5",
+      "label": "7 + 5",
+      "target_char": "12",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_add_6_3"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_sub_rem_5_2",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u3",
+      "title": "ひきざん（のこり）5-2",
+      "label": "のこり 5 - 2",
+      "target_char": "3",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_sub_rem_8_3",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u3",
+      "title": "ひきざん（のこり）8-3",
+      "label": "のこり 8 - 3",
+      "target_char": "5",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_sub_rem_5_2"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_sub_diff_7_4",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u3",
+      "title": "ひきざん（ちがい）7と4",
+      "label": "ちがい 7 と 4",
+      "target_char": "3",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_sub_rem_8_3"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "math_sub_diff_9_5",
+      "subject_id": "math",
+      "layer": 1,
+      "unit_id": "math-u3",
+      "title": "ひきざん（ちがい）9と5",
+      "label": "ちがい 9 と 5",
+      "target_char": "4",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "math_sub_diff_7_4"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "clock_short_3",
+      "subject_id": "clock",
+      "layer": 1,
+      "unit_id": "clock-u1",
+      "title": "みじかいはり 3じ",
+      "label": "3じ",
+      "target_char": "3じ",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": []
+    },
+    {
+      "id": "clock_short_6",
+      "subject_id": "clock",
+      "layer": 1,
+      "unit_id": "clock-u1",
+      "title": "みじかいはり 6じ",
+      "label": "6じ",
+      "target_char": "6じ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "clock_short_3"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "clock_half_3",
+      "subject_id": "clock",
+      "layer": 1,
+      "unit_id": "clock-u1",
+      "title": "3と4のあいだ（3じはん）",
+      "label": "3じはん",
+      "target_char": "3じはん",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "clock_short_6"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "clock_half_7",
+      "subject_id": "clock",
+      "layer": 1,
+      "unit_id": "clock-u1",
+      "title": "7と8のあいだ（7じはん）",
+      "label": "7じはん",
+      "target_char": "7じはん",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "clock_half_3"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "clock_half_10",
+      "subject_id": "clock",
+      "layer": 1,
+      "unit_id": "clock-u1",
+      "title": "10と11のあいだ（10じはん）",
+      "label": "10じはん",
+      "target_char": "10じはん",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "clock_half_7"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "read_dog_meat",
+      "subject_id": "reading",
+      "layer": 2,
+      "unit_id": "read-u1",
+      "title": "短文：いぬ が にく を たべる",
+      "label": "いぬが にくを たべる",
+      "target_char": "いぬ が にく を たべる",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "jp_hira_い",
+        "jp_hira_ぬ"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "read_cat_milk",
+      "subject_id": "reading",
+      "layer": 2,
+      "unit_id": "read-u1",
+      "title": "短文：ねこ が みるく を のむ",
+      "label": "ねこが みるくを のむ",
+      "target_char": "ねこ が みるく を のむ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "read_dog_meat"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "read_bird_sky",
+      "subject_id": "reading",
+      "layer": 2,
+      "unit_id": "read-u1",
+      "title": "短文：とり が そら を とぶ",
+      "label": "とりが そらを とぶ",
+      "target_char": "とり が そら を とぶ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "read_cat_milk"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "read_bear_apple",
+      "subject_id": "reading",
+      "layer": 2,
+      "unit_id": "read-u1",
+      "title": "短文：くま が りんご を もつ",
+      "label": "くまが りんごを もつ",
+      "target_char": "くま が りんご を もつ",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "read_bird_sky"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "think_increase_decrease",
+      "subject_id": "thinking",
+      "layer": 3,
+      "unit_id": "think-u1",
+      "title": "なんで ふえた・へった？",
+      "label": "ふえた？へった？",
+      "target_char": "ふえた？へった？",
+      "grade_wave": 1,
+      "prerequisite_ids": [],
+      "confusion_peers": []
+    },
+    {
+      "id": "think_clock_why_room",
+      "subject_id": "thinking",
+      "layer": 3,
+      "unit_id": "think-u1",
+      "title": "なぜ 3と4のあいだは 3じ？",
+      "label": "なぜ 3じのへや？",
+      "target_char": "なぜ 3じのへや？",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "think_increase_decrease"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "think_zero_add",
+      "subject_id": "thinking",
+      "layer": 3,
+      "unit_id": "think-u1",
+      "title": "0を たしても かわらないりゆう",
+      "label": "なぜ 0をたしても同じ？",
+      "target_char": "なぜ 0をたしても同じ？",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "think_clock_why_room"
+      ],
+      "confusion_peers": []
+    },
+    {
+      "id": "think_sentence_meaning",
+      "subject_id": "thinking",
+      "layer": 3,
+      "unit_id": "think-u1",
+      "title": "ことばの じゅんばん で かわるいみ",
+      "label": "だれが たべたの？",
+      "target_char": "だれが たべたの？",
+      "grade_wave": 1,
+      "prerequisite_ids": [
+        "think_zero_add"
+      ],
+      "confusion_peers": []
+    }
+  ]
+}

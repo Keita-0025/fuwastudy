@@ -1,0 +1,6298 @@
+{
+  "questions": [
+    {
+      "id": "q_jp_hira_あ_listen",
+      "skill_id": "jp_hira_あ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「あり」の さいしょの おとは どれ？",
+      "speak_text": "あ。あり の、あ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_あ.wav",
+      "audio_off": false,
+      "visual_emoji": "🐜",
+      "options": [
+        {
+          "id": "opt_あ",
+          "label": "あ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_お",
+          "label": "お",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_め",
+          "label": "め",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_い",
+          "label": "い",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_あ",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "あ<->お",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「あ」と「お」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "あ",
+          "peer_char": "お",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_あ_write",
+      "skill_id": "jp_hira_あ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「あ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "あ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_あ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐜",
+      "handwriting_char": "あ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "あ<->お",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「あ」と「お」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "あ",
+          "peer_char": "お",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_い_listen",
+      "skill_id": "jp_hira_い",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「いぬ」の さいしょの おとは どれ？",
+      "speak_text": "い。いぬ の、い。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_い.wav",
+      "audio_off": false,
+      "visual_emoji": "🐶",
+      "options": [
+        {
+          "id": "opt_い",
+          "label": "い",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_り",
+          "label": "り",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_こ",
+          "label": "こ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_い",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "い<->り",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「い」と「り」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "い",
+          "peer_char": "り",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_い_write",
+      "skill_id": "jp_hira_い",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「い」を ゆびで 大きく かいてみよう！",
+      "speak_text": "い を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_い_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐶",
+      "handwriting_char": "い",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "い<->り",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「い」と「り」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "い",
+          "peer_char": "り",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_う_listen",
+      "skill_id": "jp_hira_う",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「うさぎ」の さいしょの おとは どれ？",
+      "speak_text": "う。うさぎ の、う。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_う.wav",
+      "audio_off": false,
+      "visual_emoji": "🐰",
+      "options": [
+        {
+          "id": "opt_う",
+          "label": "う",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ら",
+          "label": "ら",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_つ",
+          "label": "つ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_う",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "う<->ら",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「う」と「ら」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "う",
+          "peer_char": "ら",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_う_write",
+      "skill_id": "jp_hira_う",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「う」を ゆびで 大きく かいてみよう！",
+      "speak_text": "う を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_う_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐰",
+      "handwriting_char": "う",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "う<->ら",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「う」と「ら」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "う",
+          "peer_char": "ら",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_え_listen",
+      "skill_id": "jp_hira_え",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「えんぴつ」の さいしょの おとは どれ？",
+      "speak_text": "え。えんぴつ の、え。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_え.wav",
+      "audio_off": false,
+      "visual_emoji": "✏️",
+      "options": [
+        {
+          "id": "opt_え",
+          "label": "え",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ん",
+          "label": "ん",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_そ",
+          "label": "そ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_え",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "え<->ん",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「え」と「ん」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "え",
+          "peer_char": "ん",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_え_write",
+      "skill_id": "jp_hira_え",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「え」を ゆびで 大きく かいてみよう！",
+      "speak_text": "え を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_え_write.wav",
+      "audio_off": false,
+      "visual_emoji": "✏️",
+      "handwriting_char": "え",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "え<->ん",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「え」と「ん」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "え",
+          "peer_char": "ん",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_お_listen",
+      "skill_id": "jp_hira_お",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「おにぎり」の さいしょの おとは どれ？",
+      "speak_text": "お。おにぎり の、お。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_お.wav",
+      "audio_off": false,
+      "visual_emoji": "🍙",
+      "options": [
+        {
+          "id": "opt_お",
+          "label": "お",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_あ",
+          "label": "あ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_す",
+          "label": "す",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_い",
+          "label": "い",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_お",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "お<->あ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「お」と「あ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "お",
+          "peer_char": "あ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_お_write",
+      "skill_id": "jp_hira_お",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「お」を ゆびで 大きく かいてみよう！",
+      "speak_text": "お を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_お_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🍙",
+      "handwriting_char": "お",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "お<->あ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「お」と「あ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "お",
+          "peer_char": "あ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_か_listen",
+      "skill_id": "jp_hira_か",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「かめ」の さいしょの おとは どれ？",
+      "speak_text": "か。かめ の、か。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_か.wav",
+      "audio_off": false,
+      "visual_emoji": "🐢",
+      "options": [
+        {
+          "id": "opt_か",
+          "label": "か",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_や",
+          "label": "や",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_あ",
+          "label": "あ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_い",
+          "label": "い",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_か",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "か<->や",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「か」と「や」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "か",
+          "peer_char": "や",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_か_write",
+      "skill_id": "jp_hira_か",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「か」を ゆびで 大きく かいてみよう！",
+      "speak_text": "か を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_か_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐢",
+      "handwriting_char": "か",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "か<->や",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「か」と「や」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "か",
+          "peer_char": "や",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_き_listen",
+      "skill_id": "jp_hira_き",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「きつね」の さいしょの おとは どれ？",
+      "speak_text": "き。きつね の、き。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_き.wav",
+      "audio_off": false,
+      "visual_emoji": "🦊",
+      "options": [
+        {
+          "id": "opt_き",
+          "label": "き",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_さ",
+          "label": "さ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ち",
+          "label": "ち",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_き",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "き<->さ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「き」と「さ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "き",
+          "peer_char": "さ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_き_write",
+      "skill_id": "jp_hira_き",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「き」を ゆびで 大きく かいてみよう！",
+      "speak_text": "き を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_き_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🦊",
+      "handwriting_char": "き",
+      "handwriting_guide": "trace",
+      "expected_strokes": 4,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "き<->さ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「き」と「さ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "き",
+          "peer_char": "さ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_く_listen",
+      "skill_id": "jp_hira_く",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「くま」の さいしょの おとは どれ？",
+      "speak_text": "く。くま の、く。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_く.wav",
+      "audio_off": false,
+      "visual_emoji": "🐻",
+      "options": [
+        {
+          "id": "opt_く",
+          "label": "く",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_へ",
+          "label": "へ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_し",
+          "label": "し",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_く",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "く<->へ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「く」と「へ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "く",
+          "peer_char": "へ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_く_write",
+      "skill_id": "jp_hira_く",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「く」を ゆびで 大きく かいてみよう！",
+      "speak_text": "く を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_く_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐻",
+      "handwriting_char": "く",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "く<->へ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「く」と「へ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "く",
+          "peer_char": "へ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_け_listen",
+      "skill_id": "jp_hira_け",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「けーき」の さいしょの おとは どれ？",
+      "speak_text": "け。けーき の、け。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_け.wav",
+      "audio_off": false,
+      "visual_emoji": "🍰",
+      "options": [
+        {
+          "id": "opt_け",
+          "label": "け",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_は",
+          "label": "は",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_に",
+          "label": "に",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_け",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "け<->は",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「け」と「は」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "け",
+          "peer_char": "は",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_け_write",
+      "skill_id": "jp_hira_け",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「け」を ゆびで 大きく かいてみよう！",
+      "speak_text": "け を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_け_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🍰",
+      "handwriting_char": "け",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "け<->は",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「け」と「は」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "け",
+          "peer_char": "は",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_こ_listen",
+      "skill_id": "jp_hira_こ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「こあら」の さいしょの おとは どれ？",
+      "speak_text": "こ。こあら の、こ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_こ.wav",
+      "audio_off": false,
+      "visual_emoji": "🐨",
+      "options": [
+        {
+          "id": "opt_こ",
+          "label": "こ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_い",
+          "label": "い",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_に",
+          "label": "に",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_こ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "こ<->い",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「こ」と「い」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "こ",
+          "peer_char": "い",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_こ_write",
+      "skill_id": "jp_hira_こ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「こ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "こ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_こ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐨",
+      "handwriting_char": "こ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "こ<->い",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「こ」と「い」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "こ",
+          "peer_char": "い",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_さ_listen",
+      "skill_id": "jp_hira_さ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「さくら」の さいしょの おとは どれ？",
+      "speak_text": "さ。さくら の、さ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_さ.wav",
+      "audio_off": false,
+      "visual_emoji": "🌸",
+      "options": [
+        {
+          "id": "opt_さ",
+          "label": "さ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_き",
+          "label": "き",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ち",
+          "label": "ち",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_さ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "さ<->き",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「さ」と「き」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "さ",
+          "peer_char": "き",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_さ_write",
+      "skill_id": "jp_hira_さ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「さ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "さ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_さ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🌸",
+      "handwriting_char": "さ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "さ<->き",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「さ」と「き」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "さ",
+          "peer_char": "き",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_し_listen",
+      "skill_id": "jp_hira_し",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「しか」の さいしょの おとは どれ？",
+      "speak_text": "し。しか の、し。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_し.wav",
+      "audio_off": false,
+      "visual_emoji": "🦌",
+      "options": [
+        {
+          "id": "opt_し",
+          "label": "し",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_つ",
+          "label": "つ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_く",
+          "label": "く",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_し",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "し<->つ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「し」と「つ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "し",
+          "peer_char": "つ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_し_write",
+      "skill_id": "jp_hira_し",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「し」を ゆびで 大きく かいてみよう！",
+      "speak_text": "し を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_し_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🦌",
+      "handwriting_char": "し",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "し<->つ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「し」と「つ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "し",
+          "peer_char": "つ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_す_listen",
+      "skill_id": "jp_hira_す",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「すいか」の さいしょの おとは どれ？",
+      "speak_text": "す。すいか の、す。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_す.wav",
+      "audio_off": false,
+      "visual_emoji": "🍉",
+      "options": [
+        {
+          "id": "opt_す",
+          "label": "す",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_む",
+          "label": "む",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_お",
+          "label": "お",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_す",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "す<->む",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「す」と「む」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "す",
+          "peer_char": "む",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_す_write",
+      "skill_id": "jp_hira_す",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「す」を ゆびで 大きく かいてみよう！",
+      "speak_text": "す を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_す_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🍉",
+      "handwriting_char": "す",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "す<->む",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「す」と「む」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "す",
+          "peer_char": "む",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_せ_listen",
+      "skill_id": "jp_hira_せ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「せみ」の さいしょの おとは どれ？",
+      "speak_text": "せ。せみ の、せ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_せ.wav",
+      "audio_off": false,
+      "visual_emoji": "🪲",
+      "options": [
+        {
+          "id": "opt_せ",
+          "label": "せ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_さ",
+          "label": "さ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_も",
+          "label": "も",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_せ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "せ<->さ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「せ」と「さ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "せ",
+          "peer_char": "さ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_せ_write",
+      "skill_id": "jp_hira_せ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「せ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "せ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_せ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🪲",
+      "handwriting_char": "せ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "せ<->さ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「せ」と「さ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "せ",
+          "peer_char": "さ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_そ_listen",
+      "skill_id": "jp_hira_そ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「そら」の さいしょの おとは どれ？",
+      "speak_text": "そ。そら の、そ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_そ.wav",
+      "audio_off": false,
+      "visual_emoji": "☁️",
+      "options": [
+        {
+          "id": "opt_そ",
+          "label": "そ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ろ",
+          "label": "ろ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_る",
+          "label": "る",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_そ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "そ<->ろ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「そ」と「ろ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "そ",
+          "peer_char": "ろ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_そ_write",
+      "skill_id": "jp_hira_そ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「そ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "そ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_そ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "☁️",
+      "handwriting_char": "そ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "そ<->ろ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「そ」と「ろ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "そ",
+          "peer_char": "ろ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_た_listen",
+      "skill_id": "jp_hira_た",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「たこ」の さいしょの おとは どれ？",
+      "speak_text": "た。たこ の、た。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_た.wav",
+      "audio_off": false,
+      "visual_emoji": "🐙",
+      "options": [
+        {
+          "id": "opt_た",
+          "label": "た",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_な",
+          "label": "な",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_に",
+          "label": "に",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_た",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "た<->な",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「た」と「な」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "た",
+          "peer_char": "な",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_た_write",
+      "skill_id": "jp_hira_た",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「た」を ゆびで 大きく かいてみよう！",
+      "speak_text": "た を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_た_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐙",
+      "handwriting_char": "た",
+      "handwriting_guide": "trace",
+      "expected_strokes": 4,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "た<->な",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「た」と「な」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "た",
+          "peer_char": "な",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ち_listen",
+      "skill_id": "jp_hira_ち",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「ちょうちょ」の さいしょの おとは どれ？",
+      "speak_text": "ち。ちょうちょ の、ち。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ち.wav",
+      "audio_off": false,
+      "visual_emoji": "🦋",
+      "options": [
+        {
+          "id": "opt_ち",
+          "label": "ち",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_さ",
+          "label": "さ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ら",
+          "label": "ら",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ち",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "ち<->さ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ち」と「さ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ち",
+          "peer_char": "さ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ち_write",
+      "skill_id": "jp_hira_ち",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ち」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ち を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ち_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🦋",
+      "handwriting_char": "ち",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ち<->さ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ち」と「さ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ち",
+          "peer_char": "さ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_つ_listen",
+      "skill_id": "jp_hira_つ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「つき」の さいしょの おとは どれ？",
+      "speak_text": "つ。つき の、つ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_つ.wav",
+      "audio_off": false,
+      "visual_emoji": "🌙",
+      "options": [
+        {
+          "id": "opt_つ",
+          "label": "つ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_し",
+          "label": "し",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_う",
+          "label": "う",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_つ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "つ<->し",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「つ」と「し」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "つ",
+          "peer_char": "し",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_つ_write",
+      "skill_id": "jp_hira_つ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「つ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "つ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_つ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🌙",
+      "handwriting_char": "つ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "つ<->し",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「つ」と「し」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "つ",
+          "peer_char": "し",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_て_listen",
+      "skill_id": "jp_hira_て",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「てんとうむし」の さいしょの おとは どれ？",
+      "speak_text": "て。てんとうむし の、て。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_て.wav",
+      "audio_off": false,
+      "visual_emoji": "🐞",
+      "options": [
+        {
+          "id": "opt_て",
+          "label": "て",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_と",
+          "label": "と",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_そ",
+          "label": "そ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_て",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "て<->と",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「て」と「と」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "て",
+          "peer_char": "と",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_て_write",
+      "skill_id": "jp_hira_て",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「て」を ゆびで 大きく かいてみよう！",
+      "speak_text": "て を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_て_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐞",
+      "handwriting_char": "て",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "て<->と",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「て」と「と」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "て",
+          "peer_char": "と",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_と_listen",
+      "skill_id": "jp_hira_と",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「とり」の さいしょの おとは どれ？",
+      "speak_text": "と。とり の、と。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_と.wav",
+      "audio_off": false,
+      "visual_emoji": "🐦",
+      "options": [
+        {
+          "id": "opt_と",
+          "label": "と",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_て",
+          "label": "て",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_こ",
+          "label": "こ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_と",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "と<->て",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「と」と「て」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "と",
+          "peer_char": "て",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_と_write",
+      "skill_id": "jp_hira_と",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「と」を ゆびで 大きく かいてみよう！",
+      "speak_text": "と を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_と_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐦",
+      "handwriting_char": "と",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "と<->て",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「と」と「て」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "と",
+          "peer_char": "て",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_な_listen",
+      "skill_id": "jp_hira_な",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「なす」の さいしょの おとは どれ？",
+      "speak_text": "な。なす の、な。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_な.wav",
+      "audio_off": false,
+      "visual_emoji": "🍆",
+      "options": [
+        {
+          "id": "opt_な",
+          "label": "な",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_た",
+          "label": "た",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_は",
+          "label": "は",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_な",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "な<->た",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「な」と「た」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "な",
+          "peer_char": "た",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_な_write",
+      "skill_id": "jp_hira_な",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「な」を ゆびで 大きく かいてみよう！",
+      "speak_text": "な を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_な_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🍆",
+      "handwriting_char": "な",
+      "handwriting_guide": "trace",
+      "expected_strokes": 4,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "な<->た",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「な」と「た」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "な",
+          "peer_char": "た",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_に_listen",
+      "skill_id": "jp_hira_に",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「にじ」の さいしょの おとは どれ？",
+      "speak_text": "に。にじ の、に。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_に.wav",
+      "audio_off": false,
+      "visual_emoji": "🌈",
+      "options": [
+        {
+          "id": "opt_に",
+          "label": "に",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_こ",
+          "label": "こ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_た",
+          "label": "た",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_に",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "に<->こ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「に」と「こ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "に",
+          "peer_char": "こ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_に_write",
+      "skill_id": "jp_hira_に",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「に」を ゆびで 大きく かいてみよう！",
+      "speak_text": "に を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_に_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🌈",
+      "handwriting_char": "に",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "に<->こ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「に」と「こ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "に",
+          "peer_char": "こ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ぬ_listen",
+      "skill_id": "jp_hira_ぬ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「ぬいぐるみ」の さいしょの おとは どれ？",
+      "speak_text": "ぬ。ぬいぐるみ の、ぬ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ぬ.wav",
+      "audio_off": false,
+      "visual_emoji": "🧸",
+      "options": [
+        {
+          "id": "opt_ぬ",
+          "label": "ぬ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_め",
+          "label": "め",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ね",
+          "label": "ね",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ぬ",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "ぬ<->め",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ぬ」と「め」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ぬ",
+          "peer_char": "め",
+          "hint_focus": "しっぽの くるん が あるかな？"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ぬ_write",
+      "skill_id": "jp_hira_ぬ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ぬ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ぬ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ぬ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🧸",
+      "handwriting_char": "ぬ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ぬ<->め",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ぬ」と「め」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ぬ",
+          "peer_char": "め",
+          "hint_focus": "しっぽの くるん が あるかな？"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ね_listen",
+      "skill_id": "jp_hira_ね",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「ねこ」の さいしょの おとは どれ？",
+      "speak_text": "ね。ねこ の、ね。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ね.wav",
+      "audio_off": false,
+      "visual_emoji": "🐱",
+      "options": [
+        {
+          "id": "opt_ね",
+          "label": "ね",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_れ",
+          "label": "れ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_わ",
+          "label": "わ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ね",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "ね<->れ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ね」と「れ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ね",
+          "peer_char": "れ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ね_write",
+      "skill_id": "jp_hira_ね",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ね」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ね を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ね_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐱",
+      "handwriting_char": "ね",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ね<->れ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ね」と「れ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ね",
+          "peer_char": "れ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_の_listen",
+      "skill_id": "jp_hira_の",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「のりまき」の さいしょの おとは どれ？",
+      "speak_text": "の。のりまき の、の。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_の.wav",
+      "audio_off": false,
+      "visual_emoji": "🍣",
+      "options": [
+        {
+          "id": "opt_の",
+          "label": "の",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_め",
+          "label": "め",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ぬ",
+          "label": "ぬ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_の",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "の<->め",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「の」と「め」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "の",
+          "peer_char": "め",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_の_write",
+      "skill_id": "jp_hira_の",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「の」を ゆびで 大きく かいてみよう！",
+      "speak_text": "の を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_の_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🍣",
+      "handwriting_char": "の",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "の<->め",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「の」と「め」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "の",
+          "peer_char": "め",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_は_listen",
+      "skill_id": "jp_hira_は",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「はな」の さいしょの おとは どれ？",
+      "speak_text": "は。はな の、は。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_は.wav",
+      "audio_off": false,
+      "visual_emoji": "🌼",
+      "options": [
+        {
+          "id": "opt_は",
+          "label": "は",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ほ",
+          "label": "ほ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ま",
+          "label": "ま",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_は",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "は<->ほ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「は」と「ほ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "は",
+          "peer_char": "ほ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_は_write",
+      "skill_id": "jp_hira_は",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「は」を ゆびで 大きく かいてみよう！",
+      "speak_text": "は を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_は_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🌼",
+      "handwriting_char": "は",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "は<->ほ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「は」と「ほ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "は",
+          "peer_char": "ほ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ひ_listen",
+      "skill_id": "jp_hira_ひ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「ひよこ」の さいしょの おとは どれ？",
+      "speak_text": "ひ。ひよこ の、ひ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ひ.wav",
+      "audio_off": false,
+      "visual_emoji": "🐤",
+      "options": [
+        {
+          "id": "opt_ひ",
+          "label": "ひ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_へ",
+          "label": "へ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_し",
+          "label": "し",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ひ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "ひ<->へ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ひ」と「へ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ひ",
+          "peer_char": "へ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ひ_write",
+      "skill_id": "jp_hira_ひ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ひ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ひ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ひ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐤",
+      "handwriting_char": "ひ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ひ<->へ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ひ」と「へ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ひ",
+          "peer_char": "へ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ふ_listen",
+      "skill_id": "jp_hira_ふ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「ふうせん」の さいしょの おとは どれ？",
+      "speak_text": "ふ。ふうせん の、ふ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ふ.wav",
+      "audio_off": false,
+      "visual_emoji": "🎈",
+      "options": [
+        {
+          "id": "opt_ふ",
+          "label": "ふ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_う",
+          "label": "う",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_あ",
+          "label": "あ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_い",
+          "label": "い",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ふ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "ふ<->う",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ふ」と「う」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ふ",
+          "peer_char": "う",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ふ_write",
+      "skill_id": "jp_hira_ふ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ふ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ふ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ふ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🎈",
+      "handwriting_char": "ふ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 4,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ふ<->う",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ふ」と「う」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ふ",
+          "peer_char": "う",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_へ_listen",
+      "skill_id": "jp_hira_へ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「へび」の さいしょの おとは どれ？",
+      "speak_text": "へ。へび の、へ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_へ.wav",
+      "audio_off": false,
+      "visual_emoji": "🐍",
+      "options": [
+        {
+          "id": "opt_へ",
+          "label": "へ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_く",
+          "label": "く",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ひ",
+          "label": "ひ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_へ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "へ<->く",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「へ」と「く」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "へ",
+          "peer_char": "く",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_へ_write",
+      "skill_id": "jp_hira_へ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「へ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "へ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_へ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐍",
+      "handwriting_char": "へ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "へ<->く",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「へ」と「く」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "へ",
+          "peer_char": "く",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ほ_listen",
+      "skill_id": "jp_hira_ほ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「ほし」の さいしょの おとは どれ？",
+      "speak_text": "ほ。ほし の、ほ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ほ.wav",
+      "audio_off": false,
+      "visual_emoji": "⭐",
+      "options": [
+        {
+          "id": "opt_ほ",
+          "label": "ほ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_は",
+          "label": "は",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ま",
+          "label": "ま",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ほ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "ほ<->は",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ほ」と「は」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ほ",
+          "peer_char": "は",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ほ_write",
+      "skill_id": "jp_hira_ほ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ほ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ほ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ほ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "⭐",
+      "handwriting_char": "ほ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 4,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ほ<->は",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ほ」と「は」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ほ",
+          "peer_char": "は",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ま_listen",
+      "skill_id": "jp_hira_ま",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「まかろん」の さいしょの おとは どれ？",
+      "speak_text": "ま。まかろん の、ま。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ま.wav",
+      "audio_off": false,
+      "visual_emoji": "🧁",
+      "options": [
+        {
+          "id": "opt_ま",
+          "label": "ま",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ほ",
+          "label": "ほ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_も",
+          "label": "も",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ま",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "ま<->ほ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ま」と「ほ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ま",
+          "peer_char": "ほ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ま_write",
+      "skill_id": "jp_hira_ま",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ま」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ま を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ま_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🧁",
+      "handwriting_char": "ま",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ま<->ほ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ま」と「ほ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ま",
+          "peer_char": "ほ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_み_listen",
+      "skill_id": "jp_hira_み",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「みかん」の さいしょの おとは どれ？",
+      "speak_text": "み。みかん の、み。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_み.wav",
+      "audio_off": false,
+      "visual_emoji": "🍊",
+      "options": [
+        {
+          "id": "opt_み",
+          "label": "み",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_む",
+          "label": "む",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_す",
+          "label": "す",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_み",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "み<->む",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「み」と「む」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "み",
+          "peer_char": "む",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_み_write",
+      "skill_id": "jp_hira_み",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「み」を ゆびで 大きく かいてみよう！",
+      "speak_text": "み を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_み_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🍊",
+      "handwriting_char": "み",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "み<->む",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「み」と「む」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "み",
+          "peer_char": "む",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_む_listen",
+      "skill_id": "jp_hira_む",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「むし」の さいしょの おとは どれ？",
+      "speak_text": "む。むし の、む。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_む.wav",
+      "audio_off": false,
+      "visual_emoji": "🐛",
+      "options": [
+        {
+          "id": "opt_む",
+          "label": "む",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_す",
+          "label": "す",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_み",
+          "label": "み",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_む",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "む<->す",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「む」と「す」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "む",
+          "peer_char": "す",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_む_write",
+      "skill_id": "jp_hira_む",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「む」を ゆびで 大きく かいてみよう！",
+      "speak_text": "む を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_む_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐛",
+      "handwriting_char": "む",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "む<->す",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「む」と「す」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "む",
+          "peer_char": "す",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_め_listen",
+      "skill_id": "jp_hira_め",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「めがね」の さいしょの おとは どれ？",
+      "speak_text": "め。めがね の、め。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_め.wav",
+      "audio_off": false,
+      "visual_emoji": "👓",
+      "options": [
+        {
+          "id": "opt_め",
+          "label": "め",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ぬ",
+          "label": "ぬ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_の",
+          "label": "の",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_め",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "め<->ぬ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「め」と「ぬ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "め",
+          "peer_char": "ぬ",
+          "hint_focus": "しっぽの くるん が あるかな？"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_め_write",
+      "skill_id": "jp_hira_め",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「め」を ゆびで 大きく かいてみよう！",
+      "speak_text": "め を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_め_write.wav",
+      "audio_off": false,
+      "visual_emoji": "👓",
+      "handwriting_char": "め",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "め<->ぬ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「め」と「ぬ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "め",
+          "peer_char": "ぬ",
+          "hint_focus": "しっぽの くるん が あるかな？"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_も_listen",
+      "skill_id": "jp_hira_も",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「もも」の さいしょの おとは どれ？",
+      "speak_text": "も。もも の、も。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_も.wav",
+      "audio_off": false,
+      "visual_emoji": "🍑",
+      "options": [
+        {
+          "id": "opt_も",
+          "label": "も",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ま",
+          "label": "ま",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_せ",
+          "label": "せ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_も",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "も<->ま",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「も」と「ま」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "も",
+          "peer_char": "ま",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_も_write",
+      "skill_id": "jp_hira_も",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「も」を ゆびで 大きく かいてみよう！",
+      "speak_text": "も を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_も_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🍑",
+      "handwriting_char": "も",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "も<->ま",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「も」と「ま」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "も",
+          "peer_char": "ま",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_や_listen",
+      "skill_id": "jp_hira_や",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「やま」の さいしょの おとは どれ？",
+      "speak_text": "や。やま の、や。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_や.wav",
+      "audio_off": false,
+      "visual_emoji": "⛰️",
+      "options": [
+        {
+          "id": "opt_や",
+          "label": "や",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_か",
+          "label": "か",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ゆ",
+          "label": "ゆ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_や",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "や<->か",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「や」と「か」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "や",
+          "peer_char": "か",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_や_write",
+      "skill_id": "jp_hira_や",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「や」を ゆびで 大きく かいてみよう！",
+      "speak_text": "や を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_や_write.wav",
+      "audio_off": false,
+      "visual_emoji": "⛰️",
+      "handwriting_char": "や",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "や<->か",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「や」と「か」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "や",
+          "peer_char": "か",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ゆ_listen",
+      "skill_id": "jp_hira_ゆ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「ゆきだるま」の さいしょの おとは どれ？",
+      "speak_text": "ゆ。ゆきだるま の、ゆ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ゆ.wav",
+      "audio_off": false,
+      "visual_emoji": "⛄",
+      "options": [
+        {
+          "id": "opt_ゆ",
+          "label": "ゆ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_や",
+          "label": "や",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ぬ",
+          "label": "ぬ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ゆ",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "ゆ<->や",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ゆ」と「や」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ゆ",
+          "peer_char": "や",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ゆ_write",
+      "skill_id": "jp_hira_ゆ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ゆ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ゆ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ゆ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "⛄",
+      "handwriting_char": "ゆ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ゆ<->や",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ゆ」と「や」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ゆ",
+          "peer_char": "や",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_よ_listen",
+      "skill_id": "jp_hira_よ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「よっと」の さいしょの おとは どれ？",
+      "speak_text": "よ。よっと の、よ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_よ.wav",
+      "audio_off": false,
+      "visual_emoji": "⛵",
+      "options": [
+        {
+          "id": "opt_よ",
+          "label": "よ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ま",
+          "label": "ま",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_は",
+          "label": "は",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_よ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "よ<->ま",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「よ」と「ま」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "よ",
+          "peer_char": "ま",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_よ_write",
+      "skill_id": "jp_hira_よ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「よ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "よ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_よ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "⛵",
+      "handwriting_char": "よ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "よ<->ま",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「よ」と「ま」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "よ",
+          "peer_char": "ま",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ら_listen",
+      "skill_id": "jp_hira_ら",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「らいおん」の さいしょの おとは どれ？",
+      "speak_text": "ら。らいおん の、ら。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ら.wav",
+      "audio_off": false,
+      "visual_emoji": "🦁",
+      "options": [
+        {
+          "id": "opt_ら",
+          "label": "ら",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ち",
+          "label": "ち",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_う",
+          "label": "う",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ら",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "ら<->ち",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ら」と「ち」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ら",
+          "peer_char": "ち",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ら_write",
+      "skill_id": "jp_hira_ら",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ら」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ら を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ら_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🦁",
+      "handwriting_char": "ら",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ら<->ち",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ら」と「ち」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ら",
+          "peer_char": "ち",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_り_listen",
+      "skill_id": "jp_hira_り",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「りんご」の さいしょの おとは どれ？",
+      "speak_text": "り。りんご の、り。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_り.wav",
+      "audio_off": false,
+      "visual_emoji": "🍎",
+      "options": [
+        {
+          "id": "opt_り",
+          "label": "り",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_い",
+          "label": "い",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_け",
+          "label": "け",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_り",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "り<->い",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「り」と「い」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "り",
+          "peer_char": "い",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_り_write",
+      "skill_id": "jp_hira_り",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「り」を ゆびで 大きく かいてみよう！",
+      "speak_text": "り を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_り_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🍎",
+      "handwriting_char": "り",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "り<->い",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「り」と「い」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "り",
+          "peer_char": "い",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_る_listen",
+      "skill_id": "jp_hira_る",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「るびー」の さいしょの おとは どれ？",
+      "speak_text": "る。るびー の、る。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_る.wav",
+      "audio_off": false,
+      "visual_emoji": "💎",
+      "options": [
+        {
+          "id": "opt_る",
+          "label": "る",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ろ",
+          "label": "ろ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_そ",
+          "label": "そ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_る",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "る<->ろ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「る」と「ろ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "る",
+          "peer_char": "ろ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_る_write",
+      "skill_id": "jp_hira_る",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「る」を ゆびで 大きく かいてみよう！",
+      "speak_text": "る を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_る_write.wav",
+      "audio_off": false,
+      "visual_emoji": "💎",
+      "handwriting_char": "る",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "る<->ろ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「る」と「ろ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "る",
+          "peer_char": "ろ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_れ_listen",
+      "skill_id": "jp_hira_れ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「れもん」の さいしょの おとは どれ？",
+      "speak_text": "れ。れもん の、れ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_れ.wav",
+      "audio_off": false,
+      "visual_emoji": "🍋",
+      "options": [
+        {
+          "id": "opt_れ",
+          "label": "れ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ね",
+          "label": "ね",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_わ",
+          "label": "わ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_れ",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "れ<->ね",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「れ」と「ね」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "れ",
+          "peer_char": "ね",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_れ_write",
+      "skill_id": "jp_hira_れ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「れ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "れ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_れ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🍋",
+      "handwriting_char": "れ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "れ<->ね",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「れ」と「ね」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "れ",
+          "peer_char": "ね",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ろ_listen",
+      "skill_id": "jp_hira_ろ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「ろぼっと」の さいしょの おとは どれ？",
+      "speak_text": "ろ。ろぼっと の、ろ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ろ.wav",
+      "audio_off": false,
+      "visual_emoji": "🤖",
+      "options": [
+        {
+          "id": "opt_ろ",
+          "label": "ろ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_る",
+          "label": "る",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_そ",
+          "label": "そ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ろ",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "ろ<->る",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ろ」と「る」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ろ",
+          "peer_char": "る",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ろ_write",
+      "skill_id": "jp_hira_ろ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ろ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ろ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ろ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🤖",
+      "handwriting_char": "ろ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ろ<->る",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ろ」と「る」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ろ",
+          "peer_char": "る",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_わ_listen",
+      "skill_id": "jp_hira_わ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「わに」の さいしょの おとは どれ？",
+      "speak_text": "わ。わに の、わ。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_わ.wav",
+      "audio_off": false,
+      "visual_emoji": "🐊",
+      "options": [
+        {
+          "id": "opt_わ",
+          "label": "わ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_れ",
+          "label": "れ",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_ね",
+          "label": "ね",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_わ",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "わ<->れ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「わ」と「れ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "わ",
+          "peer_char": "れ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_わ_write",
+      "skill_id": "jp_hira_わ",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「わ」を ゆびで 大きく かいてみよう！",
+      "speak_text": "わ を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_わ_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐊",
+      "handwriting_char": "わ",
+      "handwriting_guide": "trace",
+      "expected_strokes": 2,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "わ<->れ",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「わ」と「れ」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "わ",
+          "peer_char": "れ",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_を_listen",
+      "skill_id": "jp_hira_を",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「を（つなぎ）」の さいしょの おとは どれ？",
+      "speak_text": "を。を（つなぎ） の、を。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_を.wav",
+      "audio_off": false,
+      "visual_emoji": "🎀",
+      "options": [
+        {
+          "id": "opt_を",
+          "label": "を",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_ち",
+          "label": "ち",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_お",
+          "label": "お",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_を",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "を<->ち",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「を」と「ち」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "を",
+          "peer_char": "ち",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_を_write",
+      "skill_id": "jp_hira_を",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「を」を ゆびで 大きく かいてみよう！",
+      "speak_text": "を を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_を_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🎀",
+      "handwriting_char": "を",
+      "handwriting_guide": "trace",
+      "expected_strokes": 3,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "を<->ち",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「を」と「ち」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "を",
+          "peer_char": "ち",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ん_listen",
+      "skill_id": "jp_hira_ん",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "「ぱんだの ん」の さいしょの おとは どれ？",
+      "speak_text": "ん。ぱんだの ん の、ん。どれかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ん.wav",
+      "audio_off": false,
+      "visual_emoji": "🐼",
+      "options": [
+        {
+          "id": "opt_ん",
+          "label": "ん",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_え",
+          "label": "え",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_く",
+          "label": "く",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_あ",
+          "label": "あ",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_ん",
+      "difficulty_tag": "basic_char",
+      "confusion_pair_key": "ん<->え",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ん」と「え」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ん",
+          "peer_char": "え",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_jp_hira_ん_write",
+      "skill_id": "jp_hira_ん",
+      "subject_id": "japanese",
+      "layer": 1,
+      "format": "handwriting",
+      "prompt": "「ん」を ゆびで 大きく かいてみよう！",
+      "speak_text": "ん を ゆびで かいてみよう。ぜんぶ かけたら できた を おしてね。",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/jp_hira_ん_write.wav",
+      "audio_off": false,
+      "visual_emoji": "🐼",
+      "handwriting_char": "ん",
+      "handwriting_guide": "trace",
+      "expected_strokes": 1,
+      "options": [
+        {
+          "id": "handwriting_pass",
+          "label": "できた！",
+          "emoji": "✨"
+        }
+      ],
+      "answer_id": "handwriting_pass",
+      "difficulty_tag": "handwriting",
+      "confusion_pair_key": "ん<->え",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "「ん」と「え」をかさねて、ちがいを ゆびで みつけよう！",
+        "data": {
+          "target_char": "ん",
+          "peer_char": "え",
+          "hint_focus": "はね や まがりかた を みてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_A_phonics",
+      "skill_id": "en_alpha_A",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "a, apple! Which letter makes the sound for Apple?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_A.wav",
+      "audio_off": false,
+      "visual_emoji": "🍎",
+      "options": [
+        {
+          "id": "opt_A",
+          "label": "A",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_H",
+          "label": "H",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_V",
+          "label": "V",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_B",
+          "label": "B",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_A",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "A<->H",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "A と H を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "A",
+          "peer_char": "H",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_B_phonics",
+      "skill_id": "en_alpha_B",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "b, bear! Which letter makes the sound for Bear?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_B.wav",
+      "audio_off": false,
+      "visual_emoji": "🐻",
+      "options": [
+        {
+          "id": "opt_B",
+          "label": "B",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_D",
+          "label": "D",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_P",
+          "label": "P",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_B",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "B<->D",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "B と D を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "B",
+          "peer_char": "D",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_C_phonics",
+      "skill_id": "en_alpha_C",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "c, cat! Which letter makes the sound for Cat?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_C.wav",
+      "audio_off": false,
+      "visual_emoji": "🐱",
+      "options": [
+        {
+          "id": "opt_C",
+          "label": "C",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_G",
+          "label": "G",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_O",
+          "label": "O",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_C",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "C<->G",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "C と G を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "C",
+          "peer_char": "G",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_D_phonics",
+      "skill_id": "en_alpha_D",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "d, dog! Which letter makes the sound for Dog?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_D.wav",
+      "audio_off": false,
+      "visual_emoji": "🐶",
+      "options": [
+        {
+          "id": "opt_D",
+          "label": "D",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_B",
+          "label": "B",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_O",
+          "label": "O",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_D",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "D<->B",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "D と B を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "D",
+          "peer_char": "B",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_E_phonics",
+      "skill_id": "en_alpha_E",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "e, elephant! Which letter makes the sound for Elephant?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_E.wav",
+      "audio_off": false,
+      "visual_emoji": "🐘",
+      "options": [
+        {
+          "id": "opt_E",
+          "label": "E",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_F",
+          "label": "F",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_B",
+          "label": "B",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_E",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "E<->F",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "E と F を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "E",
+          "peer_char": "F",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_F_phonics",
+      "skill_id": "en_alpha_F",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "f, fox! Which letter makes the sound for Fox?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_F.wav",
+      "audio_off": false,
+      "visual_emoji": "🦊",
+      "options": [
+        {
+          "id": "opt_F",
+          "label": "F",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_E",
+          "label": "E",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_P",
+          "label": "P",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_F",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "F<->E",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "F と E を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "F",
+          "peer_char": "E",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_G_phonics",
+      "skill_id": "en_alpha_G",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "g, giraffe! Which letter makes the sound for Giraffe?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_G.wav",
+      "audio_off": false,
+      "visual_emoji": "🦒",
+      "options": [
+        {
+          "id": "opt_G",
+          "label": "G",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_C",
+          "label": "C",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_Q",
+          "label": "Q",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_G",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "G<->C",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "G と C を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "G",
+          "peer_char": "C",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_H_phonics",
+      "skill_id": "en_alpha_H",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "h, hat! Which letter makes the sound for Hat?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_H.wav",
+      "audio_off": false,
+      "visual_emoji": "👒",
+      "options": [
+        {
+          "id": "opt_H",
+          "label": "H",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_N",
+          "label": "N",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_A",
+          "label": "A",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_B",
+          "label": "B",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_H",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "H<->N",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "H と N を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "H",
+          "peer_char": "N",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_I_phonics",
+      "skill_id": "en_alpha_I",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "i, igloo! Which letter makes the sound for Igloo?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_I.wav",
+      "audio_off": false,
+      "visual_emoji": "🧊",
+      "options": [
+        {
+          "id": "opt_I",
+          "label": "I",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_L",
+          "label": "L",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_T",
+          "label": "T",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_I",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "I<->L",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "I と L を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "I",
+          "peer_char": "L",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_J_phonics",
+      "skill_id": "en_alpha_J",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "j, jam! Which letter makes the sound for Jam?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_J.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓",
+      "options": [
+        {
+          "id": "opt_J",
+          "label": "J",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_I",
+          "label": "I",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_L",
+          "label": "L",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_J",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "J<->I",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "J と I を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "J",
+          "peer_char": "I",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_K_phonics",
+      "skill_id": "en_alpha_K",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "k, kite! Which letter makes the sound for Kite?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_K.wav",
+      "audio_off": false,
+      "visual_emoji": "🪁",
+      "options": [
+        {
+          "id": "opt_K",
+          "label": "K",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_X",
+          "label": "X",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_R",
+          "label": "R",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_K",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "K<->X",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "K と X を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "K",
+          "peer_char": "X",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_L_phonics",
+      "skill_id": "en_alpha_L",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "l, lion! Which letter makes the sound for Lion?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_L.wav",
+      "audio_off": false,
+      "visual_emoji": "🦁",
+      "options": [
+        {
+          "id": "opt_L",
+          "label": "L",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_I",
+          "label": "I",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_T",
+          "label": "T",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_L",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "L<->I",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "L と I を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "L",
+          "peer_char": "I",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_M_phonics",
+      "skill_id": "en_alpha_M",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "m, moon! Which letter makes the sound for Moon?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_M.wav",
+      "audio_off": false,
+      "visual_emoji": "🌙",
+      "options": [
+        {
+          "id": "opt_M",
+          "label": "M",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_N",
+          "label": "N",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_W",
+          "label": "W",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_M",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "M<->N",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "M と N を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "M",
+          "peer_char": "N",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_N_phonics",
+      "skill_id": "en_alpha_N",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "n, nest! Which letter makes the sound for Nest?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_N.wav",
+      "audio_off": false,
+      "visual_emoji": "🪺",
+      "options": [
+        {
+          "id": "opt_N",
+          "label": "N",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_M",
+          "label": "M",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_H",
+          "label": "H",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_N",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "N<->M",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "N と M を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "N",
+          "peer_char": "M",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_O_phonics",
+      "skill_id": "en_alpha_O",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "o, octopus! Which letter makes the sound for Octopus?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_O.wav",
+      "audio_off": false,
+      "visual_emoji": "🐙",
+      "options": [
+        {
+          "id": "opt_O",
+          "label": "O",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_Q",
+          "label": "Q",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_C",
+          "label": "C",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_O",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "O<->Q",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "O と Q を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "O",
+          "peer_char": "Q",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_P_phonics",
+      "skill_id": "en_alpha_P",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "p, panda! Which letter makes the sound for Panda?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_P.wav",
+      "audio_off": false,
+      "visual_emoji": "🐼",
+      "options": [
+        {
+          "id": "opt_P",
+          "label": "P",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_Q",
+          "label": "Q",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_B",
+          "label": "B",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_P",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "P<->Q",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "P と Q を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "P",
+          "peer_char": "Q",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_Q_phonics",
+      "skill_id": "en_alpha_Q",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "q, queen! Which letter makes the sound for Queen?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_Q.wav",
+      "audio_off": false,
+      "visual_emoji": "👑",
+      "options": [
+        {
+          "id": "opt_Q",
+          "label": "Q",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_O",
+          "label": "O",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_P",
+          "label": "P",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_Q",
+      "difficulty_tag": "confusable_pair",
+      "confusion_pair_key": "Q<->O",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "Q と O を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "Q",
+          "peer_char": "O",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_R_phonics",
+      "skill_id": "en_alpha_R",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "r, rabbit! Which letter makes the sound for Rabbit?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_R.wav",
+      "audio_off": false,
+      "visual_emoji": "🐰",
+      "options": [
+        {
+          "id": "opt_R",
+          "label": "R",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_P",
+          "label": "P",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_B",
+          "label": "B",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_R",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "R<->P",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "R と P を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "R",
+          "peer_char": "P",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_S_phonics",
+      "skill_id": "en_alpha_S",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "s, sun! Which letter makes the sound for Sun?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_S.wav",
+      "audio_off": false,
+      "visual_emoji": "☀️",
+      "options": [
+        {
+          "id": "opt_S",
+          "label": "S",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_Z",
+          "label": "Z",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_C",
+          "label": "C",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_S",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "S<->Z",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "S と Z を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "S",
+          "peer_char": "Z",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_T_phonics",
+      "skill_id": "en_alpha_T",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "t, tiger! Which letter makes the sound for Tiger?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_T.wav",
+      "audio_off": false,
+      "visual_emoji": "🐯",
+      "options": [
+        {
+          "id": "opt_T",
+          "label": "T",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_I",
+          "label": "I",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_L",
+          "label": "L",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_T",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "T<->I",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "T と I を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "T",
+          "peer_char": "I",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_U_phonics",
+      "skill_id": "en_alpha_U",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "u, umbrella! Which letter makes the sound for Umbrella?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_U.wav",
+      "audio_off": false,
+      "visual_emoji": "☂️",
+      "options": [
+        {
+          "id": "opt_U",
+          "label": "U",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_V",
+          "label": "V",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_O",
+          "label": "O",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_U",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "U<->V",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "U と V を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "U",
+          "peer_char": "V",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_V_phonics",
+      "skill_id": "en_alpha_V",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "v, violin! Which letter makes the sound for Violin?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_V.wav",
+      "audio_off": false,
+      "visual_emoji": "🎻",
+      "options": [
+        {
+          "id": "opt_V",
+          "label": "V",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_U",
+          "label": "U",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_W",
+          "label": "W",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_V",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "V<->U",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "V と U を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "V",
+          "peer_char": "U",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_W_phonics",
+      "skill_id": "en_alpha_W",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "w, whale! Which letter makes the sound for Whale?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_W.wav",
+      "audio_off": false,
+      "visual_emoji": "🐳",
+      "options": [
+        {
+          "id": "opt_W",
+          "label": "W",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_M",
+          "label": "M",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_V",
+          "label": "V",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_W",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "W<->M",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "W と M を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "W",
+          "peer_char": "M",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_X_phonics",
+      "skill_id": "en_alpha_X",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "x, x-ray! Which letter makes the sound for X-ray?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_X.wav",
+      "audio_off": false,
+      "visual_emoji": "🦴",
+      "options": [
+        {
+          "id": "opt_X",
+          "label": "X",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_K",
+          "label": "K",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_Y",
+          "label": "Y",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_X",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "X<->K",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "X と K を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "X",
+          "peer_char": "K",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_Y_phonics",
+      "skill_id": "en_alpha_Y",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "y, yo-yo! Which letter makes the sound for Yo-yo?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_Y.wav",
+      "audio_off": false,
+      "visual_emoji": "🪀",
+      "options": [
+        {
+          "id": "opt_Y",
+          "label": "Y",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_V",
+          "label": "V",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_X",
+          "label": "X",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_Y",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "Y<->V",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "Y と V を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "Y",
+          "peer_char": "V",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_en_alpha_Z_phonics",
+      "skill_id": "en_alpha_Z",
+      "subject_id": "english",
+      "layer": 1,
+      "format": "audio_choice",
+      "prompt": "おとを きいて アルファベットを えらぼう！",
+      "speak_text": "z, zebra! Which letter makes the sound for Zebra?",
+      "speak_lang": "en-US",
+      "audio_url": "/content/audio/en/en_alpha_Z.wav",
+      "audio_off": false,
+      "visual_emoji": "🦓",
+      "options": [
+        {
+          "id": "opt_Z",
+          "label": "Z",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_S",
+          "label": "S",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_N",
+          "label": "N",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_A",
+          "label": "A",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_Z",
+      "difficulty_tag": "phonics",
+      "confusion_pair_key": "Z<->S",
+      "discovery": {
+        "type": "hiragana_overlay",
+        "prompt": "Z と S を かさねて、かたちの ちがいを みつけよう！",
+        "data": {
+          "target_char": "Z",
+          "peer_char": "S",
+          "hint_focus": "まるの むき や せんの かず を みくらべてみよう！"
+        }
+      }
+    },
+    {
+      "id": "q_math_num_zero",
+      "skill_id": "math_num_zero",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "おさらの いちごを ぜんぶ たべたら のこりは いくつ？",
+      "speak_text": "おさらの いちごを ぜんぶ たべたら、のこりは いくつ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_num_zero.wav",
+      "audio_off": false,
+      "visual_emoji": "🍽️",
+      "options": [
+        {
+          "id": "opt_0",
+          "label": "0",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_1",
+          "label": "1",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_2",
+          "label": "2",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_3",
+          "label": "3",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_0",
+      "difficulty_tag": "number_sense",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 7,
+          "right_count": 5,
+          "box_capacity": 10,
+          "answer_text": "0"
+        }
+      }
+    },
+    {
+      "id": "q_math_num_compare",
+      "skill_id": "math_num_compare",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "7 と 4、かずが おおきいのは どっち？",
+      "speak_text": "なな と よん。かずが おおきいのは どっち かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_num_compare.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓",
+      "options": [
+        {
+          "id": "opt_7",
+          "label": "7",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_4",
+          "label": "4",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_3",
+          "label": "3",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_5",
+          "label": "5",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_7",
+      "difficulty_tag": "number_sense",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 7,
+          "right_count": 5,
+          "box_capacity": 10,
+          "answer_text": "7"
+        }
+      }
+    },
+    {
+      "id": "q_math_ordinal",
+      "skill_id": "math_ordinal",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "🐶🐱🐰🐻 の ひだりから 3ばんめ は だれ？",
+      "speak_text": "いぬ、ねこ、うさぎ、くま。ひだりから さんばんめ は だれ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_ordinal.wav",
+      "audio_off": false,
+      "visual_emoji": "🐶🐱🐰🐻",
+      "options": [
+        {
+          "id": "opt_🐰",
+          "label": "🐰",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_🐶",
+          "label": "🐶",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_🐱",
+          "label": "🐱",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_🐻",
+          "label": "🐻",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_🐰",
+      "difficulty_tag": "ordinal",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 3,
+          "right_count": 5,
+          "box_capacity": 10,
+          "answer_text": "🐰"
+        }
+      }
+    },
+    {
+      "id": "q_math_comp_5",
+      "skill_id": "math_comp_5",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "いちごが 3こ あるよ。あと いくつで 5こ に なる？",
+      "speak_text": "いちごが さんこ あるよ。あと いくつで ごこ に なるかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_comp_5.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓🍓🍓",
+      "options": [
+        {
+          "id": "opt_2",
+          "label": "2",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_1",
+          "label": "1",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_3",
+          "label": "3",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_4",
+          "label": "4",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_2",
+      "difficulty_tag": "complement_5",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 3,
+          "right_count": 2,
+          "box_capacity": 5,
+          "answer_text": "2"
+        }
+      }
+    },
+    {
+      "id": "q_math_comp_10",
+      "skill_id": "math_comp_10",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "いちごが 7こ あるよ。あと いくつで 10の はこが まんたん？",
+      "speak_text": "いちごが ななこ あるよ。あと いくつで じゅうの はこが まんたん に なるかな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_comp_10.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓×7",
+      "options": [
+        {
+          "id": "opt_3",
+          "label": "3",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_2",
+          "label": "2",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_4",
+          "label": "4",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_5",
+          "label": "5",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_3",
+      "difficulty_tag": "complement_10",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 7,
+          "right_count": 3,
+          "box_capacity": 10,
+          "answer_text": "3"
+        }
+      }
+    },
+    {
+      "id": "q_math_add_1_2",
+      "skill_id": "math_add_1_2",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "1 + 2 = ？",
+      "speak_text": "いち たす に は、いくつ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_add_1_2.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓 + 🍓🍓",
+      "options": [
+        {
+          "id": "opt_3",
+          "label": "3",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_2",
+          "label": "2",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_4",
+          "label": "4",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_5",
+          "label": "5",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_3",
+      "difficulty_tag": "sum_le_5",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 1,
+          "right_count": 2,
+          "box_capacity": 5,
+          "answer_text": "3"
+        }
+      }
+    },
+    {
+      "id": "q_math_add_2_3",
+      "skill_id": "math_add_2_3",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "2 + 3 = ？",
+      "speak_text": "に たす さん は、いくつ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_add_2_3.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓🍓 + 🍓🍓🍓",
+      "options": [
+        {
+          "id": "opt_5",
+          "label": "5",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_4",
+          "label": "4",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_6",
+          "label": "6",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_3",
+          "label": "3",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_5",
+      "difficulty_tag": "sum_le_5",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 2,
+          "right_count": 3,
+          "box_capacity": 5,
+          "answer_text": "5"
+        }
+      }
+    },
+    {
+      "id": "q_math_add_4_3",
+      "skill_id": "math_add_4_3",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "4 + 3 = ？",
+      "speak_text": "よん たす さん は、いくつ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_add_4_3.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓×4 + 🍓×3",
+      "options": [
+        {
+          "id": "opt_7",
+          "label": "7",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_6",
+          "label": "6",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_8",
+          "label": "8",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_5",
+          "label": "5",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_7",
+      "difficulty_tag": "sum_ge_6",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 4,
+          "right_count": 3,
+          "box_capacity": 10,
+          "answer_text": "7"
+        }
+      }
+    },
+    {
+      "id": "q_math_add_6_3",
+      "skill_id": "math_add_6_3",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "6 + 3 = ？",
+      "speak_text": "ろく たす さん は、いくつ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_add_6_3.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓×6 + 🍓×3",
+      "options": [
+        {
+          "id": "opt_9",
+          "label": "9",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_8",
+          "label": "8",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_10",
+          "label": "10",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_7",
+          "label": "7",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_9",
+      "difficulty_tag": "sum_ge_6",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 6,
+          "right_count": 3,
+          "box_capacity": 10,
+          "answer_text": "9"
+        }
+      }
+    },
+    {
+      "id": "q_math_add_7_5",
+      "skill_id": "math_add_7_5",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "7 + 5 = ？",
+      "speak_text": "なな たす ご は、いくつ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_add_7_5.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓×7 + 🍓×5",
+      "options": [
+        {
+          "id": "opt_12",
+          "label": "12",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_11",
+          "label": "11",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_13",
+          "label": "13",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_10",
+          "label": "10",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_12",
+      "difficulty_tag": "sum_ge_6",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 7,
+          "right_count": 5,
+          "box_capacity": 10,
+          "answer_text": "12"
+        }
+      }
+    },
+    {
+      "id": "q_math_sub_rem_5_2",
+      "skill_id": "math_sub_rem_5_2",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "いちごが 5こ ありました。2こ たべると のこりは いくつ？",
+      "speak_text": "いちごが ごこ ありました。にこ たべると、のこりは いくつ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_sub_rem_5_2.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓×5 − 2",
+      "options": [
+        {
+          "id": "opt_3",
+          "label": "3",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_2",
+          "label": "2",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_4",
+          "label": "4",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_1",
+          "label": "1",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_3",
+      "difficulty_tag": "sub_remain",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 5,
+          "right_count": 2,
+          "box_capacity": 5,
+          "answer_text": "3"
+        }
+      }
+    },
+    {
+      "id": "q_math_sub_rem_8_3",
+      "skill_id": "math_sub_rem_8_3",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "ふうせんが 8こ ありました。3こ とんでいくと のこりは？",
+      "speak_text": "ふうせんが はっこ ありました。さんこ とんでいくと、のこりは いくつ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_sub_rem_8_3.wav",
+      "audio_off": false,
+      "visual_emoji": "🎈×8 − 3",
+      "options": [
+        {
+          "id": "opt_5",
+          "label": "5",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_4",
+          "label": "4",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_6",
+          "label": "6",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_3",
+          "label": "3",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_5",
+      "difficulty_tag": "sub_remain",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 8,
+          "right_count": 3,
+          "box_capacity": 10,
+          "answer_text": "5"
+        }
+      }
+    },
+    {
+      "id": "q_math_sub_diff_7_4",
+      "skill_id": "math_sub_diff_7_4",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "あかい いちごが 7こ、しろい いちごが 4こ。ちがいは いくつ？",
+      "speak_text": "あかい いちごが ななこ、しろい いちごが よんこ。ちがいは いくつ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_sub_diff_7_4.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓7 vs 🤍4",
+      "options": [
+        {
+          "id": "opt_3",
+          "label": "3",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_2",
+          "label": "2",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_4",
+          "label": "4",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_5",
+          "label": "5",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_3",
+      "difficulty_tag": "sub_diff",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 7,
+          "right_count": 4,
+          "box_capacity": 10,
+          "answer_text": "3"
+        }
+      }
+    },
+    {
+      "id": "q_math_sub_diff_9_5",
+      "skill_id": "math_sub_diff_9_5",
+      "subject_id": "math",
+      "layer": 1,
+      "format": "choice",
+      "prompt": "ほしが 9こ、はーとが 5こ。ほしは いくつ おおい？",
+      "speak_text": "ほしが きゅうこ、はーとが ごこ。ほしは いくつ おおい かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/math_sub_diff_9_5.wav",
+      "audio_off": false,
+      "visual_emoji": "⭐9 vs 💗5",
+      "options": [
+        {
+          "id": "opt_4",
+          "label": "4",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d0_3",
+          "label": "3",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d1_5",
+          "label": "5",
+          "emoji": ""
+        },
+        {
+          "id": "opt_d2_6",
+          "label": "6",
+          "emoji": ""
+        }
+      ],
+      "answer_id": "opt_4",
+      "difficulty_tag": "sub_diff",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "いちごを ゆびで うごかして、10の はこを まんたんにして みつけよう！",
+        "data": {
+          "left_count": 9,
+          "right_count": 5,
+          "box_capacity": 10,
+          "answer_text": "4"
+        }
+      }
+    },
+    {
+      "id": "q_clock_short_3",
+      "skill_id": "clock_short_3",
+      "subject_id": "clock",
+      "layer": 1,
+      "format": "clock_read",
+      "prompt": "みじかい はりが 3 を さしているよ。なんじ？",
+      "speak_text": "みじかい はりが さん を さしているよ。なんじ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/clock_short_3.wav",
+      "audio_off": false,
+      "visual_emoji": "⏰",
+      "clock_hour": 3,
+      "clock_minute": 0,
+      "options": [
+        {
+          "id": "opt_3じ",
+          "label": "3じ",
+          "emoji": "⏰"
+        },
+        {
+          "id": "opt_d0_4じ",
+          "label": "4じ",
+          "emoji": "🕐"
+        },
+        {
+          "id": "opt_d1_2じ",
+          "label": "2じ",
+          "emoji": "🕐"
+        },
+        {
+          "id": "opt_d2_12じ",
+          "label": "12じ",
+          "emoji": "🕐"
+        }
+      ],
+      "answer_id": "opt_3じ",
+      "difficulty_tag": "oclock",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "clock_room",
+        "prompt": "みじかい はりを ゆびで うごかして、4の せんに つくまで ずっと「3じの へや」なのを たしかめよう！",
+        "data": {
+          "room_hour": 3,
+          "next_hour": 4,
+          "target_minute": 0
+        }
+      }
+    },
+    {
+      "id": "q_clock_short_6",
+      "skill_id": "clock_short_6",
+      "subject_id": "clock",
+      "layer": 1,
+      "format": "clock_read",
+      "prompt": "みじかい はりが まっすぐ した！ なんじ？",
+      "speak_text": "みじかい はりが まっすぐ した を さしているよ。なんじ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/clock_short_6.wav",
+      "audio_off": false,
+      "visual_emoji": "⏰",
+      "clock_hour": 6,
+      "clock_minute": 0,
+      "options": [
+        {
+          "id": "opt_6じ",
+          "label": "6じ",
+          "emoji": "⏰"
+        },
+        {
+          "id": "opt_d0_12じ",
+          "label": "12じ",
+          "emoji": "🕐"
+        },
+        {
+          "id": "opt_d1_5じ",
+          "label": "5じ",
+          "emoji": "🕐"
+        },
+        {
+          "id": "opt_d2_7じ",
+          "label": "7じ",
+          "emoji": "🕐"
+        }
+      ],
+      "answer_id": "opt_6じ",
+      "difficulty_tag": "oclock",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "clock_room",
+        "prompt": "みじかい はりを ゆびで うごかして、7の せんに つくまで ずっと「6じの へや」なのを たしかめよう！",
+        "data": {
+          "room_hour": 6,
+          "next_hour": 7,
+          "target_minute": 0
+        }
+      }
+    },
+    {
+      "id": "q_clock_half_3",
+      "skill_id": "clock_half_3",
+      "subject_id": "clock",
+      "layer": 1,
+      "format": "clock_read",
+      "prompt": "みじかい はりが 3 と 4 の あいだ！ なんじはん？",
+      "speak_text": "みじかい はりが さん と よん の あいだ に あるよ。なんじはん かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/clock_half_3.wav",
+      "audio_off": false,
+      "visual_emoji": "⏰",
+      "clock_hour": 3,
+      "clock_minute": 30,
+      "options": [
+        {
+          "id": "opt_3じはん",
+          "label": "3じはん",
+          "emoji": "⏰"
+        },
+        {
+          "id": "opt_d0_4じはん",
+          "label": "4じはん",
+          "emoji": "🕐"
+        },
+        {
+          "id": "opt_d1_3じ",
+          "label": "3じ",
+          "emoji": "🕐"
+        },
+        {
+          "id": "opt_d2_4じ",
+          "label": "4じ",
+          "emoji": "🕐"
+        }
+      ],
+      "answer_id": "opt_3じはん",
+      "difficulty_tag": "half_past",
+      "confusion_pair_key": "3じはん<->4じはん",
+      "discovery": {
+        "type": "clock_room",
+        "prompt": "みじかい はりを ゆびで うごかして、4の せんに つくまで ずっと「3じの へや」なのを たしかめよう！",
+        "data": {
+          "room_hour": 3,
+          "next_hour": 4,
+          "target_minute": 30
+        }
+      }
+    },
+    {
+      "id": "q_clock_half_7",
+      "skill_id": "clock_half_7",
+      "subject_id": "clock",
+      "layer": 1,
+      "format": "clock_read",
+      "prompt": "ながい はりが 6、みじかい はりが 7 と 8 の あいだ！",
+      "speak_text": "ながい はりが ろく、みじかい はりが なな と はち の あいだ。なんじはん かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/clock_half_7.wav",
+      "audio_off": false,
+      "visual_emoji": "⏰",
+      "clock_hour": 7,
+      "clock_minute": 30,
+      "options": [
+        {
+          "id": "opt_7じはん",
+          "label": "7じはん",
+          "emoji": "⏰"
+        },
+        {
+          "id": "opt_d0_8じはん",
+          "label": "8じはん",
+          "emoji": "🕐"
+        },
+        {
+          "id": "opt_d1_6じはん",
+          "label": "6じはん",
+          "emoji": "🕐"
+        },
+        {
+          "id": "opt_d2_7じ",
+          "label": "7じ",
+          "emoji": "🕐"
+        }
+      ],
+      "answer_id": "opt_7じはん",
+      "difficulty_tag": "half_past",
+      "confusion_pair_key": "7じはん<->8じはん",
+      "discovery": {
+        "type": "clock_room",
+        "prompt": "みじかい はりを ゆびで うごかして、8の せんに つくまで ずっと「7じの へや」なのを たしかめよう！",
+        "data": {
+          "room_hour": 7,
+          "next_hour": 8,
+          "target_minute": 30
+        }
+      }
+    },
+    {
+      "id": "q_clock_half_10",
+      "skill_id": "clock_half_10",
+      "subject_id": "clock",
+      "layer": 1,
+      "format": "clock_read",
+      "prompt": "みじかい はりが 10 と 11 の あいだ！ なんじはん？",
+      "speak_text": "みじかい はりが じゅう と じゅういち の あいだ に あるよ。なんじはん かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/clock_half_10.wav",
+      "audio_off": false,
+      "visual_emoji": "⏰",
+      "clock_hour": 10,
+      "clock_minute": 30,
+      "options": [
+        {
+          "id": "opt_10じはん",
+          "label": "10じはん",
+          "emoji": "⏰"
+        },
+        {
+          "id": "opt_d0_11じはん",
+          "label": "11じはん",
+          "emoji": "🕐"
+        },
+        {
+          "id": "opt_d1_9じはん",
+          "label": "9じはん",
+          "emoji": "🕐"
+        },
+        {
+          "id": "opt_d2_10じ",
+          "label": "10じ",
+          "emoji": "🕐"
+        }
+      ],
+      "answer_id": "opt_10じはん",
+      "difficulty_tag": "half_past",
+      "confusion_pair_key": "10じはん<->11じはん",
+      "discovery": {
+        "type": "clock_room",
+        "prompt": "みじかい はりを ゆびで うごかして、11の せんに つくまで ずっと「10じの へや」なのを たしかめよう！",
+        "data": {
+          "room_hour": 10,
+          "next_hour": 11,
+          "target_minute": 30
+        }
+      }
+    },
+    {
+      "id": "q_read_dog_meat",
+      "skill_id": "read_dog_meat",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "いぬ が にく を たべる",
+      "speak_text": "いぬ が にく を たべる",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_いぬが にくを たべている",
+          "label": "いぬが にくを たべている",
+          "emoji": "🐶🍖"
+        },
+        {
+          "id": "opt_d0_ねこが さかなを たべている",
+          "label": "ねこが さかなを たべている",
+          "emoji": "🐱🐟"
+        },
+        {
+          "id": "opt_d1_いぬが ねている",
+          "label": "いぬが ねている",
+          "emoji": "🐶💤"
+        },
+        {
+          "id": "opt_d2_うさぎが にんじんを たべている",
+          "label": "うさぎが にんじんを たべている",
+          "emoji": "🐰🥕"
+        }
+      ],
+      "answer_id": "opt_いぬが にくを たべている",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれが」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "いぬ が にく を たべる",
+          "who": "🐶 いぬ が",
+          "what": "🍖 にく を",
+          "action": "😋 たべる"
+        }
+      }
+    },
+    {
+      "id": "q_read_cat_milk",
+      "skill_id": "read_cat_milk",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "ねこ が みるく を のむ",
+      "speak_text": "ねこ が みるく を のむ",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_ねこが みるくを のんでいる",
+          "label": "ねこが みるくを のんでいる",
+          "emoji": "🐱🥛"
+        },
+        {
+          "id": "opt_d0_いぬが みるくを のんでいる",
+          "label": "いぬが みるくを のんでいる",
+          "emoji": "🐶🥛"
+        },
+        {
+          "id": "opt_d1_ねこが ぼーるで あそぶ",
+          "label": "ねこが ぼーるで あそぶ",
+          "emoji": "🐱⚽"
+        },
+        {
+          "id": "opt_d2_くまが はちみつを たべる",
+          "label": "くまが はちみつを たべる",
+          "emoji": "🐻🍯"
+        }
+      ],
+      "answer_id": "opt_ねこが みるくを のんでいる",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれが」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "ねこ が みるく を のむ",
+          "who": "🐱 ねこ が",
+          "what": "🥛 みるく を",
+          "action": "🥤 のむ"
+        }
+      }
+    },
+    {
+      "id": "q_read_bird_sky",
+      "skill_id": "read_bird_sky",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "とり が そら を とぶ",
+      "speak_text": "とり が そら を とぶ",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_とりが そらを とんでいる",
+          "label": "とりが そらを とんでいる",
+          "emoji": "🐦☁️"
+        },
+        {
+          "id": "opt_d0_さかなが うみを およぐ",
+          "label": "さかなが うみを およぐ",
+          "emoji": "🐟🌊"
+        },
+        {
+          "id": "opt_d1_うさぎが やまを はしる",
+          "label": "うさぎが やまを はしる",
+          "emoji": "🐰⛰️"
+        },
+        {
+          "id": "opt_d2_とりが きで ねている",
+          "label": "とりが きで ねている",
+          "emoji": "🐦💤"
+        }
+      ],
+      "answer_id": "opt_とりが そらを とんでいる",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれが」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "とり が そら を とぶ",
+          "who": "🐦 とり が",
+          "what": "☁️ そら を",
+          "action": "🪽 とぶ"
+        }
+      }
+    },
+    {
+      "id": "q_read_bear_apple",
+      "skill_id": "read_bear_apple",
+      "subject_id": "reading",
+      "layer": 2,
+      "format": "sentence_picture",
+      "prompt": "くま が りんご を もつ",
+      "speak_text": "くま が りんご を もつ",
+      "speak_lang": "ja-JP",
+      "audio_url": "",
+      "audio_off": true,
+      "visual_emoji": "📖",
+      "options": [
+        {
+          "id": "opt_くまが りんごを もっている",
+          "label": "くまが りんごを もっている",
+          "emoji": "🐻🍎"
+        },
+        {
+          "id": "opt_d0_くまが ばななを もっている",
+          "label": "くまが ばななを もっている",
+          "emoji": "🐻🍌"
+        },
+        {
+          "id": "opt_d1_さるが りんごを もっている",
+          "label": "さるが りんごを もっている",
+          "emoji": "🐵🍎"
+        },
+        {
+          "id": "opt_d2_くまが かわで およぐ",
+          "label": "くまが かわで およぐ",
+          "emoji": "🐻🌊"
+        }
+      ],
+      "answer_id": "opt_くまが りんごを もっている",
+      "difficulty_tag": "silent_reading",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "ぶんを「だれが」「なにを」「どうする」の ぶろっくに わけて えを イメージしよう！",
+        "data": {
+          "sentence": "くま が りんご を もつ",
+          "who": "🐻 くま が",
+          "what": "🍎 りんご を",
+          "action": "🤲 もつ"
+        }
+      }
+    },
+    {
+      "id": "q_think_increase_decrease",
+      "skill_id": "think_increase_decrease",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "あめを 4こ もっていて、ともだちから 2こ もらったよ。まえより ふえた？ へった？",
+      "speak_text": "あめを よんこ もっていて、ともだちから にこ もらったよ。まえより ふえた かな？ へった かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/think_increase_decrease.wav",
+      "audio_off": false,
+      "visual_emoji": "🍬×4 ＋ 🎁🍬×2",
+      "options": [
+        {
+          "id": "opt_ふえた（たしざん）",
+          "label": "ふえた（たしざん）",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_へった（ひきざん）",
+          "label": "へった（ひきざん）",
+          "emoji": "📉"
+        },
+        {
+          "id": "opt_d1_かわらない",
+          "label": "かわらない",
+          "emoji": "➖"
+        },
+        {
+          "id": "opt_d2_ぜんぶ なくなった",
+          "label": "ぜんぶ なくなった",
+          "emoji": "🕳️"
+        }
+      ],
+      "answer_id": "opt_ふえた（たしざん）",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "もらった あめを はこに いれて、ふえたことを じぶんの めで たしかめよう！",
+        "data": {
+          "left_count": 4,
+          "right_count": 2,
+          "box_capacity": 10,
+          "answer_text": "6（ふえた！）"
+        }
+      }
+    },
+    {
+      "id": "q_think_clock_why_room",
+      "skill_id": "think_clock_why_room",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "みじかい はりが 3 と 4 の あいだにあるとき、まだ 4じ じゃないのは なんで？",
+      "speak_text": "みじかい はりが さん と よん の あいだに あるとき、まだ よじ じゃないのは なんで かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/think_clock_why_room.wav",
+      "audio_off": false,
+      "visual_emoji": "⏰",
+      "options": [
+        {
+          "id": "opt_まだ 4の せんに ついていないから",
+          "label": "まだ 4の せんに ついていないから",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_3の ほうが おおきいから",
+          "label": "3の ほうが おおきいから",
+          "emoji": "🔢"
+        },
+        {
+          "id": "opt_d1_ながい はりが やすんでいるから",
+          "label": "ながい はりが やすんでいるから",
+          "emoji": "😴"
+        },
+        {
+          "id": "opt_d2_とけいが こわれているから",
+          "label": "とけいが こわれているから",
+          "emoji": "🔧"
+        }
+      ],
+      "answer_id": "opt_まだ 4の せんに ついていないから",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "clock_room",
+        "prompt": "みじかい はりを うごかして、4の せんを こえるまでは 3じの へや なのを みつけよう！",
+        "data": {
+          "room_hour": 3,
+          "next_hour": 4,
+          "target_minute": 30
+        }
+      }
+    },
+    {
+      "id": "q_think_zero_add",
+      "skill_id": "think_zero_add",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "5 + 0 が 5 のまま なのは なんで？",
+      "speak_text": "ご たす ぜろ が ご のまま なのは、なんで かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/think_zero_add.wav",
+      "audio_off": false,
+      "visual_emoji": "🍓×5 ＋ 🍽️0",
+      "options": [
+        {
+          "id": "opt_0は なにも ふえないから",
+          "label": "0は なにも ふえないから",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_5が きえて しまうから",
+          "label": "5が きえて しまうから",
+          "emoji": "💨"
+        },
+        {
+          "id": "opt_d1_1こ ふえるから",
+          "label": "1こ ふえるから",
+          "emoji": "➕"
+        },
+        {
+          "id": "opt_d2_0が いちばん おおきいから",
+          "label": "0が いちばん おおきいから",
+          "emoji": "👑"
+        }
+      ],
+      "answer_id": "opt_0は なにも ふえないから",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "math_ten_box",
+        "prompt": "5この いちごに 0こ（なにもなし）を たしても 5この ままなのを たしかめよう！",
+        "data": {
+          "left_count": 5,
+          "right_count": 0,
+          "box_capacity": 5,
+          "answer_text": "5"
+        }
+      }
+    },
+    {
+      "id": "q_think_sentence_meaning",
+      "skill_id": "think_sentence_meaning",
+      "subject_id": "thinking",
+      "layer": 3,
+      "format": "thinking_choice",
+      "prompt": "「ねこ を いぬ が おいかける」にげているのは だれ？",
+      "speak_text": "ねこ を、いぬ が おいかける。にげているのは だれ かな？",
+      "speak_lang": "ja-JP",
+      "audio_url": "/content/audio/ja/think_sentence_meaning.wav",
+      "audio_off": false,
+      "visual_emoji": "🐱💨 🐶",
+      "options": [
+        {
+          "id": "opt_ねこ",
+          "label": "ねこ",
+          "emoji": "💡"
+        },
+        {
+          "id": "opt_d0_いぬ",
+          "label": "いぬ",
+          "emoji": "🐶"
+        },
+        {
+          "id": "opt_d1_ふたりとも ねている",
+          "label": "ふたりとも ねている",
+          "emoji": "💤"
+        },
+        {
+          "id": "opt_d2_うさぎ",
+          "label": "うさぎ",
+          "emoji": "🐰"
+        }
+      ],
+      "answer_id": "opt_ねこ",
+      "difficulty_tag": "reasoning",
+      "confusion_pair_key": "",
+      "discovery": {
+        "type": "sentence_blocks",
+        "prompt": "「だれが」と「だれを」を ぶろっくで ならべて たしかめよう！",
+        "data": {
+          "sentence": "ねこ を いぬ が おいかける",
+          "who": "🐶 いぬ が",
+          "what": "🐱 ねこ を",
+          "action": "🏃 おいかける"
+        }
+      }
+    }
+  ]
+}

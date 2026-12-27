@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fuwastudy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fuwastudy_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-fuwastudy}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fuwastudy}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      PORT: 8080
+      DATABASE_URL: postgres://${POSTGRES_USER:-fuwastudy}:${POSTGRES_PASSWORD:-fuwastudy_local_dev}@postgres:5432/${POSTGRES_DB:-fuwastudy}?sslmode=disable
+      FUWASTUDY_DEV_MODE: ${FUWASTUDY_DEV_MODE:-true}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      BOOTSTRAP_FAMILY_EMAIL: ${BOOTSTRAP_FAMILY_EMAIL:-family@fuwastudy.local}
+      BOOTSTRAP_FAMILY_PASSWORD: ${BOOTSTRAP_FAMILY_PASSWORD:-}
+      BOOTSTRAP_PARENT_PIN: ${BOOTSTRAP_PARENT_PIN:-}
+      BOOTSTRAP_CHILD_NAME: ${BOOTSTRAP_CHILD_NAME:-ひまり}
+      INTERNAL_JOB_SECRET: ${INTERNAL_JOB_SECRET:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:-}
+      LINE_CHANNEL_ACCESS_TOKEN: ${LINE_CHANNEL_ACCESS_TOKEN:-}
+      LINE_TARGET_ID: ${LINE_TARGET_ID:-}
+
+volumes:
+  pgdata:

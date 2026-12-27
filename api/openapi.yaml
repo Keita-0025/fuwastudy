@@ -1,0 +1,918 @@
+openapi: 3.1.0
+info:
+  title: FuwaStudy API
+  version: 1.0.0
+  description: |
+    FuwaStudy v1（コア完結版）のAPI契約正本。
+    子ども画面の体感0msプレイ（1セット先読み＋非同期バッチ記録）と、
+    家族認証＋親PINで保護された3層顕微鏡アナリティクス・2層LINEレポートを提供する。
+servers:
+  - url: /
+paths:
+  /healthz:
+    get:
+      summary: ヘルスチェック
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, storage_mode, db_mode, line_mode]
+                properties:
+                  status: { type: string }
+                  storage_mode: { type: string }
+                  db_mode: { type: string }
+                  line_mode: { type: string }
+
+  /api/v1/auth/session:
+    get:
+      summary: 現在の家族・親PINセッション状態を取得
+      responses:
+        '200':
+          description: セッション状態
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+
+  /api/v1/auth/login:
+    post:
+      summary: 家族アカウントでログイン（HttpOnly Cookie発行）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 4 }
+      responses:
+        '200':
+          description: ログイン成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '401':
+          description: 認証失敗
+
+  /api/v1/auth/logout:
+    post:
+      summary: ログアウト（Cookie破棄）
+      responses:
+        '204':
+          description: ログアウト完了
+
+  /api/v1/auth/parent-pin/verify:
+    post:
+      summary: 親PIN検証（/api/v1/parent/* のアクセスを解禁）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pin]
+              properties:
+                pin: { type: string, minLength: 4, maxLength: 8 }
+      responses:
+        '200':
+          description: 親PIN認証成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+        '401':
+          description: PIN不一致または一時ロックアウト
+
+  /api/v1/auth/parent-pin/lock:
+    post:
+      summary: 親PIN解禁を手動で再ロックする（子ども画面へ戻る際に使用）
+      responses:
+        '204':
+          description: 再ロック完了
+
+  /api/v1/assets/{key}:
+    get:
+      summary: 家族セッション所有の子どもの手書きPNG画像を取得（sandbox CSP・PNG限定）
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: PNG画像
+          content:
+            image/png: {}
+        '403':
+          description: アクセス拒否
+
+  /content/audio/{path}:
+    get:
+      summary: 事前生成音声ファイル（wav/mp3/ogg/m4a）を配信
+      parameters:
+        - name: path
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 音声データ
+        '404':
+          description: 未生成のためクライアント側フォールバックを使用
+
+  /api/v1/characters:
+    get:
+      summary: 標準マスコットキャラと汎用カスタムスキン仕様を取得
+      responses:
+        '200':
+          description: キャラ一覧とスキンメタ仕様
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharactersResponse'
+
+  /api/v1/curriculum/tree:
+    get:
+      summary: 3層カリキュラムと教科プラグイン・スキルツリーを取得
+      responses:
+        '200':
+          description: スキルツリー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurriculumTreeResponse'
+
+  /api/v1/pdca/sessions:
+    post:
+      summary: 学習セッションを開始し1セット先読みデータを返す（練習 / 👑理解度テスト / リベンジ / 翌日抜き打ち）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartSessionRequest'
+      responses:
+        '200':
+          description: セッション＆先読み問題セット
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaySession'
+
+  /api/v1/pdca/attempts/batch:
+    post:
+      summary: 非同期で解答ログ・手書き判定・攻略完了をバッチ送信する
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttemptBatchRequest'
+      responses:
+        '200':
+          description: バッチ反映結果と獲得報酬・PDCA状態更新
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptBatchResponse'
+
+  /api/v1/pdca/handwriting/evaluate:
+    post:
+      summary: 指書き全画ストロークを総合判定し画像を保存する
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandwritingEvaluateRequest'
+      responses:
+        '200':
+          description: 判定結果と保存済み画像URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandwritingEvaluateResponse'
+
+  /api/v1/rewards/state:
+    get:
+      summary: 魔法石・ログインボーナス・所持品・着せ替え・お部屋・シール帳・秘密の手紙・ご褒美チケット状態を取得
+      responses:
+        '200':
+          description: リワード状態
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RewardState'
+
+  /api/v1/rewards/login-bonus:
+    post:
+      summary: 毎日ログインボーナスを受け取る（💎+10、7日連続でガチャチケット1枚）
+      responses:
+        '200':
+          description: 受け取り結果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginBonusResponse'
+
+  /api/v1/rewards/gacha/pull:
+    post:
+      summary: 魔法石ガチャを1回引く（💎50 または ガチャチケット1枚、10回天井・ダブり救済あり）
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                use_ticket: { type: boolean }
+      responses:
+        '200':
+          description: ガチャ結果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GachaPullResponse'
+
+  /api/v1/rewards/gacha/exchange:
+    post:
+      summary: ダブり救済のほしのかけらで未所持アイテムと交換する
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item_id]
+              properties:
+                item_id: { type: string }
+      responses:
+        '200':
+          description: 交換後のリワード状態
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RewardState'
+
+  /api/v1/rewards/profile:
+    put:
+      summary: 選択テーマ・着せ替えパーツ・お部屋家具を更新
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRewardProfileRequest'
+      responses:
+        '200':
+          description: 更新後のリワード状態
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RewardState'
+
+  /api/v1/rewards/stickers:
+    put:
+      summary: シール帳の自由配置を保存
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [placements]
+              properties:
+                placements:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/StickerPlacement'
+      responses:
+        '200':
+          description: 更新後のリワード状態
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RewardState'
+
+  /api/v1/rewards/letters/{letterId}/read:
+    post:
+      summary: 💌 ひみつの手紙を既読にする
+      parameters:
+        - name: letterId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 更新後のリワード状態
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RewardState'
+
+  /api/v1/parent/analytics:
+    get:
+      summary: 親専用 3層顕微鏡アナリティクスを取得（要 家族認証＋親PIN）
+      responses:
+        '200':
+          description: 3層アナリティクス全体
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParentAnalyticsResponse'
+        '403':
+          description: 親PIN未認証
+
+  /api/v1/parent/rewards/tickets:
+    put:
+      summary: 親画面からリアルご褒美チケットを設定する
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tickets]
+              properties:
+                tickets:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/RealRewardTicket'
+      responses:
+        '200':
+          description: 更新済みチケット一覧
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RealRewardTicket'
+
+  /api/v1/parent/line-report/preview:
+    get:
+      summary: 家族LINE日次レポートのプレビューを取得（2層分離：ポジティブ構成のみ）
+      responses:
+        '200':
+          description: LINEレポートプレビューと履歴
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineReportPreviewResponse'
+
+  /api/v1/parent/line-report/send-test:
+    post:
+      summary: 家族LINEレポートを手動テスト送信する
+      responses:
+        '200':
+          description: 送信結果（未設定時はプレビュー保存）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineReportRecord'
+
+  /internal/jobs/daily-line-report:
+    post:
+      summary: Cloud Scheduler等からの定期実行ジョブ（日次LINEレポート配信）
+      parameters:
+        - name: X-Internal-Job-Secret
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: 配信結果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineReportRecord'
+        '403':
+          description: シークレット不一致
+
+components:
+  schemas:
+    AuthSessionResponse:
+      type: object
+      required: [authenticated, parent_unlocked, child_id, child_name, family_email, dev_mode]
+      properties:
+        authenticated: { type: boolean }
+        parent_unlocked: { type: boolean }
+        child_id: { type: string }
+        child_name: { type: string }
+        family_email: { type: string }
+        dev_mode: { type: boolean }
+
+    CharacterSpec:
+      type: object
+      required: [id, theme_id, name, subtitle, image_url, accent_color, voice_preset, expressions]
+      properties:
+        id: { type: string }
+        theme_id: { type: string, enum: [sky, pink, lavender] }
+        name: { type: string }
+        subtitle: { type: string }
+        image_url: { type: string }
+        accent_color: { type: string }
+        voice_preset: { type: string }
+        expressions:
+          type: array
+          items: { type: string }
+
+    CustomSkinMeta:
+      type: object
+      required: [storage_scope, server_upload_allowed, max_size_bytes, accepted_mime_types, anchor_slots]
+      properties:
+        storage_scope: { type: string, enum: [device_indexeddb_only] }
+        server_upload_allowed: { type: boolean, const: false }
+        max_size_bytes: { type: integer }
+        accepted_mime_types:
+          type: array
+          items: { type: string }
+        anchor_slots:
+          type: array
+          items: { type: string }
+
+    CharactersResponse:
+      type: object
+      required: [characters, custom_skin_meta]
+      properties:
+        characters:
+          type: array
+          items: { $ref: '#/components/schemas/CharacterSpec' }
+        custom_skin_meta:
+          $ref: '#/components/schemas/CustomSkinMeta'
+
+    SubjectPlugin:
+      type: object
+      required: [id, name, icon, layer_default, wave, enabled, color]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        icon: { type: string }
+        layer_default: { type: integer, enum: [1, 2, 3] }
+        wave: { type: integer }
+        enabled: { type: boolean }
+        color: { type: string }
+
+    SkillNode:
+      type: object
+      required: [id, subject_id, layer, unit_id, title, label, target_char, grade_wave, prerequisite_ids, confusion_peers, mastery_state]
+      properties:
+        id: { type: string }
+        subject_id: { type: string }
+        layer: { type: integer, enum: [1, 2, 3] }
+        unit_id: { type: string }
+        title: { type: string }
+        label: { type: string }
+        target_char: { type: string }
+        grade_wave: { type: integer }
+        prerequisite_ids:
+          type: array
+          items: { type: string }
+        confusion_peers:
+          type: array
+          items: { type: string }
+        mastery_state:
+          type: string
+          enum: [new, practicing, provisional, revenge_needed, crown_ready, mastered]
+        practice_cleared: { type: boolean }
+        self_mastered: { type: boolean }
+        due_for_delayed_mastery: { type: boolean }
+
+    UnitBlock:
+      type: object
+      required: [id, subject_id, title, order, skill_ids, crown_test_ready]
+      properties:
+        id: { type: string }
+        subject_id: { type: string }
+        title: { type: string }
+        order: { type: integer }
+        skill_ids:
+          type: array
+          items: { type: string }
+        crown_test_ready: { type: boolean }
+
+    CurriculumTreeResponse:
+      type: object
+      required: [subjects, units, skills, intro_gear_active]
+      properties:
+        subjects:
+          type: array
+          items: { $ref: '#/components/schemas/SubjectPlugin' }
+        units:
+          type: array
+          items: { $ref: '#/components/schemas/UnitBlock' }
+        skills:
+          type: array
+          items: { $ref: '#/components/schemas/SkillNode' }
+        intro_gear_active: { type: boolean }
+
+    StartSessionRequest:
+      type: object
+      required: [subject_id, mode]
+      properties:
+        subject_id: { type: string }
+        unit_id: { type: string }
+        mode:
+          type: string
+          enum: [practice, crown_test, revenge, surprise_mastery]
+
+    QuestionOption:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        emoji: { type: string }
+        speak_text: { type: string }
+
+    DiscoveryConfig:
+      type: object
+      required: [type, prompt, data]
+      properties:
+        type:
+          type: string
+          enum: [math_ten_box, hiragana_overlay, clock_room, sentence_blocks]
+        prompt: { type: string }
+        data:
+          type: object
+          additionalProperties: true
+
+    QuestionItem:
+      type: object
+      required: [id, skill_id, subject_id, layer, format, prompt, speak_text, speak_lang, options, answer_id, role]
+      properties:
+        id: { type: string }
+        skill_id: { type: string }
+        subject_id: { type: string }
+        layer: { type: integer, enum: [1, 2, 3] }
+        format:
+          type: string
+          enum: [choice, audio_choice, handwriting, clock_read, sentence_picture, thinking_choice]
+        prompt: { type: string }
+        speak_text: { type: string }
+        speak_lang: { type: string, enum: [ja-JP, en-US] }
+        audio_url: { type: string }
+        audio_off: { type: boolean }
+        visual_emoji: { type: string }
+        clock_hour: { type: integer }
+        clock_minute: { type: integer }
+        handwriting_char: { type: string }
+        handwriting_guide:
+          type: string
+          enum: [trace, faint, blank]
+        expected_strokes: { type: integer }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/QuestionOption' }
+        answer_id: { type: string }
+        role:
+          type: string
+          enum: [new_encounter, delayed_spacer, delayed_recall, known_easy, stretch_challenge, crown_test, revenge, surprise_mastery]
+        difficulty_tag: { type: string }
+        confusion_pair_key: { type: string }
+        discovery: { $ref: '#/components/schemas/DiscoveryConfig' }
+
+    PlaySession:
+      type: object
+      required: [session_id, subject_id, mode, intro_gear_active, no_hint, questions]
+      properties:
+        session_id: { type: string }
+        subject_id: { type: string }
+        unit_id: { type: string }
+        mode:
+          type: string
+          enum: [practice, crown_test, revenge, surprise_mastery]
+        intro_gear_active: { type: boolean }
+        no_hint: { type: boolean }
+        questions:
+          type: array
+          items: { $ref: '#/components/schemas/QuestionItem' }
+
+    AttemptInput:
+      type: object
+      required: [client_event_id, session_id, question_id, skill_id, subject_id, mode, selected_id, is_correct, response_ms, used_hint, discovery_completed, answered_at]
+      properties:
+        client_event_id: { type: string }
+        session_id: { type: string }
+        question_id: { type: string }
+        skill_id: { type: string }
+        subject_id: { type: string }
+        mode: { type: string }
+        selected_id: { type: string }
+        expected_id: { type: string }
+        is_correct: { type: boolean }
+        response_ms: { type: integer }
+        used_hint: { type: boolean }
+        discovery_completed: { type: boolean }
+        handwriting_id: { type: string }
+        difficulty_tag: { type: string }
+        answered_at: { type: string, format: date-time }
+
+    AttemptBatchRequest:
+      type: object
+      required: [attempts]
+      properties:
+        attempts:
+          type: array
+          items: { $ref: '#/components/schemas/AttemptInput' }
+
+    AttemptOutcome:
+      type: object
+      required: [client_event_id, skill_id, accepted, ignored_rapid_tap, needs_discovery, graceful_retreat, mastery_state, stones_awarded, message]
+      properties:
+        client_event_id: { type: string }
+        skill_id: { type: string }
+        accepted: { type: boolean }
+        ignored_rapid_tap: { type: boolean }
+        needs_discovery: { type: boolean }
+        graceful_retreat: { type: boolean }
+        mastery_state: { type: string }
+        stones_awarded: { type: integer }
+        message: { type: string }
+
+    AttemptBatchResponse:
+      type: object
+      required: [outcomes, total_stones_awarded, wallet_stones, unlocked_letter_ids]
+      properties:
+        outcomes:
+          type: array
+          items: { $ref: '#/components/schemas/AttemptOutcome' }
+        total_stones_awarded: { type: integer }
+        wallet_stones: { type: integer }
+        unlocked_letter_ids:
+          type: array
+          items: { type: string }
+
+    StrokePoint:
+      type: object
+      required: [x, y]
+      properties:
+        x: { type: number }
+        y: { type: number }
+
+    HandwritingEvaluateRequest:
+      type: object
+      required: [skill_id, target_char, guide_mode, strokes]
+      properties:
+        skill_id: { type: string }
+        target_char: { type: string }
+        guide_mode: { type: string, enum: [trace, faint, blank] }
+        strokes:
+          type: array
+          items:
+            type: array
+            items: { $ref: '#/components/schemas/StrokePoint' }
+        image_data_url: { type: string }
+
+    HandwritingEvaluateResponse:
+      type: object
+      required: [handwriting_id, passed, score, stroke_count_ok, direction_ok, start_end_ok, mirror_detected, feedback, image_url]
+      properties:
+        handwriting_id: { type: string }
+        passed: { type: boolean }
+        score: { type: integer }
+        stroke_count_ok: { type: boolean }
+        direction_ok: { type: boolean }
+        start_end_ok: { type: boolean }
+        mirror_detected: { type: boolean }
+        feedback: { type: string }
+        image_url: { type: string }
+
+    GachaItem:
+      type: object
+      required: [id, name, rarity, category, emoji, description, shard_cost]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        rarity: { type: integer, enum: [1, 2, 3] }
+        category: { type: string, enum: [sticker, accessory, furniture, mascot_theme] }
+        slot: { type: string }
+        emoji: { type: string }
+        description: { type: string }
+        shard_cost: { type: integer }
+
+    StickerPlacement:
+      type: object
+      required: [id, item_id, x, y, scale, rotation]
+      properties:
+        id: { type: string }
+        item_id: { type: string }
+        x: { type: number }
+        y: { type: number }
+        scale: { type: number }
+        rotation: { type: number }
+
+    SecretLetterView:
+      type: object
+      required: [id, sender_type, sender_name, title, body, rare_envelope, unlocked, read, required_chars]
+      properties:
+        id: { type: string }
+        sender_type: { type: string, enum: [character, papa, mama] }
+        sender_name: { type: string }
+        title: { type: string }
+        body: { type: string }
+        rare_envelope: { type: boolean }
+        unlocked: { type: boolean }
+        read: { type: boolean }
+        required_chars:
+          type: array
+          items: { type: string }
+
+    RealRewardTicket:
+      type: object
+      required: [id, title, required_crowns, current_crowns, redeemed]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        required_crowns: { type: integer }
+        current_crowns: { type: integer }
+        redeemed: { type: boolean }
+
+    RewardState:
+      type: object
+      required: [stones, shards, gacha_tickets, pity_counter, login_streak, claimed_today, theme_id, equipped_accessories, room_furniture, owned_item_ids, catalog, sticker_placements, letters, real_tickets]
+      properties:
+        stones: { type: integer }
+        shards: { type: integer }
+        gacha_tickets: { type: integer }
+        pity_counter: { type: integer }
+        login_streak: { type: integer }
+        claimed_today: { type: boolean }
+        theme_id: { type: string, enum: [sky, pink, lavender] }
+        equipped_accessories:
+          type: array
+          items: { type: string }
+        room_furniture:
+          type: array
+          items: { type: string }
+        owned_item_ids:
+          type: array
+          items: { type: string }
+        catalog:
+          type: array
+          items: { $ref: '#/components/schemas/GachaItem' }
+        sticker_placements:
+          type: array
+          items: { $ref: '#/components/schemas/StickerPlacement' }
+        letters:
+          type: array
+          items: { $ref: '#/components/schemas/SecretLetterView' }
+        real_tickets:
+          type: array
+          items: { $ref: '#/components/schemas/RealRewardTicket' }
+
+    LoginBonusResponse:
+      type: object
+      required: [already_claimed, stones_awarded, ticket_awarded, login_streak, state]
+      properties:
+        already_claimed: { type: boolean }
+        stones_awarded: { type: integer }
+        ticket_awarded: { type: boolean }
+        login_streak: { type: integer }
+        state: { $ref: '#/components/schemas/RewardState' }
+
+    GachaPullResponse:
+      type: object
+      required: [item, is_duplicate, shards_awarded, pity_triggered, state]
+      properties:
+        item: { $ref: '#/components/schemas/GachaItem' }
+        is_duplicate: { type: boolean }
+        shards_awarded: { type: integer }
+        pity_triggered: { type: boolean }
+        state: { $ref: '#/components/schemas/RewardState' }
+
+    UpdateRewardProfileRequest:
+      type: object
+      properties:
+        theme_id: { type: string, enum: [sky, pink, lavender] }
+        equipped_accessories:
+          type: array
+          items: { type: string }
+        room_furniture:
+          type: array
+          items: { type: string }
+
+    ParentAnalyticsResponse:
+      type: object
+      required: [layer_heatmap, skill_stats, latency_gaps, confusion_pairs, pdca_history, handwriting_gallery, two_month_goals]
+      properties:
+        layer_heatmap:
+          type: array
+          items:
+            type: object
+            required: [layer, name, total_skills, practice_cleared, self_mastered, accuracy_pct, avg_response_ms]
+            properties:
+              layer: { type: integer }
+              name: { type: string }
+              total_skills: { type: integer }
+              practice_cleared: { type: integer }
+              self_mastered: { type: integer }
+              accuracy_pct: { type: number }
+              avg_response_ms: { type: integer }
+        skill_stats:
+          type: array
+          items:
+            type: object
+            required: [skill_id, subject_id, layer, label, attempts, accuracy_pct, avg_response_ms, status, practice_cleared, self_mastered]
+            properties:
+              skill_id: { type: string }
+              subject_id: { type: string }
+              layer: { type: integer }
+              label: { type: string }
+              attempts: { type: integer }
+              accuracy_pct: { type: number }
+              avg_response_ms: { type: integer }
+              status: { type: string, enum: [automated, hesitant, unmastered] }
+              practice_cleared: { type: boolean }
+              self_mastered: { type: boolean }
+        latency_gaps:
+          type: array
+          items:
+            type: object
+            required: [subject_id, title, fast_label, fast_ms, slow_label, slow_ms, ratio, insight]
+            properties:
+              subject_id: { type: string }
+              title: { type: string }
+              fast_label: { type: string }
+              fast_ms: { type: integer }
+              slow_label: { type: string }
+              slow_ms: { type: integer }
+              ratio: { type: number }
+              insight: { type: string }
+        confusion_pairs:
+          type: array
+          items:
+            type: object
+            required: [subject_id, expected, confused_with, count]
+            properties:
+              subject_id: { type: string }
+              expected: { type: string }
+              confused_with: { type: string }
+              count: { type: integer }
+        pdca_history:
+          type: array
+          items:
+            type: object
+            required: [id, skill_id, skill_label, stumbled_at, discovery_type, revenge_passed, mastered_at]
+            properties:
+              id: { type: string }
+              skill_id: { type: string }
+              skill_label: { type: string }
+              stumbled_at: { type: string }
+              discovery_type: { type: string }
+              revenge_passed: { type: boolean }
+              mastered_at: { type: string }
+        handwriting_gallery:
+          type: array
+          items:
+            type: object
+            required: [id, skill_id, target_char, score, passed, image_url, created_at]
+            properties:
+              id: { type: string }
+              skill_id: { type: string }
+              target_char: { type: string }
+              score: { type: integer }
+              passed: { type: boolean }
+              image_url: { type: string }
+              created_at: { type: string }
+        two_month_goals:
+          type: array
+          items:
+            type: object
+            required: [id, label, current, target, percent]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              current: { type: integer }
+              target: { type: integer }
+              percent: { type: number }
+
+    LineReportRecord:
+      type: object
+      required: [id, date, delivery_mode, status, highlights, best_handwriting_url, best_handwriting_char, trying_now, parent_url, message_text, created_at]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        delivery_mode: { type: string }
+        status: { type: string }
+        highlights: { type: string }
+        best_handwriting_url: { type: string }
+        best_handwriting_char: { type: string }
+        trying_now: { type: string }
+        parent_url: { type: string }
+        message_text: { type: string }
+        created_at: { type: string }
+
+    LineReportPreviewResponse:
+      type: object
+      required: [preview, history]
+      properties:
+        preview: { $ref: '#/components/schemas/LineReportRecord' }
+        history:
+          type: array
+          items: { $ref: '#/components/schemas/LineReportRecord' }

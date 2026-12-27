@@ -1,0 +1,348 @@
+export type ThemeId = 'sky' | 'pink' | 'lavender';
+
+export type MasteryState =
+  | 'new'
+  | 'practicing'
+  | 'provisional'
+  | 'revenge_needed'
+  | 'crown_ready'
+  | 'mastered';
+
+export type SessionMode = 'practice' | 'crown_test' | 'revenge' | 'surprise_mastery';
+
+export type HandwritingGuideMode = 'trace' | 'faint' | 'blank';
+
+export interface AuthSession {
+  authenticated: boolean;
+  parent_unlocked: boolean;
+  child_id: string;
+  child_name: string;
+  family_email: string;
+  dev_mode: boolean;
+}
+
+export interface CharacterSpec {
+  id: string;
+  theme_id: ThemeId;
+  name: string;
+  subtitle: string;
+  image_url: string;
+  accent_color: string;
+  voice_preset: string;
+  expressions: string[];
+}
+
+export interface CustomSkinMeta {
+  storage_scope: 'device_indexeddb_only';
+  server_upload_allowed: false;
+  max_size_bytes: number;
+  accepted_mime_types: string[];
+  anchor_slots: string[];
+}
+
+export interface CharactersResponse {
+  characters: CharacterSpec[];
+  custom_skin_meta: CustomSkinMeta;
+}
+
+export interface SubjectPlugin {
+  id: string;
+  name: string;
+  icon: string;
+  layer_default: 1 | 2 | 3;
+  wave: number;
+  enabled: boolean;
+  color: string;
+}
+
+export interface UnitBlock {
+  id: string;
+  subject_id: string;
+  title: string;
+  order: number;
+  skill_ids: string[];
+  crown_test_ready: boolean;
+}
+
+export interface SkillNode {
+  id: string;
+  subject_id: string;
+  layer: 1 | 2 | 3;
+  unit_id: string;
+  title: string;
+  label: string;
+  target_char: string;
+  grade_wave: number;
+  prerequisite_ids: string[];
+  confusion_peers: string[];
+  mastery_state: MasteryState;
+  practice_cleared: boolean;
+  self_mastered: boolean;
+  due_for_delayed_mastery: boolean;
+}
+
+export interface CurriculumTree {
+  subjects: SubjectPlugin[];
+  units: UnitBlock[];
+  skills: SkillNode[];
+  intro_gear_active: boolean;
+}
+
+export interface QuestionOption {
+  id: string;
+  label: string;
+  emoji?: string;
+  speak_text?: string;
+}
+
+export interface DiscoveryConfig {
+  type: 'math_ten_box' | 'hiragana_overlay' | 'clock_room' | 'sentence_blocks';
+  prompt: string;
+  data: Record<string, unknown>;
+}
+
+export interface QuestionItem {
+  id: string;
+  skill_id: string;
+  subject_id: string;
+  layer: 1 | 2 | 3;
+  format: 'choice' | 'audio_choice' | 'handwriting' | 'clock_read' | 'sentence_picture' | 'thinking_choice';
+  prompt: string;
+  speak_text: string;
+  speak_lang: 'ja-JP' | 'en-US';
+  audio_url?: string;
+  audio_off: boolean;
+  visual_emoji?: string;
+  clock_hour?: number;
+  clock_minute?: number;
+  handwriting_char?: string;
+  handwriting_guide?: HandwritingGuideMode;
+  expected_strokes?: number;
+  options: QuestionOption[];
+  answer_id: string;
+  role: string;
+  difficulty_tag?: string;
+  confusion_pair_key?: string;
+  discovery?: DiscoveryConfig;
+}
+
+export interface PlaySession {
+  session_id: string;
+  subject_id: string;
+  unit_id?: string;
+  mode: SessionMode;
+  intro_gear_active: boolean;
+  no_hint: boolean;
+  questions: QuestionItem[];
+}
+
+export interface AttemptInput {
+  client_event_id: string;
+  session_id: string;
+  question_id: string;
+  skill_id: string;
+  subject_id: string;
+  mode: SessionMode;
+  selected_id: string;
+  expected_id: string;
+  is_correct: boolean;
+  response_ms: number;
+  used_hint: boolean;
+  discovery_completed: boolean;
+  handwriting_id?: string;
+  difficulty_tag?: string;
+  answered_at: string;
+}
+
+export interface AttemptOutcome {
+  client_event_id: string;
+  skill_id: string;
+  accepted: boolean;
+  ignored_rapid_tap: boolean;
+  needs_discovery: boolean;
+  graceful_retreat: boolean;
+  mastery_state: MasteryState;
+  stones_awarded: number;
+  message: string;
+}
+
+export interface AttemptBatchResponse {
+  outcomes: AttemptOutcome[];
+  total_stones_awarded: number;
+  wallet_stones: number;
+  unlocked_letter_ids: string[];
+}
+
+export interface StrokePoint {
+  x: number;
+  y: number;
+}
+
+export interface HandwritingEvaluateResponse {
+  handwriting_id: string;
+  passed: boolean;
+  score: number;
+  stroke_count_ok: boolean;
+  direction_ok: boolean;
+  start_end_ok: boolean;
+  mirror_detected: boolean;
+  feedback: string;
+  image_url: string;
+}
+
+export interface GachaItem {
+  id: string;
+  name: string;
+  rarity: 1 | 2 | 3;
+  category: 'sticker' | 'accessory' | 'furniture' | 'mascot_theme';
+  slot?: string;
+  emoji: string;
+  description: string;
+  shard_cost: number;
+}
+
+export interface StickerPlacement {
+  id: string;
+  item_id: string;
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+}
+
+export interface SecretLetterView {
+  id: string;
+  sender_type: 'character' | 'papa' | 'mama';
+  sender_name: string;
+  title: string;
+  body: string;
+  rare_envelope: boolean;
+  unlocked: boolean;
+  read: boolean;
+  required_chars: string[];
+}
+
+export interface RealRewardTicket {
+  id: string;
+  title: string;
+  required_crowns: number;
+  current_crowns: number;
+  redeemed: boolean;
+}
+
+export interface RewardState {
+  stones: number;
+  shards: number;
+  gacha_tickets: number;
+  pity_counter: number;
+  login_streak: number;
+  claimed_today: boolean;
+  theme_id: ThemeId;
+  equipped_accessories: string[];
+  room_furniture: string[];
+  owned_item_ids: string[];
+  catalog: GachaItem[];
+  sticker_placements: StickerPlacement[];
+  letters: SecretLetterView[];
+  real_tickets: RealRewardTicket[];
+}
+
+export interface LoginBonusResponse {
+  already_claimed: boolean;
+  stones_awarded: number;
+  ticket_awarded: boolean;
+  login_streak: number;
+  state: RewardState;
+}
+
+export interface GachaPullResponse {
+  item: GachaItem;
+  is_duplicate: boolean;
+  shards_awarded: number;
+  pity_triggered: boolean;
+  state: RewardState;
+}
+
+export interface ParentAnalyticsResponse {
+  layer_heatmap: Array<{
+    layer: number;
+    name: string;
+    total_skills: number;
+    practice_cleared: number;
+    self_mastered: number;
+    accuracy_pct: number;
+    avg_response_ms: number;
+  }>;
+  skill_stats: Array<{
+    skill_id: string;
+    subject_id: string;
+    layer: number;
+    label: string;
+    attempts: number;
+    accuracy_pct: number;
+    avg_response_ms: number;
+    status: 'automated' | 'hesitant' | 'unmastered';
+    practice_cleared: boolean;
+    self_mastered: boolean;
+  }>;
+  latency_gaps: Array<{
+    subject_id: string;
+    title: string;
+    fast_label: string;
+    fast_ms: number;
+    slow_label: string;
+    slow_ms: number;
+    ratio: number;
+    insight: string;
+  }>;
+  confusion_pairs: Array<{
+    subject_id: string;
+    expected: string;
+    confused_with: string;
+    count: number;
+  }>;
+  pdca_history: Array<{
+    id: string;
+    skill_id: string;
+    skill_label: string;
+    stumbled_at: string;
+    discovery_type: string;
+    revenge_passed: boolean;
+    mastered_at: string;
+  }>;
+  handwriting_gallery: Array<{
+    id: string;
+    skill_id: string;
+    target_char: string;
+    score: number;
+    passed: boolean;
+    image_url: string;
+    created_at: string;
+  }>;
+  two_month_goals: Array<{
+    id: string;
+    label: string;
+    current: number;
+    target: number;
+    percent: number;
+  }>;
+}
+
+export interface LineReportRecord {
+  id: string;
+  date: string;
+  delivery_mode: string;
+  status: string;
+  highlights: string;
+  best_handwriting_url: string;
+  best_handwriting_char: string;
+  trying_now: string;
+  parent_url: string;
+  message_text: string;
+  created_at: string;
+}
+
+export interface LineReportPreviewResponse {
+  preview: LineReportRecord;
+  history: LineReportRecord[];
+}

@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  go-api-and-content:
+    name: Go Test, Vet & Content Integrity
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: apps/api/go.sum
+      - name: Go Vet
+        run: go vet ./...
+      - name: Go Unit & Integration Tests (with race detector)
+        run: go test -race -v ./...
+      - name: Curriculum Content Integrity Check
+        run: go run ./cmd/contentcheck -content-dir ../../content
+
+  web-spa:
+    name: Web Typecheck, Test & Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: TypeScript Typecheck
+        run: pnpm typecheck
+      - name: Vitest Unit Tests
+        run: pnpm test
+      - name: Vite Production Build
+        run: pnpm build
+
+  db-atlas-schema:
+    name: Atlas & PostgreSQL Migration Verification
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: fuwastudy_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Atlas CLI
+        uses: ariga/setup-atlas@v0
+      - name: Apply all SQL migrations against PostgreSQL 16
+        env:
+          PGPASSWORD: ci_password
+        run: |
+          set -euo pipefail
+          for f in db/migrations/*.sql; do
+            echo "Applying $f"
+            psql -h 127.0.0.1 -U ci_user -d fuwastudy_ci -v ON_ERROR_STOP=1 -f "$f"
+          done
+          psql -h 127.0.0.1 -U ci_user -d fuwastudy_ci -c "\dt"
+          createdb -h 127.0.0.1 -U ci_user atlas_dev
+      - name: Verify applied DB matches declarative db/schema.sql via Atlas
+        working-directory: db
+        run: |
+          set -euo pipefail
+          SQL_DIFF=$(atlas schema diff \
+            --from "postgres://ci_user:ci_password@127.0.0.1:5432/fuwastudy_ci?sslmode=disable&search_path=public" \
+            --to "file://schema.sql" \
+            --dev-url "postgres://ci_user:ci_password@127.0.0.1:5432/atlas_dev?sslmode=disable&search_path=public" \
+            --format '{{ sql . }}')
+          if [ -n "${SQL_DIFF}" ]; then
+            echo "Schema drift detected:"
+            echo "${SQL_DIFF}"
+            exit 1
+          fi
+          echo "Atlas schema diff verified: zero SQL drift."
