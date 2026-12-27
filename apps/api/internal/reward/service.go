@@ -25,6 +25,8 @@ type Randomizer interface {
 type ProgressReader interface {
 	MasteredHiraganaChars(ctx context.Context, childID string) (map[string]bool, error)
 	CrownCount(ctx context.Context, childID string) (int, error)
+	MasteredSkillCount(ctx context.Context, childID string) (int, error)
+	RevengeSuccessCount(ctx context.Context, childID string) (int, error)
 }
 
 type Service struct {
@@ -60,19 +62,32 @@ func (s *Service) ensureWallet(ctx context.Context, childID string) (WalletRecor
 		if w.ThemeID == "" {
 			w.ThemeID = "sky"
 		}
+		if w.LoginStreak > w.MaxLoginStreak {
+			w.MaxLoginStreak = w.LoginStreak
+		}
+		if w.MaxLoginStreak > w.TotalLoginDays {
+			w.TotalLoginDays = w.MaxLoginStreak
+		}
+		if w.TotalLoginDays == 0 && w.LastLoginDate != "" {
+			w.TotalLoginDays = 1
+		}
 		return cloneWallet(w), nil
 	}
 	w = WalletRecord{
-		ChildID:             childID,
-		Stones:              60,
-		Shards:              0,
-		GachaTickets:        0,
-		PityCounter:         0,
-		LoginStreak:         0,
-		ThemeID:             "sky",
-		EquippedAccessories: []string{"acc_ribbon"},
-		RoomFurniture:       []string{"fur_plush"},
-		OwnedItemIDs:        []string{"stk_star", "stk_ribbon", "acc_ribbon", "fur_plush"},
+		ChildID:                   childID,
+		Stones:                    60,
+		Shards:                    0,
+		GachaTickets:              0,
+		PityCounter:               0,
+		LoginStreak:               0,
+		TotalLoginDays:            0,
+		MaxLoginStreak:            0,
+		ClaimedLoginMilestones:    []string{},
+		ClaimedLearningMilestones: []string{},
+		ThemeID:                   "sky",
+		EquippedAccessories:       []string{"acc_ribbon"},
+		RoomFurniture:             []string{"fur_plush"},
+		OwnedItemIDs:              []string{"stk_star", "stk_ribbon", "acc_ribbon", "fur_plush"},
 		StickerPlacements: []StickerPlacement{
 			{ID: "place_1", ItemID: "stk_star", X: 0.24, Y: 0.32, Scale: 1.0, Rotation: -8},
 			{ID: "place_2", ItemID: "stk_ribbon", X: 0.68, Y: 0.45, Scale: 1.1, Rotation: 10},
@@ -109,6 +124,134 @@ func (s *Service) AddStones(ctx context.Context, childID string, amount int) (in
 	return w.Stones, nil
 }
 
+func applyPracticeStonesToWallet(w *WalletRecord, day string, amount int) (int, bool) {
+	dateAdvanced := w.DailyPracticeStonesDate == "" || w.DailyPracticeStonesDate < day
+	if dateAdvanced {
+		w.DailyPracticeStonesDate = day
+		w.DailyPracticeStonesEarned = 0
+	}
+	awarded := 0
+	if amount > 0 {
+		remaining := max(0, DailyPracticeStoneLimit-w.DailyPracticeStonesEarned)
+		awarded = min(amount, remaining)
+		w.Stones += awarded
+		w.DailyPracticeStonesEarned += awarded
+	}
+	return awarded, awarded > 0 || (dateAdvanced && amount > 0)
+}
+
+func (s *Service) AddPracticeStonesForDay(ctx context.Context, childID, learningDay string, amount int) (PracticeStoneAwardResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	w, err := s.ensureWallet(ctx, childID)
+	if err != nil {
+		return PracticeStoneAwardResult{}, err
+	}
+	day := s.resolveDay(learningDay)
+	awarded, dirty := applyPracticeStonesToWallet(&w, day, amount)
+	if dirty {
+		if err := s.store.SaveWallet(ctx, w); err != nil {
+			return PracticeStoneAwardResult{}, err
+		}
+	}
+	return PracticeStoneAwardResult{
+		Awarded:      awarded,
+		WalletStones: w.Stones,
+		DailyEarned:  w.DailyPracticeStonesEarned,
+		DailyLimit:   DailyPracticeStoneLimit,
+		CapReached:   w.DailyPracticeStonesEarned >= DailyPracticeStoneLimit,
+	}, nil
+}
+
+func (s *Service) ApplyAttemptRewardsForDay(ctx context.Context, childID, learningDay string, items []AttemptRewardItem) (AttemptRewardsBatchResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	w, err := s.ensureWallet(ctx, childID)
+	if err != nil {
+		return AttemptRewardsBatchResult{}, err
+	}
+	day := s.resolveDay(learningDay)
+	adjusted := make([]int, len(items))
+	totalAwarded := 0
+	practiceCapped := false
+	dirty := false
+
+	for i, item := range items {
+		if item.Stones <= 0 {
+			continue
+		}
+		if item.PracticeCapped {
+			granted, changed := applyPracticeStonesToWallet(&w, day, item.Stones)
+			adjusted[i] = granted
+			totalAwarded += granted
+			dirty = dirty || changed
+			if granted < item.Stones {
+				practiceCapped = true
+			}
+			continue
+		}
+		w.Stones += item.Stones
+		adjusted[i] = item.Stones
+		totalAwarded += item.Stones
+		dirty = true
+	}
+
+	counts, err := s.readLearningCounts(ctx, childID)
+	if err != nil {
+		return AttemptRewardsBatchResult{}, err
+	}
+	awards, milestoneStones := claimEligibleLearningMilestones(&w, counts)
+	if len(awards) > 0 {
+		w.Stones += milestoneStones
+		totalAwarded += milestoneStones
+		dirty = true
+	}
+	if dirty {
+		if err := s.store.SaveWallet(ctx, w); err != nil {
+			return AttemptRewardsBatchResult{}, err
+		}
+	}
+
+	dailyEarned := 0
+	if w.DailyPracticeStonesDate != "" && w.DailyPracticeStonesDate >= day {
+		dailyEarned = w.DailyPracticeStonesEarned
+	}
+	return AttemptRewardsBatchResult{
+		AdjustedStones:            adjusted,
+		TotalStonesAwarded:        totalAwarded,
+		PracticeStonesCapped:      practiceCapped,
+		DailyPracticeStonesEarned: dailyEarned,
+		DailyPracticeStonesLimit:  DailyPracticeStoneLimit,
+		MilestoneAwards:           awards,
+		WalletStones:              w.Stones,
+	}, nil
+}
+
+func (s *Service) EvaluateLearningMilestones(ctx context.Context, childID string) (LearningMilestoneEvalResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	w, err := s.ensureWallet(ctx, childID)
+	if err != nil {
+		return LearningMilestoneEvalResult{}, err
+	}
+	counts, err := s.readLearningCounts(ctx, childID)
+	if err != nil {
+		return LearningMilestoneEvalResult{}, err
+	}
+	awards, stones := claimEligibleLearningMilestones(&w, counts)
+	if len(awards) > 0 {
+		w.Stones += stones
+		if err := s.store.SaveWallet(ctx, w); err != nil {
+			return LearningMilestoneEvalResult{}, err
+		}
+	}
+	return LearningMilestoneEvalResult{
+		Awards:        awards,
+		StonesAwarded: stones,
+		WalletStones:  w.Stones,
+	}, nil
+}
+
 func (s *Service) defaultToday() string {
 	return s.clock.Now().In(jstLoc).Format("2006-01-02")
 }
@@ -142,9 +285,12 @@ func (s *Service) ClaimDailyLoginBonusForDay(ctx context.Context, childID, learn
 	if w.LastLoginDate != "" && w.LastLoginDate >= today {
 		st, err := s.buildState(ctx, w, today)
 		return LoginBonusResult{
-			AlreadyClaimed: true,
-			LoginStreak:    w.LoginStreak,
-			State:          st,
+			AlreadyClaimed:         true,
+			LoginStreak:            w.LoginStreak,
+			TotalLoginDays:         w.TotalLoginDays,
+			MaxLoginStreak:         w.MaxLoginStreak,
+			LoginMilestonesAwarded: []MilestoneAward{},
+			State:                  st,
 		}, err
 	}
 
@@ -152,30 +298,56 @@ func (s *Service) ClaimDailyLoginBonusForDay(ctx context.Context, childID, learn
 	if err != nil {
 		return LoginBonusResult{}, err
 	}
-	if w.LastLoginDate == yesterday {
+	welcomeBack := false
+	switch {
+	case w.LastLoginDate == yesterday:
 		w.LoginStreak++
-	} else {
+	case w.LastLoginDate != "":
+		w.LoginStreak = 1
+		welcomeBack = true
+	default:
 		w.LoginStreak = 1
 	}
-	w.LastLoginDate = today
-	w.Stones += DailyLoginBonusStones
-
-	ticketAwarded := false
-	if w.LoginStreak%StreakTicketThreshold == 0 {
-		w.GachaTickets++
-		ticketAwarded = true
+	w.TotalLoginDays++
+	if w.LoginStreak > w.MaxLoginStreak {
+		w.MaxLoginStreak = w.LoginStreak
 	}
+	w.LastLoginDate = today
+
+	baseStones := DailyLoginBonusStones
+	weeklyBonusStones := 0
+	weeklyBonusAwarded := false
+	ticketsAwarded := 0
+	if w.LoginStreak%StreakTicketThreshold == 0 {
+		weeklyBonusStones = WeeklyStreakBonusStones
+		weeklyBonusAwarded = true
+		ticketsAwarded++
+	}
+
+	loginAwards, milestoneStones, milestoneTickets := claimEligibleLoginMilestones(&w)
+	totalStones := baseStones + weeklyBonusStones + milestoneStones
+	ticketsAwarded += milestoneTickets
+	w.Stones += totalStones
+	w.GachaTickets += ticketsAwarded
 
 	if err := s.store.SaveWallet(ctx, w); err != nil {
 		return LoginBonusResult{}, err
 	}
 	st, err := s.buildState(ctx, w, today)
 	return LoginBonusResult{
-		AlreadyClaimed: false,
-		StonesAwarded:  DailyLoginBonusStones,
-		TicketAwarded:  ticketAwarded,
-		LoginStreak:    w.LoginStreak,
-		State:          st,
+		AlreadyClaimed:         false,
+		WelcomeBack:            welcomeBack,
+		StonesAwarded:          totalStones,
+		BaseStonesAwarded:      baseStones,
+		WeeklyBonusStones:      weeklyBonusStones,
+		WeeklyBonusAwarded:     weeklyBonusAwarded,
+		TicketAwarded:          ticketsAwarded > 0,
+		TicketsAwarded:         ticketsAwarded,
+		LoginStreak:            w.LoginStreak,
+		TotalLoginDays:         w.TotalLoginDays,
+		MaxLoginStreak:         w.MaxLoginStreak,
+		LoginMilestonesAwarded: loginAwards,
+		State:                  st,
 	}, err
 }
 
@@ -190,38 +362,19 @@ func (s *Service) PullGachaForDay(ctx context.Context, childID string, useTicket
 	if err != nil {
 		return GachaPullResult{}, err
 	}
-	if useTicket {
-		if w.GachaTickets <= 0 {
-			return GachaPullResult{}, errors.New("ガチャチケットがありません")
-		}
-		w.GachaTickets--
-	} else {
-		if w.Stones < GachaCostStones {
-			return GachaPullResult{}, errors.New("ほしのしずくが たりません")
-		}
-		w.Stones -= GachaCostStones
+	if err := consumeGachaCost(&w, useTicket); err != nil {
+		return GachaPullResult{}, err
 	}
 
-	pityTriggered := false
-	targetRarity := 1
-	if w.PityCounter+1 >= GachaPityThreshold {
-		targetRarity = 3
-		pityTriggered = true
-	} else {
-		roll := s.randInt(100)
-		switch {
-		case roll < 10:
-			targetRarity = 3
-		case roll < 40:
-			targetRarity = 2
-		default:
-			targetRarity = 1
-		}
-	}
-
+	targetRarity, pityTriggered := s.rollGachaRarity(w.PityCounter)
 	pool := s.itemsByRarity(targetRarity)
 	if len(pool) == 0 {
 		return GachaPullResult{}, fmt.Errorf("no gacha items for rarity %d", targetRarity)
+	}
+	if pityTriggered {
+		if unowned := filterUnownedItems(pool, w.OwnedItemIDs); len(unowned) > 0 {
+			pool = unowned
+		}
 	}
 	picked := pool[s.randInt(len(pool))]
 
@@ -231,22 +384,7 @@ func (s *Service) PullGachaForDay(ctx context.Context, childID string, useTicket
 		w.PityCounter++
 	}
 
-	isDuplicate := slices.Contains(w.OwnedItemIDs, picked.ID)
-	shardsAwarded := 0
-	if isDuplicate {
-		switch picked.Rarity {
-		case 3:
-			shardsAwarded = DuplicateShardsRarity3
-		case 2:
-			shardsAwarded = DuplicateShardsRarity2
-		default:
-			shardsAwarded = DuplicateShardsRarity1
-		}
-		w.Shards += shardsAwarded
-	} else {
-		w.OwnedItemIDs = append(w.OwnedItemIDs, picked.ID)
-	}
-
+	isDuplicate, shardsAwarded := applyGachaOwnership(&w, picked)
 	if err := s.store.SaveWallet(ctx, w); err != nil {
 		return GachaPullResult{}, err
 	}
@@ -260,8 +398,62 @@ func (s *Service) PullGachaForDay(ctx context.Context, childID string, useTicket
 	}, err
 }
 
+func consumeGachaCost(w *WalletRecord, useTicket bool) error {
+	if useTicket {
+		if w.GachaTickets <= 0 {
+			return errors.New("ガチャチケットがありません")
+		}
+		w.GachaTickets--
+		return nil
+	}
+	if w.Stones < GachaCostStones {
+		return errors.New("ほしのしずくが たりません")
+	}
+	w.Stones -= GachaCostStones
+	return nil
+}
+
+func (s *Service) rollGachaRarity(pityCounter int) (int, bool) {
+	if pityCounter+1 >= GachaPityThreshold {
+		return 3, true
+	}
+	roll := s.randInt(100)
+	switch {
+	case roll < 10:
+		return 3, false
+	case roll < 40:
+		return 2, false
+	default:
+		return 1, false
+	}
+}
+
+func applyGachaOwnership(w *WalletRecord, picked curriculum.GachaItem) (bool, int) {
+	if !slices.Contains(w.OwnedItemIDs, picked.ID) {
+		w.OwnedItemIDs = append(w.OwnedItemIDs, picked.ID)
+		return false, 0
+	}
+	shards := DuplicateShardsRarity1
+	switch picked.Rarity {
+	case 3:
+		shards = DuplicateShardsRarity3
+	case 2:
+		shards = DuplicateShardsRarity2
+	}
+	w.Shards += shards
+	return true, shards
+}
+
 func (s *Service) ExchangeShardItem(ctx context.Context, childID, itemID string) (RewardState, error) {
 	return s.ExchangeShardItemForDay(ctx, childID, itemID, s.defaultToday())
+}
+
+func (s *Service) ExchangeShardsForTicket(ctx context.Context, childID string) (RewardState, error) {
+	return s.ExchangeShardsForTicketForDay(ctx, childID, s.defaultToday())
+}
+
+func (s *Service) ExchangeShardsForTicketForDay(ctx context.Context, childID, learningDay string) (RewardState, error) {
+	return s.ExchangeShardItemForDay(ctx, childID, ShardExchangeTicketID, learningDay)
 }
 
 func (s *Service) ExchangeShardItemForDay(ctx context.Context, childID, itemID, learningDay string) (RewardState, error) {
@@ -270,6 +462,17 @@ func (s *Service) ExchangeShardItemForDay(ctx context.Context, childID, itemID, 
 	w, err := s.ensureWallet(ctx, childID)
 	if err != nil {
 		return RewardState{}, err
+	}
+	if itemID == ShardExchangeTicketID {
+		if w.Shards < ShardExchangeTicketCost {
+			return RewardState{}, errors.New("ほしのかけらが足りません")
+		}
+		w.Shards -= ShardExchangeTicketCost
+		w.GachaTickets++
+		if err := s.store.SaveWallet(ctx, w); err != nil {
+			return RewardState{}, err
+		}
+		return s.buildState(ctx, w, s.resolveDay(learningDay))
 	}
 	target, ok := s.findCatalogItem(itemID)
 	if !ok {
@@ -433,12 +636,32 @@ func (s *Service) SaveRealTickets(ctx context.Context, childID string, tickets [
 	return out, nil
 }
 
+func (s *Service) readLearningCounts(ctx context.Context, childID string) (learningCounts, error) {
+	crowns, err := s.progress.CrownCount(ctx, childID)
+	if err != nil {
+		return learningCounts{}, err
+	}
+	mastered, err := s.progress.MasteredSkillCount(ctx, childID)
+	if err != nil {
+		return learningCounts{}, err
+	}
+	revenges, err := s.progress.RevengeSuccessCount(ctx, childID)
+	if err != nil {
+		return learningCounts{}, err
+	}
+	return learningCounts{
+		masteredSkills:   mastered,
+		crownTests:       crowns,
+		revengeSuccesses: revenges,
+	}, nil
+}
+
 func (s *Service) buildState(ctx context.Context, w WalletRecord, today string) (RewardState, error) {
 	chars, err := s.progress.MasteredHiraganaChars(ctx, w.ChildID)
 	if err != nil {
 		return RewardState{}, err
 	}
-	crowns, err := s.progress.CrownCount(ctx, w.ChildID)
+	counts, err := s.readLearningCounts(ctx, w.ChildID)
 	if err != nil {
 		return RewardState{}, err
 	}
@@ -450,7 +673,7 @@ func (s *Service) buildState(ctx context.Context, w WalletRecord, today string) 
 		tickets = []RealRewardTicket{}
 	}
 	for i := range tickets {
-		tickets[i].CurrentCrowns = crowns
+		tickets[i].CurrentCrowns = counts.crownTests
 	}
 
 	letters := make([]SecretLetterView, 0, len(s.repo.Letters()))
@@ -477,21 +700,32 @@ func (s *Service) buildState(ctx context.Context, w WalletRecord, today string) 
 	if placements == nil {
 		placements = []StickerPlacement{}
 	}
+	dailyPracticeEarned := 0
+	if w.DailyPracticeStonesDate != "" && w.DailyPracticeStonesDate >= today {
+		dailyPracticeEarned = w.DailyPracticeStonesEarned
+	}
 	return RewardState{
-		Stones:              w.Stones,
-		Shards:              w.Shards,
-		GachaTickets:        w.GachaTickets,
-		PityCounter:         w.PityCounter,
-		LoginStreak:         w.LoginStreak,
-		ClaimedToday:        w.LastLoginDate == today,
-		ThemeID:             w.ThemeID,
-		EquippedAccessories: nonNilStrings(w.EquippedAccessories),
-		RoomFurniture:       nonNilStrings(w.RoomFurniture),
-		OwnedItemIDs:        nonNilStrings(w.OwnedItemIDs),
-		Catalog:             s.repo.GachaItems(),
-		StickerPlacements:   placements,
-		Letters:             letters,
-		RealTickets:         tickets,
+		Stones:                    w.Stones,
+		Shards:                    w.Shards,
+		GachaTickets:              w.GachaTickets,
+		PityCounter:               w.PityCounter,
+		LoginStreak:               w.LoginStreak,
+		TotalLoginDays:            w.TotalLoginDays,
+		MaxLoginStreak:            w.MaxLoginStreak,
+		ClaimedToday:              w.LastLoginDate != "" && w.LastLoginDate >= today,
+		ClaimedLoginMilestones:    nonNilStrings(w.ClaimedLoginMilestones),
+		ClaimedLearningMilestones: nonNilStrings(w.ClaimedLearningMilestones),
+		LearningMilestones:        buildLearningMilestoneViews(w.ClaimedLearningMilestones, counts),
+		DailyPracticeStonesEarned: dailyPracticeEarned,
+		DailyPracticeStonesLimit:  DailyPracticeStoneLimit,
+		ThemeID:                   w.ThemeID,
+		EquippedAccessories:       nonNilStrings(w.EquippedAccessories),
+		RoomFurniture:             nonNilStrings(w.RoomFurniture),
+		OwnedItemIDs:              nonNilStrings(w.OwnedItemIDs),
+		Catalog:                   s.repo.GachaItems(),
+		StickerPlacements:         placements,
+		Letters:                   letters,
+		RealTickets:               tickets,
 	}, nil
 }
 

@@ -57,13 +57,19 @@ import {
   shouldStartInDiscovery,
 } from '../domain/pdcaSession';
 import {
+  DAILY_PRACTICE_STONE_LIMIT,
   GACHA_PITY_LIMIT,
+  computeDailyPracticeStonesRemaining,
+  computeDaysUntilWeeklyBonus,
   computeGachaPityRemaining,
+  computeLearningMilestoneSummary,
+  computeNextTotalLoginMilestone,
   computeParentHoldProgress,
   computeSubjectProgress,
   computeTicketProgressPct,
   countUnreadLetters,
   enqueueUniqueAttempt,
+  formatWelcomeBackMessage,
   getHomeMascotSpeech,
   getSubjectLayerBadge,
   partitionCatalogByOwnership,
@@ -418,6 +424,119 @@ describe('domain/rewardsAndHome', () => {
     expect(q3).toEqual([{ client_event_id: 'e1' }, { client_event_id: 'e2' }]);
     expect(removeQueuedAttemptsByIds(q3, ['e1'])).toEqual([{ client_event_id: 'e2' }]);
     expect(removeQueuedAttemptsByIds(q3, [])).toEqual(q3);
+  });
+
+  it('computes next cumulative login milestones across fixed and repeating 100-day boundaries', () => {
+    expect(computeNextTotalLoginMilestone(0)).toEqual({
+      targetDays: 5,
+      remainingDays: 5,
+      rewardStones: 20,
+      rewardTickets: 0,
+    });
+    expect(computeNextTotalLoginMilestone(4)).toEqual({
+      targetDays: 5,
+      remainingDays: 1,
+      rewardStones: 20,
+      rewardTickets: 0,
+    });
+    expect(computeNextTotalLoginMilestone(5)).toEqual({
+      targetDays: 10,
+      remainingDays: 5,
+      rewardStones: 30,
+      rewardTickets: 0,
+    });
+    expect(computeNextTotalLoginMilestone(50)).toEqual({
+      targetDays: 100,
+      remainingDays: 50,
+      rewardStones: 100,
+      rewardTickets: 1,
+    });
+    expect(computeNextTotalLoginMilestone(100)).toEqual({
+      targetDays: 200,
+      remainingDays: 100,
+      rewardStones: 100,
+      rewardTickets: 1,
+    });
+    expect(computeNextTotalLoginMilestone(250)).toEqual({
+      targetDays: 300,
+      remainingDays: 50,
+      rewardStones: 100,
+      rewardTickets: 1,
+    });
+  });
+
+  it('computes 7-day weekly bonus countdown, learning milestone rates, welcome-back copy, and daily practice cap', () => {
+    expect(computeDaysUntilWeeklyBonus(0)).toEqual({
+      remainingDays: 7,
+      nextTargetStreak: 7,
+      cycleProgress: 0,
+      isWeeklyMilestoneHit: false,
+    });
+    expect(computeDaysUntilWeeklyBonus(6)).toEqual({
+      remainingDays: 1,
+      nextTargetStreak: 7,
+      cycleProgress: 6,
+      isWeeklyMilestoneHit: false,
+    });
+    expect(computeDaysUntilWeeklyBonus(7)).toEqual({
+      remainingDays: 7,
+      nextTargetStreak: 14,
+      cycleProgress: 7,
+      isWeeklyMilestoneHit: true,
+    });
+    expect(computeDaysUntilWeeklyBonus(14)).toEqual({
+      remainingDays: 7,
+      nextTargetStreak: 21,
+      cycleProgress: 7,
+      isWeeklyMilestoneHit: true,
+    });
+
+    expect(
+      computeLearningMilestoneSummary([
+        { category: 'mastered_skills', claimed: true },
+        { category: 'mastered_skills', claimed: false },
+        { category: 'crown_tests', claimed: true },
+        { category: 'revenge_successes', claimed: false },
+      ]),
+    ).toEqual({
+      total: 4,
+      claimed: 2,
+      completionPct: 50,
+      byCategory: {
+        mastered_skills: { total: 2, claimed: 1, completionPct: 50 },
+        crown_tests: { total: 1, claimed: 1, completionPct: 100 },
+        revenge_successes: { total: 1, claimed: 0, completionPct: 0 },
+      },
+    });
+    expect(computeLearningMilestoneSummary([]).completionPct).toBe(0);
+
+    expect(formatWelcomeBackMessage(12)).toBe(
+      'おかえり！また きょうから 1にちめ スタート♪（るいけい12にち は そのまま のこってるよ！）',
+    );
+    expect(computeDailyPracticeStonesRemaining(10, DAILY_PRACTICE_STONE_LIMIT)).toEqual({
+      earned: 10,
+      limit: 15,
+      remaining: 5,
+      capReached: false,
+    });
+    expect(computeDailyPracticeStonesRemaining(20, DAILY_PRACTICE_STONE_LIMIT)).toEqual({
+      earned: 15,
+      limit: 15,
+      remaining: 0,
+      capReached: true,
+    });
+
+    expect(computeNextTotalLoginMilestone(Number.NaN).targetDays).toBe(5);
+    expect(computeNextTotalLoginMilestone(-3).remainingDays).toBe(5);
+    expect(computeDaysUntilWeeklyBonus(Number.NaN).remainingDays).toBe(7);
+    expect(computeDaysUntilWeeklyBonus(Number.POSITIVE_INFINITY).remainingDays).toBe(7);
+    expect(formatWelcomeBackMessage(Number.NaN)).toContain('るいけい1にち');
+    expect(computeDailyPracticeStonesRemaining(Number.NaN, DAILY_PRACTICE_STONE_LIMIT)).toEqual({
+      earned: 0,
+      limit: 15,
+      remaining: 15,
+      capReached: false,
+    });
   });
 });
 

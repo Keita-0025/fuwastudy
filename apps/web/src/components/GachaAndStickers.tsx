@@ -1,7 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { computeDefaultLocalStickerPosition, normalizeStickerPoint } from '../domain/geometry';
-import { computeGachaPityRemaining, partitionCatalogByOwnership } from '../domain/rewardsAndHome';
+import {
+  SHARD_EXCHANGE_TICKET_COST,
+  SHARD_EXCHANGE_TICKET_ID,
+  computeGachaPityRemaining,
+  partitionCatalogByOwnership,
+} from '../domain/rewardsAndHome';
 import { playSparkleChime } from '../lib/audio';
 import type { LocalCustomAsset } from '../lib/customAssets';
 import { THEME_PALETTES } from '../lib/themes';
@@ -49,7 +54,7 @@ function GachaTab({
           ★シール ／ ★★きせかえ＆かぐ ／ ★★★レアおうち・ともだち
         </p>
         <div className="mt-2 inline-flex items-center gap-2 px-4 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-black">
-          🌟 あと {pityLeft}かい で ★★★ かくてい！（10かいてんじょう）
+          🌟 あと {pityLeft}かい で ★★★ かくてい！（10かいてんじょう・みしょじゆうせん）
         </div>
       </div>
 
@@ -107,11 +112,23 @@ function GachaTab({
           ✨ ほしのかけら こうかん（いま {reward.shards}こ）
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {unownedItems.slice(0, 8).map((item) => (
+          <button
+            type="button"
+            disabled={busy || reward.shards < SHARD_EXCHANGE_TICKET_COST}
+            onClick={() => void onExchangeShard(SHARD_EXCHANGE_TICKET_ID)}
+            className="fuwa-btn rounded-2xl bg-amber-50 p-3 border-2 border-amber-200 flex flex-col items-center gap-1 disabled:opacity-45 cursor-pointer"
+          >
+            <span className="text-3xl">🎫</span>
+            <span className="text-xs font-black text-slate-800 text-center">ガチャチケット</span>
+            <span className="text-[11px] font-bold text-amber-700">
+              ✨ {SHARD_EXCHANGE_TICKET_COST}こ
+            </span>
+          </button>
+          {unownedItems.slice(0, 7).map((item) => (
             <button
               key={item.id}
               type="button"
-              disabled={reward.shards < item.shard_cost}
+              disabled={busy || reward.shards < item.shard_cost}
               onClick={() => void onExchangeShard(item.id)}
               className="fuwa-btn rounded-2xl bg-white p-3 border-2 border-purple-100 flex flex-col items-center gap-1 disabled:opacity-45 cursor-pointer"
             >
@@ -393,6 +410,19 @@ export function GachaAndStickers({
     }
   };
 
+  const handleExchangeShard = async (itemId: string) => {
+    setBusy(true);
+    setErrMsg('');
+    try {
+      await onExchangeShard(itemId);
+      playSparkleChime('correct');
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : 'かけらのこうかんにしっぱいしました');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const addStickerToBoard = (itemId: string) => {
     const next: StickerPlacement = {
       id: `stk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -461,7 +491,7 @@ export function GachaAndStickers({
             busy={busy}
             errMsg={errMsg}
             onPull={handlePull}
-            onExchangeShard={onExchangeShard}
+            onExchangeShard={handleExchangeShard}
           />
         )}
 

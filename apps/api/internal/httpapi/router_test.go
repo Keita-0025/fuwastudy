@@ -368,8 +368,8 @@ func TestMultiChildIsolationAndCrossFamilySwitchRejection(t *testing.T) {
 	env.srv.ServeHTTP(rec, req)
 	var child1Reward reward.RewardState
 	_ = json.Unmarshal(rec.Body.Bytes(), &child1Reward)
-	if !child1Reward.ClaimedToday || child1Reward.Stones != 120 {
-		t.Fatalf("child1 reward state must remain intact (claimed_today=true, stones=120), got %+v", child1Reward)
+	if !child1Reward.ClaimedToday || child1Reward.Stones != 140 {
+		t.Fatalf("child1 reward state must remain intact (claimed_today=true, stones=140), got %+v", child1Reward)
 	}
 }
 
@@ -525,5 +525,90 @@ func TestLearningDayRolloverIntegrationAcrossEndpoints(t *testing.T) {
 	_ = json.Unmarshal(rec.Body.Bytes(), &surpAfterResp)
 	if surpAfterResp.Outcomes[0].MasteryState != pdca.StateMastered {
 		t.Fatalf("expected StateMastered at 04:00 JST rollover, got %+v", surpAfterResp.Outcomes[0])
+	}
+}
+
+func TestPracticeDailyStoneCapAnd4AMResetHTTP(t *testing.T) {
+	jst, err := time.LoadLocation("Asia/Tokyo")
+	if err != nil {
+		t.Fatalf("load jst: %v", err)
+	}
+	env := newTestEnv(t, time.Date(2026, 12, 10, 21, 0, 0, 0, jst))
+	cookie := loginAndUnlockParent(t, env.srv)
+
+	sendAttempt := func(eventID, mode string, usedHint bool) (int, bool, int, int) {
+		body, _ := json.Marshal(map[string]any{
+			"attempts": []map[string]any{{
+				"client_event_id": eventID,
+				"session_id":      "sess_prac",
+				"question_id":     "q_jp_hira_あ_listen",
+				"skill_id":        "jp_hira_あ",
+				"subject_id":      "japanese",
+				"mode":            mode,
+				"selected_id":     "opt_あ",
+				"expected_id":     "opt_あ",
+				"is_correct":      true,
+				"response_ms":     1200,
+				"used_hint":       usedHint,
+				"answered_at":     env.clk.Now().Format(time.RFC3339),
+			}},
+		})
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/pdca/attempts/batch", bytes.NewReader(body))
+		req.AddCookie(cookie)
+		rec := httptest.NewRecorder()
+		env.srv.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("attempt %s status = %d body=%s", eventID, rec.Code, rec.Body.String())
+		}
+		var resp struct {
+			Outcomes                  []pdca.AttemptOutcome `json:"outcomes"`
+			TotalStonesAwarded        int                   `json:"total_stones_awarded"`
+			PracticeStonesCapped      bool                  `json:"practice_stones_capped"`
+			DailyPracticeStonesEarned int                   `json:"daily_practice_stones_earned"`
+			WalletStones              int                   `json:"wallet_stones"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &resp)
+		if !resp.Outcomes[0].Accepted {
+			t.Fatalf("attempt %s must still be accepted even when capped", eventID)
+		}
+		return resp.TotalStonesAwarded, resp.PracticeStonesCapped, resp.DailyPracticeStonesEarned, resp.WalletStones
+	}
+
+	for i := 1; i <= 3; i++ {
+		awarded, capped, dailyEarned, _ := sendAttempt("ev_prac_day1_"+string(rune('0'+i)), "practice", false)
+		if awarded != 5 || capped || dailyEarned != i*5 {
+			t.Fatalf("day1 practice %d: awarded=%d capped=%v daily=%d, want 5/false/%d", i, awarded, capped, dailyEarned, i*5)
+		}
+	}
+
+	awarded4, capped4, daily4, wallet4 := sendAttempt("ev_prac_day1_4", "practice", false)
+	if awarded4 != 0 || !capped4 || daily4 != 15 || wallet4 != 75 {
+		t.Fatalf("4th practice must be capped at 0 awarded (daily=15, wallet=75), got awarded=%d capped=%v daily=%d wallet=%d",
+			awarded4, capped4, daily4, wallet4)
+	}
+
+	hintedCrownAwarded, hintedCrownCapped, _, walletAfterHinted := sendAttempt("ev_crown_hinted_capped", "crown_test", true)
+	if hintedCrownAwarded != 0 || !hintedCrownCapped || walletAfterHinted != 75 {
+		t.Fatalf("hinted crown_test must not bypass daily practice cap: awarded=%d capped=%v wallet=%d",
+			hintedCrownAwarded, hintedCrownCapped, walletAfterHinted)
+	}
+
+	fallbackSurpriseAwarded, fallbackSurpriseCapped, _, walletAfterFallback := sendAttempt("ev_surprise_fallback_capped", "surprise_mastery", false)
+	if fallbackSurpriseAwarded != 0 || !fallbackSurpriseCapped || walletAfterFallback != 75 {
+		t.Fatalf("non-mastered surprise_mastery fallback must not bypass daily practice cap: awarded=%d capped=%v wallet=%d",
+			fallbackSurpriseAwarded, fallbackSurpriseCapped, walletAfterFallback)
+	}
+
+	env.clk.Current = time.Date(2026, 12, 11, 3, 59, 59, 0, jst)
+	awardedBeforeRoll, cappedBeforeRoll, _, _ := sendAttempt("ev_prac_before_4am", "practice", false)
+	if awardedBeforeRoll != 0 || !cappedBeforeRoll {
+		t.Fatalf("before 04:00 JST must stay capped, got awarded=%d capped=%v", awardedBeforeRoll, cappedBeforeRoll)
+	}
+
+	env.clk.Current = time.Date(2026, 12, 11, 4, 0, 0, 0, jst)
+	awardedAfterRoll, cappedAfterRoll, dailyAfterRoll, walletAfterRoll := sendAttempt("ev_prac_after_4am", "practice", false)
+	if awardedAfterRoll != 5 || cappedAfterRoll || dailyAfterRoll != 5 || walletAfterRoll != 80 {
+		t.Fatalf("after 04:00 JST must reset practice cap, got awarded=%d capped=%v daily=%d wallet=%d",
+			awardedAfterRoll, cappedAfterRoll, dailyAfterRoll, walletAfterRoll)
 	}
 }

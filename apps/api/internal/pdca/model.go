@@ -91,15 +91,16 @@ type AttemptRecord struct {
 }
 
 type AttemptOutcome struct {
-	ClientEventID   string       `json:"client_event_id"`
-	SkillID         string       `json:"skill_id"`
-	Accepted        bool         `json:"accepted"`
-	IgnoredRapidTap bool         `json:"ignored_rapid_tap"`
-	NeedsDiscovery  bool         `json:"needs_discovery"`
-	GracefulRetreat bool         `json:"graceful_retreat"`
-	MasteryState    MasteryState `json:"mastery_state"`
-	StonesAwarded   int          `json:"stones_awarded"`
-	Message         string       `json:"message"`
+	ClientEventID       string       `json:"client_event_id"`
+	SkillID             string       `json:"skill_id"`
+	Accepted            bool         `json:"accepted"`
+	IgnoredRapidTap     bool         `json:"ignored_rapid_tap"`
+	NeedsDiscovery      bool         `json:"needs_discovery"`
+	GracefulRetreat     bool         `json:"graceful_retreat"`
+	MasteryState        MasteryState `json:"mastery_state"`
+	StonesAwarded       int          `json:"stones_awarded"`
+	PracticeStoneCapped bool         `json:"-"`
+	Message             string       `json:"message"`
 }
 
 type PDCACycle struct {

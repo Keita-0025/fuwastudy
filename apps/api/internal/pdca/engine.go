@@ -107,6 +107,34 @@ func (e *Engine) CrownCount(ctx context.Context, childID string) (int, error) {
 	return count, nil
 }
 
+func (e *Engine) MasteredSkillCount(ctx context.Context, childID string) (int, error) {
+	list, err := e.store.ListProgress(ctx, childID)
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for _, p := range list {
+		if p.SelfMastered {
+			count++
+		}
+	}
+	return count, nil
+}
+
+func (e *Engine) RevengeSuccessCount(ctx context.Context, childID string) (int, error) {
+	cycles, err := e.store.ListCycles(ctx, childID)
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for _, c := range cycles {
+		if c.RevengePassed {
+			count++
+		}
+	}
+	return count, nil
+}
+
 func IsDueForSurpriseMastery(p SkillProgress, now time.Time, learningDayFn func(time.Time) string) bool {
 	if p.MasteryState != StateCrownReady || p.NextReviewAt == nil {
 		return false
@@ -579,6 +607,7 @@ func applyPracticeSuccess(usedHint bool, prog *SkillProgress, outcome *AttemptOu
 			prog.MasteryState = StatePracticing
 		}
 		outcome.StonesAwarded = RewardPracticeStones
+		outcome.PracticeStoneCapped = true
 		outcome.Message = "なぞり じょうず！つぎは ノーヒントで ためしてみよう！"
 		return
 	}
@@ -587,6 +616,7 @@ func applyPracticeSuccess(usedHint bool, prog *SkillProgress, outcome *AttemptOu
 		prog.MasteryState = StateProvisional
 	}
 	outcome.StonesAwarded = RewardPracticeStones
+	outcome.PracticeStoneCapped = true
 	outcome.Message = "やったね！かりクリア🌱"
 }
 
@@ -603,6 +633,7 @@ func applyCrownTestSuccess(usedHint bool, answeredAt time.Time, nextReviewFn fun
 			prog.MasteryState = StatePracticing
 		}
 		outcome.StonesAwarded = RewardPracticeStones
+		outcome.PracticeStoneCapped = true
 		outcome.Message = "ヒントありクリア！つぎは ノーヒントに チャレンジしよう！"
 		return
 	}
@@ -650,6 +681,7 @@ func (e *Engine) applySurpriseMasterySuccess(ctx context.Context, childID string
 		prog.NextReviewAt = &nextRev
 	}
 	outcome.StonesAwarded = RewardPracticeStones
+	outcome.PracticeStoneCapped = true
 	outcome.Message = "せいかい！つぎの ぬきうちで マスターめざそう！"
 }
 
