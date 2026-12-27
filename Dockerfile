@@ -1,14 +1,14 @@
 # Stage 1: Build React (Vite + TypeScript + PWA)
 FROM node:22-alpine AS web-builder
 WORKDIR /src/apps/web
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 COPY apps/web/package.json apps/web/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY apps/web/ ./
 RUN pnpm build
 
 # Stage 2: Build Go API server
-FROM golang:1.24-alpine AS api-builder
+FROM golang:1.27-alpine AS api-builder
 WORKDIR /src/apps/api
 COPY apps/api/go.mod apps/api/go.sum ./
 RUN go mod download
