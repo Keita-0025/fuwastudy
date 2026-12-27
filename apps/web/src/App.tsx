@@ -8,6 +8,7 @@ import { SecretLetters } from './components/SecretLetters';
 import { pickDefaultAdventureUnitId } from './domain/adventureMap';
 import { toggleIdInList } from './domain/rewardsAndHome';
 import { apiClient } from './lib/apiClient';
+import { installAudioUnlock } from './lib/audio';
 import {
   type LocalCustomAsset,
   listLocalCustomAssets,
@@ -87,6 +88,7 @@ export function App() {
   }, [scheduleFirstSubjectPrefetch]);
 
   useEffect(() => {
+    const cleanupAudioUnlock = installAudioUnlock();
     void listLocalCustomAssets()
       .then(setLocalAssets)
       .catch(() => undefined);
@@ -107,7 +109,10 @@ export function App() {
         .catch(() => undefined);
     };
     window.addEventListener('online', handleOnline);
-    return () => window.removeEventListener('online', handleOnline);
+    return () => {
+      cleanupAudioUnlock();
+      window.removeEventListener('online', handleOnline);
+    };
   }, [refreshCoreData]);
 
   const activeCustomMascot = localAssets.find((a) => a.kind === 'mascot' && a.active) ?? null;

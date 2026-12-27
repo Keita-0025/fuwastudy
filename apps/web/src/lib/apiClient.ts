@@ -8,8 +8,10 @@ import type {
   GachaPullResponse,
   HandwritingEvaluateResponse,
   HandwritingGuideMode,
+  LineReportFrequency,
   LineReportPreviewResponse,
   LineReportRecord,
+  LineReportSettingsResponse,
   LoginBonusResponse,
   ParentAnalyticsResponse,
   ParentChildrenResponse,
@@ -143,6 +145,11 @@ export const apiClient = {
     }),
   getLineReportPreview: () =>
     requestJSON<LineReportPreviewResponse>('/api/v1/parent/line-report/preview'),
+  updateLineReportSettings: (frequency: LineReportFrequency) =>
+    requestJSON<LineReportSettingsResponse>('/api/v1/parent/line-report/settings', {
+      method: 'PUT',
+      body: JSON.stringify({ frequency }),
+    }),
   sendTestLineReport: () =>
     requestJSON<LineReportRecord>('/api/v1/parent/line-report/send-test', { method: 'POST' }),
 };

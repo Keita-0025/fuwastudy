@@ -15,7 +15,27 @@ export interface AssetFileMeta {
 }
 
 export const MAX_LOCAL_ASSET_BYTES = 5 * 1024 * 1024;
+export const MAX_LOCAL_ASSET_EDGE_PX = 512;
 export const ALLOWED_LOCAL_ASSET_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+
+export function computeResizedDimensions(
+  width: number,
+  height: number,
+  maxEdge = MAX_LOCAL_ASSET_EDGE_PX,
+): { width: number; height: number } {
+  if (width <= 0 || height <= 0 || maxEdge <= 0) {
+    return { width: 0, height: 0 };
+  }
+  const longest = Math.max(width, height);
+  if (longest <= maxEdge) {
+    return { width: Math.round(width), height: Math.round(height) };
+  }
+  const scale = maxEdge / longest;
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
 
 export function validateLocalAssetMeta(file: AssetFileMeta): string | null {
   if (!(ALLOWED_LOCAL_ASSET_TYPES as readonly string[]).includes(file.type)) {

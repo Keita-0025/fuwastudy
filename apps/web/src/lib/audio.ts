@@ -1,6 +1,10 @@
 let activeAudio: HTMLAudioElement | null = null;
 let activeAudioCancel: (() => void) | null = null;
 let sharedAudioCtx: AudioContext | null = null;
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let speakSeq = 0;
+let speechUnlocked = false;
+const failedAudioUrls = new Set<string>();
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -8,13 +12,143 @@ function getAudioContext(): AudioContext | null {
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
-  if (!sharedAudioCtx) {
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
     sharedAudioCtx = new Ctor();
   }
   return sharedAudioCtx;
 }
 
+function isAudioContextRunning(ctx: AudioContext): boolean {
+  return (ctx.state as string) === 'running';
+}
+
+function refreshSpeechVoices(): SpeechSynthesisVoice[] {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return [];
+  }
+  const voices = window.speechSynthesis.getVoices();
+  if (voices.length > 0) {
+    cachedVoices = voices;
+  }
+  return cachedVoices.length > 0 ? cachedVoices : voices;
+}
+
+function warmUpSpeechSynthesis(): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return;
+  }
+  refreshSpeechVoices();
+  if (speechUnlocked) return;
+  try {
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+    if (!window.speechSynthesis.speaking && typeof SpeechSynthesisUtterance !== 'undefined') {
+      const primer = new SpeechSynthesisUtterance('');
+      primer.volume = 0;
+      window.speechSynthesis.speak(primer);
+    }
+    speechUnlocked = true;
+  } catch {
+    // Some embedded WebViews disallow empty utterances; voice list warm-up still applies.
+  }
+}
+
+function unlockAudioPlayback(): boolean {
+  let audioReady = true;
+  const ctx = getAudioContext();
+  if (ctx) {
+    if (!isAudioContextRunning(ctx)) {
+      void ctx.resume().catch(() => undefined);
+    }
+    try {
+      if (typeof ctx.createBuffer === 'function' && typeof ctx.createBufferSource === 'function') {
+        const silentBuffer = ctx.createBuffer(1, 1, 22050);
+        const source = ctx.createBufferSource();
+        source.buffer = silentBuffer;
+        source.connect(ctx.destination);
+        source.start(0);
+      }
+    } catch {
+      // iOS Safari may throw while transitioning from suspended/interrupted; resume still unlocks.
+    }
+    audioReady = isAudioContextRunning(ctx);
+  }
+  warmUpSpeechSynthesis();
+  return audioReady && speechUnlocked;
+}
+
+export function installAudioUnlock(): () => void {
+  if (typeof window === 'undefined') {
+    return () => undefined;
+  }
+
+  let gestureAttached = false;
+  const handleVoicesChanged = () => {
+    refreshSpeechVoices();
+  };
+
+  if ('speechSynthesis' in window) {
+    refreshSpeechVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', handleVoicesChanged);
+  }
+
+  const events: Array<'pointerdown' | 'touchstart' | 'touchend' | 'keydown'> = [
+    'pointerdown',
+    'touchstart',
+    'touchend',
+    'keydown',
+  ];
+
+  const detachGestureListeners = () => {
+    if (!gestureAttached) return;
+    gestureAttached = false;
+    for (const evt of events) {
+      window.removeEventListener(evt, handleGesture, true);
+    }
+  };
+
+  const attachGestureListeners = () => {
+    if (gestureAttached) return;
+    gestureAttached = true;
+    for (const evt of events) {
+      window.addEventListener(evt, handleGesture, { capture: true, passive: true });
+    }
+  };
+
+  const handleGesture = () => {
+    if (unlockAudioPlayback()) {
+      detachGestureListeners();
+    }
+  };
+
+  const handleVisibilityChange = () => {
+    if (typeof document !== 'undefined' && document.hidden) {
+      return;
+    }
+    if (sharedAudioCtx && !isAudioContextRunning(sharedAudioCtx)) {
+      attachGestureListeners();
+    }
+  };
+
+  attachGestureListeners();
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+  }
+
+  return () => {
+    detachGestureListeners();
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', handleVoicesChanged);
+    }
+  };
+}
+
 export function stopSpeaking(): void {
+  speakSeq += 1;
   if (activeAudioCancel) {
     activeAudioCancel();
     activeAudioCancel = null;
@@ -49,22 +183,33 @@ export async function speakQuestion(options: {
   pitch?: number;
 }): Promise<void> {
   stopSpeaking();
+  const currentSeq = speakSeq;
   const rate = options.rate ?? 1.0;
 
-  if (options.audioUrl && typeof Audio !== 'undefined') {
+  if (options.audioUrl && typeof Audio !== 'undefined' && !failedAudioUrls.has(options.audioUrl)) {
     const played = await tryPlayPreGeneratedAudio(options.audioUrl, rate);
+    if (currentSeq !== speakSeq) {
+      return;
+    }
     if (played) return;
+    failedAudioUrls.add(options.audioUrl);
   }
 
+  if (currentSeq !== speakSeq) {
+    return;
+  }
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     return;
+  }
+  if (window.speechSynthesis.paused) {
+    window.speechSynthesis.resume();
   }
   const utterance = new SpeechSynthesisUtterance(options.text);
   utterance.lang = options.lang;
   utterance.rate = rate;
   utterance.pitch = options.lang === 'en-US' ? 1.0 : (options.pitch ?? 1.25);
 
-  const preferredVoice = selectPreferredVoice(window.speechSynthesis.getVoices(), options.lang);
+  const preferredVoice = selectPreferredVoice(refreshSpeechVoices(), options.lang);
   if (preferredVoice) {
     utterance.voice = preferredVoice;
   }
@@ -77,23 +222,40 @@ function tryPlayPreGeneratedAudio(url: string, rate: number): Promise<boolean> {
     audio.playbackRate = rate;
     activeAudio = audio;
     let settled = false;
-    const timeoutId = window.setTimeout(() => done(false), 1800);
+    const timeoutId = window.setTimeout(() => done(false), 1200);
     const done = (ok: boolean) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timeoutId);
+      audio.oncanplaythrough = null;
+      audio.onerror = null;
+      if (!ok) {
+        audio.pause();
+        if (activeAudio === audio) activeAudio = null;
+      }
       if (activeAudioCancel === cancel) activeAudioCancel = null;
       resolve(ok);
     };
     const cancel = () => done(false);
     activeAudioCancel = cancel;
     audio.oncanplaythrough = () => {
+      if (settled) return;
+      audio.oncanplaythrough = null;
       audio
         .play()
-        .then(() => done(true))
+        .then(() => {
+          if (settled) {
+            audio.pause();
+            return;
+          }
+          done(true);
+        })
         .catch(() => done(false));
     };
     audio.onerror = () => done(false);
+    if (typeof audio.load === 'function') {
+      audio.load();
+    }
   });
 }
 
@@ -113,8 +275,8 @@ function getChimeNotes(kind: 'tap' | 'correct' | 'fanfare' | 'gentle'): number[]
 export function playSparkleChime(kind: 'tap' | 'correct' | 'fanfare' | 'gentle'): void {
   const ctx = getAudioContext();
   if (!ctx) return;
-  if (ctx.state === 'suspended') {
-    void ctx.resume();
+  if (!isAudioContextRunning(ctx)) {
+    void ctx.resume().catch(() => undefined);
   }
   const now = ctx.currentTime;
   const notes = getChimeNotes(kind);

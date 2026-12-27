@@ -57,7 +57,7 @@ func newTestEnv(t *testing.T, start time.Time) *testEnv {
 		t.Fatalf("bootstrap: %v", err)
 	}
 	notifier := &platform.StubNotifier{}
-	reportSvc := family.NewReportService(famStore, analyticsSvc, notifier, clk, rng, cfg.PublicBaseURL)
+	reportSvc := family.NewReportService(famStore, analyticsSvc, notifier, storage, clk, rng, cfg.PublicBaseURL)
 
 	srv := httpapi.NewServer(httpapi.Dependencies{
 		Config:       cfg,

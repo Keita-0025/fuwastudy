@@ -398,9 +398,17 @@ export interface ParentAnalyticsResponse {
   }>;
 }
 
+export type LineReportFrequency = 'daily' | 'weekdays' | 'weekly' | 'off';
+
+export interface LineReportSettingsResponse {
+  frequency: LineReportFrequency;
+}
+
 export interface LineReportRecord {
   id: string;
+  child_id: string;
   date: string;
+  trigger_source: 'manual' | 'scheduled';
   delivery_mode: string;
   status: string;
   highlights: string;
@@ -413,6 +421,7 @@ export interface LineReportRecord {
 }
 
 export interface LineReportPreviewResponse {
+  frequency: LineReportFrequency;
   preview: LineReportRecord;
   history: LineReportRecord[];
 }

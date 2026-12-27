@@ -7,6 +7,7 @@ CREATE TABLE families (
   child_name TEXT NOT NULL,
   timezone TEXT NOT NULL DEFAULT 'Asia/Tokyo',
   day_rollover_hour INTEGER NOT NULL DEFAULT 4,
+  line_report_frequency TEXT NOT NULL DEFAULT 'daily',
   started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -141,7 +142,10 @@ CREATE INDEX idx_real_reward_tickets_child ON real_reward_tickets (child_id, sor
 CREATE TABLE line_reports (
   id TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  child_id TEXT NOT NULL DEFAULT '',
   report_date DATE NOT NULL,
+  trigger_source TEXT NOT NULL DEFAULT 'manual',
+  retry_key TEXT NOT NULL DEFAULT '',
   delivery_mode TEXT NOT NULL,
   status TEXT NOT NULL,
   highlights TEXT NOT NULL,
@@ -154,3 +158,7 @@ CREATE TABLE line_reports (
 );
 
 CREATE INDEX idx_line_reports_family_date ON line_reports (family_id, report_date DESC);
+
+CREATE UNIQUE INDEX idx_line_reports_scheduled_unique
+  ON line_reports (family_id, child_id, report_date)
+  WHERE trigger_source = 'scheduled' AND status IN ('sent', 'preview_saved');
