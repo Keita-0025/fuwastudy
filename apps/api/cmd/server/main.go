@@ -3,14 +3,11 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"image"
 	"image/color"
 	"image/png"
 	"log"
 	"math"
-	"math/big"
 	"net/http"
 	"os"
 	"os/signal"
@@ -20,16 +17,20 @@ import (
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/analytics"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/curriculum"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/family"
+	familypostgres "github.com/Keita-0025/fuwastudy/apps/api/internal/family/postgres"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/httpapi"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/pdca"
+	pdcapostgres "github.com/Keita-0025/fuwastudy/apps/api/internal/pdca/postgres"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/platform"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/reward"
+	rewardpostgres "github.com/Keita-0025/fuwastudy/apps/api/internal/reward/postgres"
 )
 
 func main() {
 	ctx := context.Background()
 	cfg := platform.LoadConfig()
 	clock := platform.RealClock{}
+	rng := platform.CryptoRandom{}
 
 	repo, err := curriculum.LoadFromDir(cfg.ContentDir)
 	if err != nil {
@@ -60,9 +61,9 @@ func main() {
 		dbMode      string
 	)
 	if pool != nil {
-		pdcaStore = pdca.NewPostgresStore(pool)
-		rewardStore = reward.NewPostgresStore(pool)
-		familyStore = family.NewPostgresStore(pool)
+		pdcaStore = pdcapostgres.NewStore(pool)
+		rewardStore = rewardpostgres.NewStore(pool)
+		familyStore = familypostgres.NewStore(pool)
 		dbMode = "postgres"
 	} else {
 		pdcaStore = pdca.NewMemoryStore()
@@ -71,13 +72,13 @@ func main() {
 		dbMode = "memory"
 	}
 
-	pdcaEngine := pdca.NewEngine(repo, pdcaStore, clock)
+	pdcaEngine := pdca.NewEngine(repo, pdcaStore, clock, rng)
 	analyticsSvc := analytics.NewService(repo, pdcaEngine)
-	rewardSvc := reward.NewService(repo, rewardStore, pdcaEngine, clock)
-	authSvc := family.NewAuthService(familyStore, clock, cfg.DevMode)
-	reportSvc := family.NewReportService(familyStore, analyticsSvc, notifier, clock, cfg.PublicBaseURL)
+	rewardSvc := reward.NewService(repo, rewardStore, pdcaEngine, clock, rng)
+	authSvc := family.NewAuthService(familyStore, clock, rng, cfg.DevMode)
+	reportSvc := family.NewReportService(familyStore, analyticsSvc, notifier, clock, rng, cfg.PublicBaseURL)
 
-	bootstrapFamilyAndSeed(ctx, cfg, clock, storage, pdcaEngine, authSvc)
+	bootstrapFamilyAndSeed(ctx, cfg, clock, rng, storage, pdcaEngine, authSvc)
 
 	srv := httpapi.NewServer(httpapi.Dependencies{
 		Config:       cfg,
@@ -122,6 +123,7 @@ func bootstrapFamilyAndSeed(
 	ctx context.Context,
 	cfg platform.Config,
 	clock platform.Clock,
+	rng platform.CryptoRandom,
 	storage platform.Storage,
 	pdcaEngine *pdca.Engine,
 	authSvc *family.AuthService,
@@ -135,11 +137,11 @@ func bootstrapFamilyAndSeed(
 			email = "family@fuwastudy.local"
 		}
 		if password == "" {
-			password = randomHex(12)
+			password = rng.Hex(12)
 			log.Printf("[DEV] generated temporary family password for %s (set BOOTSTRAP_FAMILY_PASSWORD to override)", email)
 		}
 		if pin == "" {
-			pin = randomDigits(4)
+			pin = rng.Digits(4)
 			log.Printf("[DEV] generated temporary parent PIN=%s (set BOOTSTRAP_PARENT_PIN to override)", pin)
 		}
 	}
@@ -266,19 +268,4 @@ func abs(v int) int {
 		return -v
 	}
 	return v
-}
-
-func randomHex(n int) string {
-	b := make([]byte, n)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
-}
-
-func randomDigits(n int) string {
-	out := make([]byte, n)
-	for i := range out {
-		v, _ := rand.Int(rand.Reader, big.NewInt(10))
-		out[i] = byte('0' + v.Int64())
-	}
-	return string(out)
 }

@@ -1,0 +1,62 @@
+name: Fail-Closed Auto-merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  status:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Optional PR number to evaluate
+        required: false
+        type: string
+      dry_run:
+        description: Evaluate without merging or commenting
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  checks: read
+  statuses: read
+  actions: read
+
+concurrency:
+  group: auto-merge-main
+  cancel-in-progress: false
+
+jobs:
+  evaluate-and-merge:
+    name: Fail-Closed Auto-merge Gate
+    runs-on: ubuntu-latest
+    env:
+      USE_APP_TOKEN: ${{ secrets.AUTO_MERGE_APP_ID != '' && secrets.AUTO_MERGE_APP_PRIVATE_KEY != '' }}
+    steps:
+      - name: Checkout default branch only (never PR code)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Mint GitHub App token when configured
+        id: app-token
+        if: env.USE_APP_TOKEN == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.AUTO_MERGE_APP_ID }}
+          private-key: ${{ secrets.AUTO_MERGE_APP_PRIVATE_KEY }}
+      - name: Evaluate Fail-Closed gate and merge eligible PRs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MERGE_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          TARGET_PR_NUMBER: ${{ github.event.inputs.pr_number || github.event.workflow_run.pull_requests[0].number || '' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node scripts/ci/check-auto-merge-gate.mjs

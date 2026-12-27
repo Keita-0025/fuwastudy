@@ -67,7 +67,7 @@ func (n *LineNotifier) PushMessage(ctx context.Context, text string, imageURL st
 	if err != nil {
 		return "line", "error", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
 		return "line", "error", fmt.Errorf("line push failed (%d): %s", resp.StatusCode, string(respBody))

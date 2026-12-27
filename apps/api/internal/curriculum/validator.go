@@ -24,29 +24,56 @@ var requiredEnglish26 = []string{
 }
 
 func Validate(repo *Repository) []string {
-	var errs []string
+	seenSubjects, errs := validateSubjects(repo.subjects)
 
-	seenSubjects := map[string]bool{}
-	for _, s := range repo.subjects {
+	seenUnits, unitErrs := validateUnits(repo.units, seenSubjects)
+	errs = append(errs, unitErrs...)
+
+	seenSkills, hiraganaChars, englishChars, skillErrs := validateSkills(repo.skills, seenSubjects, seenUnits)
+	errs = append(errs, skillErrs...)
+	errs = append(errs, validateSkillReferences(repo.skills, repo.units, seenSkills)...)
+	errs = append(errs, validateRequiredCharSets(hiraganaChars, englishChars)...)
+
+	skillsWithQuestions, qErrs := validateQuestions(repo)
+	errs = append(errs, qErrs...)
+	for _, sk := range repo.skills {
+		if skillsWithQuestions[sk.ID] == 0 {
+			errs = append(errs, fmt.Sprintf("skill %s has no questions", sk.ID))
+		}
+	}
+
+	errs = append(errs, validateLetters(repo.letters, hiraganaChars)...)
+	errs = append(errs, validateGachaItems(repo.gachaItems)...)
+	return errs
+}
+
+func validateSubjects(subjects []SubjectPlugin) (map[string]bool, []string) {
+	var errs []string
+	seen := map[string]bool{}
+	for _, s := range subjects {
 		if s.ID == "" {
 			errs = append(errs, "subject has empty id")
 			continue
 		}
-		if seenSubjects[s.ID] {
+		if seen[s.ID] {
 			errs = append(errs, fmt.Sprintf("duplicate subject id: %s", s.ID))
 		}
-		seenSubjects[s.ID] = true
+		seen[s.ID] = true
 		if s.LayerDefault < 1 || s.LayerDefault > 3 {
 			errs = append(errs, fmt.Sprintf("subject %s has invalid layer_default: %d", s.ID, s.LayerDefault))
 		}
 	}
+	return seen, errs
+}
 
-	seenUnits := map[string]bool{}
-	for _, u := range repo.units {
-		if seenUnits[u.ID] {
+func validateUnits(units []UnitBlock, seenSubjects map[string]bool) (map[string]bool, []string) {
+	var errs []string
+	seen := map[string]bool{}
+	for _, u := range units {
+		if seen[u.ID] {
 			errs = append(errs, fmt.Sprintf("duplicate unit id: %s", u.ID))
 		}
-		seenUnits[u.ID] = true
+		seen[u.ID] = true
 		if !seenSubjects[u.SubjectID] {
 			errs = append(errs, fmt.Sprintf("unit %s references unknown subject %s", u.ID, u.SubjectID))
 		}
@@ -54,15 +81,19 @@ func Validate(repo *Repository) []string {
 			errs = append(errs, fmt.Sprintf("unit %s has no skills", u.ID))
 		}
 	}
+	return seen, errs
+}
 
-	seenSkills := map[string]bool{}
+func validateSkills(skills []Skill, seenSubjects, seenUnits map[string]bool) (map[string]bool, map[string]bool, map[string]bool, []string) {
+	var errs []string
+	seen := map[string]bool{}
 	hiraganaChars := map[string]bool{}
 	englishChars := map[string]bool{}
-	for _, sk := range repo.skills {
-		if seenSkills[sk.ID] {
+	for _, sk := range skills {
+		if seen[sk.ID] {
 			errs = append(errs, fmt.Sprintf("duplicate skill id: %s", sk.ID))
 		}
-		seenSkills[sk.ID] = true
+		seen[sk.ID] = true
 		if !seenSubjects[sk.SubjectID] {
 			errs = append(errs, fmt.Sprintf("skill %s references unknown subject %s", sk.ID, sk.SubjectID))
 		}
@@ -79,8 +110,12 @@ func Validate(repo *Repository) []string {
 			englishChars[sk.TargetChar] = true
 		}
 	}
+	return seen, hiraganaChars, englishChars, errs
+}
 
-	for _, sk := range repo.skills {
+func validateSkillReferences(skills []Skill, units []UnitBlock, seenSkills map[string]bool) []string {
+	var errs []string
+	for _, sk := range skills {
 		for _, pre := range sk.PrerequisiteIDs {
 			if !seenSkills[pre] {
 				errs = append(errs, fmt.Sprintf("skill %s has unknown prerequisite %s", sk.ID, pre))
@@ -92,14 +127,18 @@ func Validate(repo *Repository) []string {
 			}
 		}
 	}
-	for _, u := range repo.units {
+	for _, u := range units {
 		for _, sid := range u.SkillIDs {
 			if !seenSkills[sid] {
 				errs = append(errs, fmt.Sprintf("unit %s references unknown skill %s", u.ID, sid))
 			}
 		}
 	}
+	return errs
+}
 
+func validateRequiredCharSets(hiraganaChars, englishChars map[string]bool) []string {
+	var errs []string
 	for _, ch := range requiredHiragana46 {
 		if !hiraganaChars[ch] {
 			errs = append(errs, fmt.Sprintf("missing hiragana 46 skill: %s", ch))
@@ -110,14 +149,18 @@ func Validate(repo *Repository) []string {
 			errs = append(errs, fmt.Sprintf("missing english A-Z skill: %s", ch))
 		}
 	}
+	return errs
+}
 
-	seenQuestions := map[string]bool{}
+func validateQuestions(repo *Repository) (map[string]int, []string) {
+	var errs []string
+	seen := map[string]bool{}
 	skillsWithQuestions := map[string]int{}
 	for _, q := range repo.questions {
-		if seenQuestions[q.ID] {
+		if seen[q.ID] {
 			errs = append(errs, fmt.Sprintf("duplicate question id: %s", q.ID))
 		}
-		seenQuestions[q.ID] = true
+		seen[q.ID] = true
 		sk, ok := repo.skillByID[q.SkillID]
 		if !ok {
 			errs = append(errs, fmt.Sprintf("question %s references unknown skill %s", q.ID, q.SkillID))
@@ -127,55 +170,58 @@ func Validate(repo *Repository) []string {
 			errs = append(errs, fmt.Sprintf("question %s subject %s mismatches skill subject %s", q.ID, q.SubjectID, sk.SubjectID))
 		}
 		skillsWithQuestions[q.SkillID]++
+		errs = append(errs, validateQuestionBody(q)...)
+	}
+	return skillsWithQuestions, errs
+}
 
-		if strings.TrimSpace(q.Prompt) == "" {
-			errs = append(errs, fmt.Sprintf("question %s has empty prompt", q.ID))
+func validateQuestionBody(q Question) []string {
+	var errs []string
+	if strings.TrimSpace(q.Prompt) == "" {
+		errs = append(errs, fmt.Sprintf("question %s has empty prompt", q.ID))
+	}
+	if len(q.Options) == 0 {
+		errs = append(errs, fmt.Sprintf("question %s has no options", q.ID))
+	}
+	optIDs := map[string]bool{}
+	optLabels := map[string]bool{}
+	answerMatches := 0
+	for _, opt := range q.Options {
+		if optIDs[opt.ID] {
+			errs = append(errs, fmt.Sprintf("question %s has duplicate option id %s", q.ID, opt.ID))
 		}
-		if len(q.Options) == 0 {
-			errs = append(errs, fmt.Sprintf("question %s has no options", q.ID))
+		optIDs[opt.ID] = true
+		if optLabels[opt.Label] {
+			errs = append(errs, fmt.Sprintf("question %s has duplicate option label %s", q.ID, opt.Label))
 		}
-		optIDs := map[string]bool{}
-		optLabels := map[string]bool{}
-		answerMatches := 0
-		for _, opt := range q.Options {
-			if optIDs[opt.ID] {
-				errs = append(errs, fmt.Sprintf("question %s has duplicate option id %s", q.ID, opt.ID))
-			}
-			optIDs[opt.ID] = true
-			if optLabels[opt.Label] {
-				errs = append(errs, fmt.Sprintf("question %s has duplicate option label %s", q.ID, opt.Label))
-			}
-			optLabels[opt.Label] = true
-			if opt.ID == q.AnswerID {
-				answerMatches++
-			}
-		}
-		if answerMatches != 1 {
-			errs = append(errs, fmt.Sprintf("question %s answer_id %s matched %d options (must be 1)", q.ID, q.AnswerID, answerMatches))
-		}
-		if q.Format == "sentence_picture" && !q.AudioOff {
-			errs = append(errs, fmt.Sprintf("layer-2 sentence_picture question %s must have audio_off=true", q.ID))
-		}
-		if q.Format == "handwriting" && q.ExpectedStrokes <= 0 {
-			errs = append(errs, fmt.Sprintf("handwriting question %s must define expected_strokes > 0", q.ID))
+		optLabels[opt.Label] = true
+		if opt.ID == q.AnswerID {
+			answerMatches++
 		}
 	}
-
-	for _, sk := range repo.skills {
-		if skillsWithQuestions[sk.ID] == 0 {
-			errs = append(errs, fmt.Sprintf("skill %s has no questions", sk.ID))
-		}
+	if answerMatches != 1 {
+		errs = append(errs, fmt.Sprintf("question %s answer_id %s matched %d options (must be 1)", q.ID, q.AnswerID, answerMatches))
 	}
-
-	if len(repo.letters) < 30 {
-		errs = append(errs, fmt.Sprintf("secret letters count %d is below v1 minimum 30", len(repo.letters)))
+	if q.Format == "sentence_picture" && !q.AudioOff {
+		errs = append(errs, fmt.Sprintf("layer-2 sentence_picture question %s must have audio_off=true", q.ID))
 	}
-	seenLetters := map[string]bool{}
-	for _, l := range repo.letters {
-		if seenLetters[l.ID] {
+	if q.Format == "handwriting" && q.ExpectedStrokes <= 0 {
+		errs = append(errs, fmt.Sprintf("handwriting question %s must define expected_strokes > 0", q.ID))
+	}
+	return errs
+}
+
+func validateLetters(letters []SecretLetter, hiraganaChars map[string]bool) []string {
+	var errs []string
+	if len(letters) < 30 {
+		errs = append(errs, fmt.Sprintf("secret letters count %d is below v1 minimum 30", len(letters)))
+	}
+	seen := map[string]bool{}
+	for _, l := range letters {
+		if seen[l.ID] {
 			errs = append(errs, fmt.Sprintf("duplicate letter id: %s", l.ID))
 		}
-		seenLetters[l.ID] = true
+		seen[l.ID] = true
 		if len(l.RequiredChars) == 0 {
 			errs = append(errs, fmt.Sprintf("letter %s has no required_chars", l.ID))
 		}
@@ -185,14 +231,18 @@ func Validate(repo *Repository) []string {
 			}
 		}
 	}
+	return errs
+}
 
-	seenGacha := map[string]bool{}
+func validateGachaItems(items []GachaItem) []string {
+	var errs []string
+	seen := map[string]bool{}
 	hasRarity := map[int]bool{}
-	for _, it := range repo.gachaItems {
-		if seenGacha[it.ID] {
+	for _, it := range items {
+		if seen[it.ID] {
 			errs = append(errs, fmt.Sprintf("duplicate gacha item id: %s", it.ID))
 		}
-		seenGacha[it.ID] = true
+		seen[it.ID] = true
 		if it.Rarity < 1 || it.Rarity > 3 {
 			errs = append(errs, fmt.Sprintf("gacha item %s has invalid rarity %d", it.ID, it.Rarity))
 		}
@@ -206,6 +256,5 @@ func Validate(repo *Repository) []string {
 			errs = append(errs, fmt.Sprintf("gacha catalog missing rarity %d items", r))
 		}
 	}
-
 	return errs
 }

@@ -97,3 +97,36 @@ func TestR2StorageSigV4AndNoQueryInjection(t *testing.T) {
 		t.Errorf("unexpected path/query: path=%q query=%q", seenPath, seenQuery)
 	}
 }
+
+func TestCryptoRandomBoundsAndFormats(t *testing.T) {
+	rng := platform.CryptoRandom{}
+	if got := rng.Intn(0); got != 0 {
+		t.Fatalf("Intn(0) = %d, want 0", got)
+	}
+	if got := rng.Intn(1); got != 0 {
+		t.Fatalf("Intn(1) = %d, want 0", got)
+	}
+	for range 20 {
+		v := rng.Intn(10)
+		if v < 0 || v >= 10 {
+			t.Fatalf("Intn(10) out of range: %d", v)
+		}
+	}
+	b, err := rng.Bytes(16)
+	if err != nil || len(b) != 16 {
+		t.Fatalf("Bytes(16) failed: len=%d err=%v", len(b), err)
+	}
+	id := rng.NewID("sess")
+	if !strings.HasPrefix(id, "sess_") || len(id) != len("sess_")+16 {
+		t.Fatalf("unexpected NewID format: %q", id)
+	}
+	digits := rng.Digits(4)
+	if len(digits) != 4 {
+		t.Fatalf("unexpected Digits(4): %q", digits)
+	}
+	for _, ch := range digits {
+		if ch < '0' || ch > '9' {
+			t.Fatalf("non-digit character in %q", digits)
+		}
+	}
+}

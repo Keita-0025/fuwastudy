@@ -1,3 +1,10 @@
+import {
+  computeClockRoomArcAngles,
+  computeHourHandAngleDeg,
+  computeMinuteHandAngleDeg,
+  polarToCartesian,
+} from '../domain/geometry';
+
 interface ClockFaceProps {
   hour: number;
   minute: number;
@@ -5,26 +12,19 @@ interface ClockFaceProps {
   size?: number;
 }
 
+const CLOCK_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+
 export function ClockFace({ hour, minute, highlightRoomHour, size = 210 }: ClockFaceProps) {
   const cx = 100;
   const cy = 100;
-  const hourAngle = ((hour % 12) + minute / 60) * 30 - 90;
-  const minuteAngle = minute * 6 - 90;
-
-  const toXY = (angleDeg: number, r: number) => {
-    const rad = (angleDeg * Math.PI) / 180;
-    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
-  };
-
-  const hourTip = toXY(hourAngle, 46);
-  const minuteTip = toXY(minuteAngle, 68);
+  const hourTip = polarToCartesian(cx, cy, computeHourHandAngleDeg(hour, minute), 46);
+  const minuteTip = polarToCartesian(cx, cy, computeMinuteHandAngleDeg(minute), 68);
 
   const renderRoomArc = () => {
     if (highlightRoomHour == null) return null;
-    const startDeg = (highlightRoomHour % 12) * 30 - 90;
-    const endDeg = startDeg + 30;
-    const p1 = toXY(startDeg, 86);
-    const p2 = toXY(endDeg, 86);
+    const { startDeg, endDeg } = computeClockRoomArcAngles(highlightRoomHour);
+    const p1 = polarToCartesian(cx, cy, startDeg, 86);
+    const p2 = polarToCartesian(cx, cy, endDeg, 86);
     return (
       <path
         d={`M ${cx} ${cy} L ${p1.x} ${p1.y} A 86 86 0 0 1 ${p2.x} ${p2.y} Z`}
@@ -38,11 +38,11 @@ export function ClockFace({ hour, minute, highlightRoomHour, size = 210 }: Clock
 
   return (
     <svg width={size} height={size} viewBox="0 0 200 200" className="drop-shadow-lg">
+      <title>{`${hour}じ${minute}ふんのとけい`}</title>
       <circle cx={cx} cy={cy} r="94" fill="#ffffff" stroke="#c084fc" strokeWidth="8" />
       {renderRoomArc()}
-      {Array.from({ length: 12 }, (_, idx) => {
-        const num = idx + 1;
-        const pos = toXY(num * 30 - 90, 74);
+      {CLOCK_NUMBERS.map((num) => {
+        const pos = polarToCartesian(cx, cy, num * 30 - 90, 74);
         return (
           <text
             key={num}

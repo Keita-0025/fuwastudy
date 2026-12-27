@@ -2,14 +2,11 @@ package family
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/analytics"
-	"github.com/Keita-0025/fuwastudy/apps/api/internal/platform"
 )
 
 var jstLoc = time.FixedZone("Asia/Tokyo", 9*60*60)
@@ -18,20 +15,31 @@ type SummaryReader interface {
 	BuildDailyPositiveSummary(ctx context.Context, childID string, day time.Time) (analytics.DailyPositiveSummary, error)
 }
 
+type Notifier interface {
+	PushMessage(ctx context.Context, text string, imageURL string) (deliveryMode string, status string, err error)
+	Mode() string
+}
+
+type IDGenerator interface {
+	NewID(prefix string) string
+}
+
 type ReportService struct {
 	store         Store
 	summaryReader SummaryReader
-	notifier      platform.Notifier
-	clock         platform.Clock
+	notifier      Notifier
+	clock         Clock
+	ids           IDGenerator
 	publicBaseURL string
 }
 
-func NewReportService(store Store, summaryReader SummaryReader, notifier platform.Notifier, clock platform.Clock, publicBaseURL string) *ReportService {
+func NewReportService(store Store, summaryReader SummaryReader, notifier Notifier, clock Clock, ids IDGenerator, publicBaseURL string) *ReportService {
 	return &ReportService{
 		store:         store,
 		summaryReader: summaryReader,
 		notifier:      notifier,
 		clock:         clock,
+		ids:           ids,
 		publicBaseURL: strings.TrimRight(publicBaseURL, "/"),
 	}
 }
@@ -87,7 +95,7 @@ func (s *ReportService) BuildPreview(ctx context.Context, acc Account) (LineRepo
 	}, "\n")
 
 	return LineReportRecord{
-		ID:                  newReportID(),
+		ID:                  s.ids.NewID("rep"),
 		FamilyID:            acc.ID,
 		Date:                now.Format("2006-01-02"),
 		DeliveryMode:        s.notifier.Mode(),
@@ -154,10 +162,4 @@ func (s *ReportService) RunDailyJob(ctx context.Context) (LineReportRecord, erro
 		last = rec
 	}
 	return last, nil
-}
-
-func newReportID() string {
-	b := make([]byte, 8)
-	_, _ = rand.Read(b)
-	return "rep_" + hex.EncodeToString(b)
 }

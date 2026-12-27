@@ -1,4 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { GachaAndStickers } from './components/GachaAndStickers';
+import { HomeRoom } from './components/HomeRoom';
+import { ParentDashboard } from './components/ParentDashboard';
+import { ParentGateModal } from './components/ParentGateModal';
+import { PlaySession } from './components/PlaySession';
+import { SecretLetters } from './components/SecretLetters';
+import { toggleIdInList } from './domain/rewardsAndHome';
+import { apiClient } from './lib/apiClient';
+import {
+  type LocalCustomAsset,
+  listLocalCustomAssets,
+  updateLocalStickerPosition,
+} from './lib/customAssets';
+import { flushAttemptQueue } from './lib/offlineQueue';
 import type {
   AuthSession,
   CurriculumTree,
@@ -8,19 +22,6 @@ import type {
   StickerPlacement,
   ThemeId,
 } from './types/api';
-import { apiClient } from './lib/apiClient';
-import { flushAttemptQueue } from './lib/offlineQueue';
-import {
-  listLocalCustomAssets,
-  updateLocalStickerPosition,
-  type LocalCustomAsset,
-} from './lib/customAssets';
-import { HomeRoom } from './components/HomeRoom';
-import { PlaySession } from './components/PlaySession';
-import { GachaAndStickers } from './components/GachaAndStickers';
-import { SecretLetters } from './components/SecretLetters';
-import { ParentGateModal } from './components/ParentGateModal';
-import { ParentDashboard } from './components/ParentDashboard';
 
 type AppView = 'home' | 'play' | 'gacha' | 'letters' | 'parent';
 
@@ -63,7 +64,9 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    void listLocalCustomAssets().then(setLocalAssets).catch(() => undefined);
+    void listLocalCustomAssets()
+      .then(setLocalAssets)
+      .catch(() => undefined);
     void refreshCoreData().catch((err) => {
       setError(err instanceof Error ? err.message : 'アプリの読み込みに失敗しました');
     });
@@ -128,10 +131,7 @@ export function App() {
   const handleToggleAccessory = async (itemId: string) => {
     if (!reward) return;
     await safeRun(async () => {
-      const exists = reward.equipped_accessories.includes(itemId);
-      const next = exists
-        ? reward.equipped_accessories.filter((id) => id !== itemId)
-        : [...reward.equipped_accessories, itemId];
+      const next = toggleIdInList(reward.equipped_accessories, itemId);
       const updated = await apiClient.updateRewardProfile({ equipped_accessories: next });
       setReward(updated);
     });
@@ -140,10 +140,7 @@ export function App() {
   const handleToggleFurniture = async (itemId: string) => {
     if (!reward) return;
     await safeRun(async () => {
-      const exists = reward.room_furniture.includes(itemId);
-      const next = exists
-        ? reward.room_furniture.filter((id) => id !== itemId)
-        : [...reward.room_furniture, itemId];
+      const next = toggleIdInList(reward.room_furniture, itemId);
       const updated = await apiClient.updateRewardProfile({ room_furniture: next });
       setReward(updated);
     });
@@ -160,6 +157,13 @@ export function App() {
     await apiClient.lockParentPin().catch(() => undefined);
     setSession((prev) => (prev ? { ...prev, parent_unlocked: false } : prev));
     setView('home');
+  };
+
+  const handleClosePlaySession = () => {
+    prefetchCacheRef.current.clear();
+    setActivePlay(null);
+    setView('home');
+    void refreshCoreData();
   };
 
   if (error) {
@@ -213,18 +217,8 @@ export function App() {
           customMascotName={activeCustomMascot?.name}
           equippedAccessories={reward.equipped_accessories}
           catalog={reward.catalog}
-          onFinish={() => {
-            prefetchCacheRef.current.clear();
-            setActivePlay(null);
-            setView('home');
-            void refreshCoreData();
-          }}
-          onExit={() => {
-            prefetchCacheRef.current.clear();
-            setActivePlay(null);
-            setView('home');
-            void refreshCoreData();
-          }}
+          onFinish={handleClosePlaySession}
+          onExit={handleClosePlaySession}
         />
       )}
 

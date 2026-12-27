@@ -1,15 +1,23 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DiscoveryReview } from '../components/DiscoveryReview';
 import { PlaySession } from '../components/PlaySession';
 import {
-  saveLocalCustomAsset,
-  listLocalCustomAssets,
+  MAX_LOCAL_ASSET_BYTES,
   deleteLocalCustomAsset,
+  listLocalCustomAssets,
+  saveLocalCustomAsset,
   validateLocalAssetFile,
 } from '../lib/customAssets';
 import { enqueueAttempt, flushAttemptQueue, listQueuedAttempts } from '../lib/offlineQueue';
 import type { AttemptInput, PlaySession as PlaySessionData } from '../types/api';
+
+function requireDefined<T>(value: T | undefined, label: string): T {
+  if (value === undefined) {
+    throw new Error(`Expected ${label} to be defined`);
+  }
+  return value;
+}
 
 describe('DiscoveryReview enforces active touch discovery without passive answers', () => {
   it('math_ten_box requires strawberry moves before unlocking revenge button', () => {
@@ -28,10 +36,14 @@ describe('DiscoveryReview enforces active touch discovery without passive answer
     expect(screen.queryByText(/リベンジに ちょうせん/)).toBeNull();
     expect(document.body.textContent).not.toContain('❌');
 
-    fireEvent.click(screen.getAllByRole('button', { name: '🍓' })[0]);
+    fireEvent.click(
+      requireDefined(screen.getAllByRole('button', { name: '🍓' })[0], 'first berry'),
+    );
     expect(screen.queryByText(/リベンジに ちょうせん/)).toBeNull();
 
-    fireEvent.click(screen.getAllByRole('button', { name: '🍓' })[0]);
+    fireEvent.click(
+      requireDefined(screen.getAllByRole('button', { name: '🍓' })[0], 'second berry'),
+    );
     fireEvent.click(screen.getByRole('button', { name: /リベンジに ちょうせん/ }));
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
@@ -52,9 +64,9 @@ describe('DiscoveryReview enforces active touch discovery without passive answer
 
     expect(screen.queryByText(/リベンジに ちょうせん/)).toBeNull();
     const btns = screen.getAllByRole('button', { name: '🍓' });
-    fireEvent.click(btns[0]);
+    fireEvent.click(requireDefined(btns[0], 'first subtraction berry'));
     expect(screen.queryByText(/リベンジに ちょうせん/)).toBeNull();
-    fireEvent.click(btns[1]);
+    fireEvent.click(requireDefined(btns[1], 'second subtraction berry'));
     expect(document.body.textContent).not.toContain('あわせて');
     fireEvent.click(screen.getByRole('button', { name: /リベンジに ちょうせん/ }));
     expect(onComplete).toHaveBeenCalledTimes(1);
@@ -122,7 +134,6 @@ describe('PlaySession enforces rapid-tap guard, no red cross, and graceful retre
       />,
     );
 
-    // Immediate tap (< 500ms) is softly deferred without ❌
     fireEvent.click(screen.getByRole('button', { name: '3' }));
     expect(screen.getByText(/じっくり みてから えらぼうね/)).toBeTruthy();
     expect(document.body.textContent).not.toContain('❌');
@@ -192,6 +203,16 @@ describe('Device-only custom assets validate file constraints and never perform 
 
     const okPng = new File(['png'], 'ok.png', { type: 'image/png' });
     expect(validateLocalAssetFile(okPng)).toBeNull();
+
+    const exactLimit = new File([new Uint8Array(MAX_LOCAL_ASSET_BYTES)], 'exact.webp', {
+      type: 'image/webp',
+    });
+    expect(validateLocalAssetFile(exactLimit)).toBeNull();
+
+    const overLimit = new File([new Uint8Array(MAX_LOCAL_ASSET_BYTES + 1)], 'oversized.jpg', {
+      type: 'image/jpeg',
+    });
+    expect(validateLocalAssetFile(overLimit)).not.toBeNull();
   });
 
   it('stores and deletes custom mascot locally without calling fetch', async () => {
@@ -205,7 +226,7 @@ describe('Device-only custom assets validate file constraints and never perform 
       createdAt: '2026-12-27T00:00:00Z',
     });
     expect(saved).toHaveLength(1);
-    expect(saved[0].active).toBe(true);
+    expect(requireDefined(saved[0], 'saved asset').active).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
 
     const listed = await listLocalCustomAssets();
@@ -247,7 +268,8 @@ describe('Offline attempt queue guarantees delivery, serialization, and cleanup'
       sentBatches.push(batch);
     });
     expect(count).toBe(1);
-    expect(sentBatches[0][0].client_event_id).toBe('ev_offline_1');
+    const firstBatch = requireDefined(sentBatches[0], 'first batch');
+    expect(requireDefined(firstBatch[0], 'first event').client_event_id).toBe('ev_offline_1');
     expect(await listQueuedAttempts()).toHaveLength(0);
   });
 });

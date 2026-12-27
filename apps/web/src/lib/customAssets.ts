@@ -1,16 +1,16 @@
-export interface LocalCustomAsset {
-  id: string;
-  kind: 'mascot' | 'sticker';
-  name: string;
-  dataUrl: string;
-  active: boolean;
-  x?: number;
-  y?: number;
-  createdAt: string;
-}
+import {
+  ALLOWED_LOCAL_ASSET_TYPES,
+  type CustomAssetRecord,
+  MAX_LOCAL_ASSET_BYTES,
+  activateLocalMascot,
+  moveLocalSticker,
+  removeCustomAsset,
+  upsertCustomAsset,
+  validateLocalAssetMeta,
+} from '../domain/customAssetRules';
 
-export const MAX_LOCAL_ASSET_BYTES = 5 * 1024 * 1024;
-export const ALLOWED_LOCAL_ASSET_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+export type LocalCustomAsset = CustomAssetRecord;
+export { ALLOWED_LOCAL_ASSET_TYPES, MAX_LOCAL_ASSET_BYTES };
 
 const DB_NAME = 'fuwastudy_device_assets_v1';
 const STORE_NAME = 'custom_assets';
@@ -42,13 +42,7 @@ function openAssetsDB(): Promise<IDBDatabase | null> {
 }
 
 export function validateLocalAssetFile(file: File): string | null {
-  if (!ALLOWED_LOCAL_ASSET_TYPES.includes(file.type)) {
-    return 'PNG・JPEG・WebP形式の画像のみ登録できます。';
-  }
-  if (file.size > MAX_LOCAL_ASSET_BYTES) {
-    return '画像サイズは5MB以下にしてください。';
-  }
-  return null;
+  return validateLocalAssetMeta({ type: file.type, size: file.size });
 }
 
 export async function listLocalCustomAssets(): Promise<LocalCustomAsset[]> {
@@ -66,15 +60,7 @@ export async function listLocalCustomAssets(): Promise<LocalCustomAsset[]> {
 
 export async function saveLocalCustomAsset(asset: LocalCustomAsset): Promise<LocalCustomAsset[]> {
   const current = await listLocalCustomAssets();
-  const next = current.map((item) =>
-    asset.kind === 'mascot' && asset.active && item.kind === 'mascot'
-      ? { ...item, active: false }
-      : item,
-  );
-  const idx = next.findIndex((i) => i.id === asset.id);
-  if (idx >= 0) next[idx] = asset;
-  else next.unshift(asset);
-
+  const next = upsertCustomAsset(current, asset);
   await persistAll(next);
   return next;
 }
@@ -85,23 +71,21 @@ export async function updateLocalStickerPosition(
   y: number,
 ): Promise<LocalCustomAsset[]> {
   const current = await listLocalCustomAssets();
-  const next = current.map((item) => (item.id === assetId ? { ...item, x, y } : item));
+  const next = moveLocalSticker(current, assetId, x, y);
   await persistAll(next);
   return next;
 }
 
 export async function setActiveLocalMascot(assetId: string | null): Promise<LocalCustomAsset[]> {
   const current = await listLocalCustomAssets();
-  const next = current.map((item) =>
-    item.kind === 'mascot' ? { ...item, active: item.id === assetId } : item,
-  );
+  const next = activateLocalMascot(current, assetId);
   await persistAll(next);
   return next;
 }
 
 export async function deleteLocalCustomAsset(assetId: string): Promise<LocalCustomAsset[]> {
   const current = await listLocalCustomAssets();
-  const next = current.filter((item) => item.id !== assetId);
+  const next = removeCustomAsset(current, assetId);
   await persistAll(next);
   return next;
 }
@@ -129,7 +113,8 @@ async function persistAll(items: LocalCustomAsset[]): Promise<void> {
       store.put(item);
     }
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error('端末内保存に失敗しました（容量上限の可能性があります）'));
+    tx.onerror = () =>
+      reject(tx.error ?? new Error('端末内保存に失敗しました（容量上限の可能性があります）'));
   });
 }
 

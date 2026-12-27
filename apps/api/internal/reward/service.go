@@ -2,20 +2,25 @@ package reward
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
-	"math/big"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/character"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/curriculum"
-	"github.com/Keita-0025/fuwastudy/apps/api/internal/platform"
 )
 
 var jstLoc = time.FixedZone("Asia/Tokyo", 9*60*60)
+
+type Clock interface {
+	Now() time.Time
+}
+
+type Randomizer interface {
+	Intn(n int) int
+}
 
 type ProgressReader interface {
 	MasteredHiraganaChars(ctx context.Context, childID string) (map[string]bool, error)
@@ -27,17 +32,17 @@ type Service struct {
 	repo     *curriculum.Repository
 	store    Store
 	progress ProgressReader
-	clock    platform.Clock
+	clock    Clock
 	randInt  func(n int) int
 }
 
-func NewService(repo *curriculum.Repository, store Store, progress ProgressReader, clock platform.Clock) *Service {
+func NewService(repo *curriculum.Repository, store Store, progress ProgressReader, clock Clock, rng Randomizer) *Service {
 	return &Service{
 		repo:     repo,
 		store:    store,
 		progress: progress,
 		clock:    clock,
-		randInt:  cryptoRandInt,
+		randInt:  rng.Intn,
 	}
 }
 
@@ -276,37 +281,30 @@ func (s *Service) UpdateProfile(ctx context.Context, childID string, upd Profile
 		w.ThemeID = upd.ThemeID
 	}
 	if upd.EquippedAccessories != nil {
-		valid := make([]string, 0, len(upd.EquippedAccessories))
-		seen := map[string]bool{}
-		for _, id := range upd.EquippedAccessories {
-			if seen[id] || !slices.Contains(w.OwnedItemIDs, id) {
-				continue
-			}
-			if item, ok := s.findCatalogItem(id); ok && item.Category == "accessory" {
-				valid = append(valid, id)
-				seen[id] = true
-			}
-		}
-		w.EquippedAccessories = valid
+		w.EquippedAccessories = s.filterOwnedByCategory(w.OwnedItemIDs, upd.EquippedAccessories, "accessory")
 	}
 	if upd.RoomFurniture != nil {
-		valid := make([]string, 0, len(upd.RoomFurniture))
-		seen := map[string]bool{}
-		for _, id := range upd.RoomFurniture {
-			if seen[id] || !slices.Contains(w.OwnedItemIDs, id) {
-				continue
-			}
-			if item, ok := s.findCatalogItem(id); ok && (item.Category == "furniture" || item.Category == "mascot_theme") {
-				valid = append(valid, id)
-				seen[id] = true
-			}
-		}
-		w.RoomFurniture = valid
+		w.RoomFurniture = s.filterOwnedByCategory(w.OwnedItemIDs, upd.RoomFurniture, "furniture", "mascot_theme")
 	}
 	if err := s.store.SaveWallet(ctx, w); err != nil {
 		return RewardState{}, err
 	}
 	return s.buildState(ctx, w)
+}
+
+func (s *Service) filterOwnedByCategory(owned, requested []string, allowedCategories ...string) []string {
+	valid := make([]string, 0, len(requested))
+	seen := map[string]bool{}
+	for _, id := range requested {
+		if seen[id] || !slices.Contains(owned, id) {
+			continue
+		}
+		if item, ok := s.findCatalogItem(id); ok && slices.Contains(allowedCategories, item.Category) {
+			valid = append(valid, id)
+			seen[id] = true
+		}
+	}
+	return valid
 }
 
 func (s *Service) SaveStickerPlacements(ctx context.Context, childID string, placements []StickerPlacement) (RewardState, error) {
@@ -503,15 +501,4 @@ func clamp01(v float64) float64 {
 		return 0.95
 	}
 	return v
-}
-
-func cryptoRandInt(n int) int {
-	if n <= 1 {
-		return 0
-	}
-	v, err := rand.Int(rand.Reader, big.NewInt(int64(n)))
-	if err != nil {
-		return 0
-	}
-	return int(v.Int64())
 }

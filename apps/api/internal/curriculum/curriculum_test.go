@@ -24,7 +24,6 @@ func TestContentIntegrityPassesForRepositoryContent(t *testing.T) {
 }
 
 func TestEvaluateHandwritingBoundariesAndMidpointMirror(t *testing.T) {
-	// Valid "し"
 	validShi := [][]curriculum.StrokePoint{
 		{{X: 0.32, Y: 0.16}, {X: 0.34, Y: 0.68}, {X: 0.76, Y: 0.72}},
 	}
@@ -33,7 +32,6 @@ func TestEvaluateHandwritingBoundariesAndMidpointMirror(t *testing.T) {
 		t.Fatalf("expected valid し to pass, got %+v", res)
 	}
 
-	// Mirrored "し"
 	mirroredShi := [][]curriculum.StrokePoint{
 		{{X: 0.68, Y: 0.16}, {X: 0.66, Y: 0.68}, {X: 0.24, Y: 0.72}},
 	}
@@ -42,7 +40,6 @@ func TestEvaluateHandwritingBoundariesAndMidpointMirror(t *testing.T) {
 		t.Fatalf("expected mirrored し to fail with mirror_detected=true, got %+v", mirRes)
 	}
 
-	// Valid "く" vs Mirrored "く" (midpoint check catches horizontal flip!)
 	validKu := [][]curriculum.StrokePoint{
 		{{X: 0.66, Y: 0.16}, {X: 0.30, Y: 0.50}, {X: 0.68, Y: 0.86}},
 	}
@@ -58,7 +55,6 @@ func TestEvaluateHandwritingBoundariesAndMidpointMirror(t *testing.T) {
 		t.Fatalf("expected mirrored く to fail with mirror_detected=true, got %+v", mirKuRes)
 	}
 
-	// Tiny tap-cheat stroke must not pass
 	tapCheat := [][]curriculum.StrokePoint{
 		{{X: 0.5, Y: 0.5}, {X: 0.51, Y: 0.51}},
 	}
@@ -67,7 +63,6 @@ func TestEvaluateHandwritingBoundariesAndMidpointMirror(t *testing.T) {
 		t.Fatalf("expected tiny tap stroke to fail, got %+v", tapRes)
 	}
 
-	// Wrong stroke count for "い"
 	missingStroke := [][]curriculum.StrokePoint{
 		{{X: 0.25, Y: 0.2}, {X: 0.35, Y: 0.78}},
 	}

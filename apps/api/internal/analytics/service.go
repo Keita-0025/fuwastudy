@@ -14,6 +14,12 @@ import (
 
 var jstLoc = time.FixedZone("Asia/Tokyo", 9*60*60)
 
+var layerNames = map[int]string{
+	1: "層1：道具（文字・数・時計・英語音）",
+	2: "層2：文章理解（文字→意味・映像）",
+	3: "層3：考える（なんでこうなるの？）",
+}
+
 type PDCAReader interface {
 	ListProgress(ctx context.Context, childID string) ([]pdca.SkillProgress, error)
 	ListAttempts(ctx context.Context, childID string) ([]pdca.AttemptRecord, error)
@@ -28,6 +34,37 @@ type Service struct {
 
 func NewService(repo *curriculum.Repository, pdcaReader PDCAReader) *Service {
 	return &Service{repo: repo, pdcaReader: pdcaReader}
+}
+
+type skillAgg struct {
+	attempts int
+	correct  int
+	totalMs  int
+}
+
+type confKey struct {
+	subject  string
+	expected string
+	selected string
+}
+
+type attemptAggregation struct {
+	bySkill     map[string]*skillAgg
+	byLayer     map[int]*skillAgg
+	sumLE5Total int
+	sumLE5Count int
+	sumGE6Total int
+	sumGE6Count int
+	confCounts  map[confKey]int
+}
+
+type skillBuildResult struct {
+	skillStats      []SkillStat
+	layerTotals     map[int]int
+	layerPractice   map[int]int
+	layerMastered   map[int]int
+	subjectProgress map[string]int
+	subjectTotals   map[string]int
 }
 
 func (s *Service) BuildDashboard(ctx context.Context, childID string) (DashboardReport, error) {
@@ -53,135 +90,164 @@ func (s *Service) BuildDashboard(ctx context.Context, childID string) (Dashboard
 		progMap[p.SkillID] = p
 	}
 
-	type skillAgg struct {
-		attempts int
-		correct  int
-		totalMs  int
+	agg := s.aggregateAttempts(attempts)
+	skillsRes := s.buildSkillStats(progMap, agg.bySkill)
+
+	return DashboardReport{
+		LayerHeatmap:       buildLayerHeatmap(agg.byLayer, skillsRes),
+		SkillStats:         skillsRes.skillStats,
+		LatencyGaps:        buildLatencyGaps(agg),
+		ConfusionPairs:     buildConfusionPairs(agg.confCounts),
+		PDCAHistory:        s.buildPDCAHistory(cycles),
+		HandwritingGallery: buildHandwritingGallery(handwritings),
+		TwoMonthGoals:      buildTwoMonthGoals(skillsRes.subjectProgress, skillsRes.subjectTotals),
+	}, nil
+}
+
+func (s *Service) aggregateAttempts(attempts []pdca.AttemptRecord) attemptAggregation {
+	agg := attemptAggregation{
+		bySkill:    make(map[string]*skillAgg),
+		byLayer:    map[int]*skillAgg{1: {}, 2: {}, 3: {}},
+		confCounts: make(map[confKey]int),
 	}
-	aggBySkill := make(map[string]*skillAgg)
-	aggByLayer := map[int]*skillAgg{1: {}, 2: {}, 3: {}}
-
-	var sumLE5Total, sumLE5Count int
-	var sumGE6Total, sumGE6Count int
-
-	type confKey struct {
-		subject  string
-		expected string
-		selected string
-	}
-	confCounts := make(map[confKey]int)
-
 	for _, a := range attempts {
 		if a.IgnoredRapidTap {
 			continue
 		}
-		sa := aggBySkill[a.SkillID]
-		if sa == nil {
-			sa = &skillAgg{}
-			aggBySkill[a.SkillID] = sa
-		}
-		sa.attempts++
-		sa.totalMs += a.ResponseMs
-		if a.IsCorrect {
-			sa.correct++
-		}
-
-		if sk, ok := s.repo.Skill(a.SkillID); ok {
-			la := aggByLayer[sk.Layer]
-			if la != nil {
-				la.attempts++
-				la.totalMs += a.ResponseMs
-				if a.IsCorrect {
-					la.correct++
-				}
-			}
-		}
-
-		if a.SubjectID == "math" {
-			switch a.DifficultyTag {
-			case "sum_le_5":
-				sumLE5Total += a.ResponseMs
-				sumLE5Count++
-			case "sum_ge_6":
-				sumGE6Total += a.ResponseMs
-				sumGE6Count++
-			}
-		}
-
-		if !a.IsCorrect && a.ExpectedID != "" && a.SelectedID != "" && a.ExpectedID != a.SelectedID {
-			expLabel := s.optionLabel(a.QuestionID, a.ExpectedID)
-			selLabel := s.optionLabel(a.QuestionID, a.SelectedID)
-			if expLabel != "" && selLabel != "" && expLabel != selLabel {
-				confCounts[confKey{subject: a.SubjectID, expected: expLabel, selected: selLabel}]++
-			}
-		}
+		recordSkillAttempt(agg.bySkill, a)
+		s.recordLayerAttempt(agg.byLayer, a)
+		recordMathLatency(&agg, a)
+		s.recordConfusionPair(agg.confCounts, a)
 	}
+	return agg
+}
 
-	layerNames := map[int]string{
-		1: "層1：道具（文字・数・時計・英語音）",
-		2: "層2：文章理解（文字→意味・映像）",
-		3: "層3：考える（なんでこうなるの？）",
+func recordSkillAttempt(bySkill map[string]*skillAgg, a pdca.AttemptRecord) {
+	sa := bySkill[a.SkillID]
+	if sa == nil {
+		sa = &skillAgg{}
+		bySkill[a.SkillID] = sa
 	}
-	layerTotals := map[int]int{1: 0, 2: 0, 3: 0}
-	layerPractice := map[int]int{1: 0, 2: 0, 3: 0}
-	layerMastered := map[int]int{1: 0, 2: 0, 3: 0}
+	sa.attempts++
+	sa.totalMs += a.ResponseMs
+	if a.IsCorrect {
+		sa.correct++
+	}
+}
 
-	skillStats := make([]SkillStat, 0)
-	subjectProgress := map[string]int{}
-	subjectTotals := map[string]int{}
+func (s *Service) recordLayerAttempt(byLayer map[int]*skillAgg, a pdca.AttemptRecord) {
+	sk, ok := s.repo.Skill(a.SkillID)
+	if !ok {
+		return
+	}
+	la := byLayer[sk.Layer]
+	if la == nil {
+		return
+	}
+	la.attempts++
+	la.totalMs += a.ResponseMs
+	if a.IsCorrect {
+		la.correct++
+	}
+}
+
+func recordMathLatency(agg *attemptAggregation, a pdca.AttemptRecord) {
+	if a.SubjectID != "math" {
+		return
+	}
+	switch a.DifficultyTag {
+	case "sum_le_5":
+		agg.sumLE5Total += a.ResponseMs
+		agg.sumLE5Count++
+	case "sum_ge_6":
+		agg.sumGE6Total += a.ResponseMs
+		agg.sumGE6Count++
+	}
+}
+
+func (s *Service) recordConfusionPair(confCounts map[confKey]int, a pdca.AttemptRecord) {
+	if a.IsCorrect || a.ExpectedID == "" || a.SelectedID == "" || a.ExpectedID == a.SelectedID {
+		return
+	}
+	expLabel := s.optionLabel(a.QuestionID, a.ExpectedID)
+	selLabel := s.optionLabel(a.QuestionID, a.SelectedID)
+	if expLabel != "" && selLabel != "" && expLabel != selLabel {
+		confCounts[confKey{subject: a.SubjectID, expected: expLabel, selected: selLabel}]++
+	}
+}
+
+func (s *Service) buildSkillStats(progMap map[string]pdca.SkillProgress, aggBySkill map[string]*skillAgg) skillBuildResult {
+	res := skillBuildResult{
+		skillStats:      make([]SkillStat, 0),
+		layerTotals:     map[int]int{1: 0, 2: 0, 3: 0},
+		layerPractice:   map[int]int{1: 0, 2: 0, 3: 0},
+		layerMastered:   map[int]int{1: 0, 2: 0, 3: 0},
+		subjectProgress: map[string]int{},
+		subjectTotals:   map[string]int{},
+	}
 
 	for _, sk := range s.repo.Skills() {
-		layerTotals[sk.Layer]++
-		subjectTotals[sk.SubjectID]++
+		res.layerTotals[sk.Layer]++
+		res.subjectTotals[sk.SubjectID]++
 		p := progMap[sk.ID]
 		if p.PracticeCleared {
-			layerPractice[sk.Layer]++
-			subjectProgress[sk.SubjectID]++
+			res.layerPractice[sk.Layer]++
+			res.subjectProgress[sk.SubjectID]++
 		}
 		if p.SelfMastered {
-			layerMastered[sk.Layer]++
+			res.layerMastered[sk.Layer]++
 		}
 
-		sa := aggBySkill[sk.ID]
-		attemptsCount := 0
-		acc := 0.0
-		avgMs := 0
-		if sa != nil && sa.attempts > 0 {
-			attemptsCount = sa.attempts
-			acc = round1(float64(sa.correct) * 100 / float64(sa.attempts))
-			avgMs = sa.totalMs / sa.attempts
-		}
-
-		status := "unmastered"
-		if p.SelfMastered && avgMs > 0 && avgMs <= 2500 && acc >= 80 {
-			status = "automated"
-		} else if p.PracticeCleared || attemptsCount > 0 {
-			status = "hesitant"
-		}
-
-		if attemptsCount > 0 || p.PracticeCleared || p.SelfMastered {
-			skillStats = append(skillStats, SkillStat{
-				SkillID:         sk.ID,
-				SubjectID:       sk.SubjectID,
-				Layer:           sk.Layer,
-				Label:           sk.Title,
-				Attempts:        attemptsCount,
-				AccuracyPct:     acc,
-				AvgResponseMs:   avgMs,
-				Status:          status,
-				PracticeCleared: p.PracticeCleared,
-				SelfMastered:    p.SelfMastered,
-			})
+		stat, include := computeSkillStat(sk, p, aggBySkill[sk.ID])
+		if include {
+			res.skillStats = append(res.skillStats, stat)
 		}
 	}
 
-	sort.Slice(skillStats, func(i, j int) bool {
-		if skillStats[i].Status != skillStats[j].Status {
-			return statusRank(skillStats[i].Status) < statusRank(skillStats[j].Status)
+	sort.Slice(res.skillStats, func(i, j int) bool {
+		if res.skillStats[i].Status != res.skillStats[j].Status {
+			return statusRank(res.skillStats[i].Status) < statusRank(res.skillStats[j].Status)
 		}
-		return skillStats[i].AvgResponseMs > skillStats[j].AvgResponseMs
+		return res.skillStats[i].AvgResponseMs > res.skillStats[j].AvgResponseMs
 	})
+	return res
+}
 
+func computeSkillStat(sk curriculum.Skill, p pdca.SkillProgress, sa *skillAgg) (SkillStat, bool) {
+	attemptsCount := 0
+	acc := 0.0
+	avgMs := 0
+	if sa != nil && sa.attempts > 0 {
+		attemptsCount = sa.attempts
+		acc = round1(float64(sa.correct) * 100 / float64(sa.attempts))
+		avgMs = sa.totalMs / sa.attempts
+	}
+	if attemptsCount == 0 && !p.PracticeCleared && !p.SelfMastered {
+		return SkillStat{}, false
+	}
+
+	status := "unmastered"
+	if p.SelfMastered && avgMs > 0 && avgMs <= 2500 && acc >= 80 {
+		status = "automated"
+	} else if p.PracticeCleared || attemptsCount > 0 {
+		status = "hesitant"
+	}
+
+	return SkillStat{
+		SkillID:         sk.ID,
+		SubjectID:       sk.SubjectID,
+		Layer:           sk.Layer,
+		Label:           sk.Title,
+		Attempts:        attemptsCount,
+		AccuracyPct:     acc,
+		AvgResponseMs:   avgMs,
+		Status:          status,
+		PracticeCleared: p.PracticeCleared,
+		SelfMastered:    p.SelfMastered,
+	}, true
+}
+
+func buildLayerHeatmap(aggByLayer map[int]*skillAgg, skillsRes skillBuildResult) []LayerHeatmap {
 	heatmap := make([]LayerHeatmap, 0, 3)
 	for layer := 1; layer <= 3; layer++ {
 		la := aggByLayer[layer]
@@ -194,52 +260,63 @@ func (s *Service) BuildDashboard(ctx context.Context, childID string) (Dashboard
 		heatmap = append(heatmap, LayerHeatmap{
 			Layer:           layer,
 			Name:            layerNames[layer],
-			TotalSkills:     layerTotals[layer],
-			PracticeCleared: layerPractice[layer],
-			SelfMastered:    layerMastered[layer],
+			TotalSkills:     skillsRes.layerTotals[layer],
+			PracticeCleared: skillsRes.layerPractice[layer],
+			SelfMastered:    skillsRes.layerMastered[layer],
 			AccuracyPct:     acc,
 			AvgResponseMs:   avgMs,
 		})
 	}
+	return heatmap
+}
 
+func buildLatencyGaps(agg attemptAggregation) []LatencyGap {
 	latencyGaps := make([]LatencyGap, 0)
-	if sumLE5Count > 0 && sumGE6Count > 0 {
-		fastMs := sumLE5Total / sumLE5Count
-		slowMs := sumGE6Total / sumGE6Count
-		if fastMs > 0 {
-			ratio := round1(float64(slowMs) / float64(fastMs))
-			if ratio >= 1.8 {
-				latencyGaps = append(latencyGaps, LatencyGap{
-					SubjectID: "math",
-					Title:     "たし算の反応時間ギャップ（指依存サイン）",
-					FastLabel: "和≦5",
-					FastMs:    fastMs,
-					SlowLabel: "和≧6",
-					SlowMs:    slowMs,
-					Ratio:     ratio,
-					Insight:   fmt.Sprintf("和≦5は平均%.1f秒ですが、和≧6は平均%.1f秒（%.1f倍）かかっており、10の補数・いちご箱でのイメージ化が効果的です。", float64(fastMs)/1000, float64(slowMs)/1000, ratio),
-				})
-			}
-		}
+	if agg.sumLE5Count == 0 || agg.sumGE6Count == 0 {
+		return latencyGaps
 	}
+	fastMs := agg.sumLE5Total / agg.sumLE5Count
+	slowMs := agg.sumGE6Total / agg.sumGE6Count
+	if fastMs <= 0 {
+		return latencyGaps
+	}
+	ratio := round1(float64(slowMs) / float64(fastMs))
+	if ratio < 1.8 {
+		return latencyGaps
+	}
+	return append(latencyGaps, LatencyGap{
+		SubjectID: "math",
+		Title:     "たし算の反応時間ギャップ（指依存サイン）",
+		FastLabel: "和≦5",
+		FastMs:    fastMs,
+		SlowLabel: "和≧6",
+		SlowMs:    slowMs,
+		Ratio:     ratio,
+		Insight:   fmt.Sprintf("和≦5は平均%.1f秒ですが、和≧6は平均%.1f秒（%.1f倍）かかっており、10の補数・いちご箱でのイメージ化が効果的です。", float64(fastMs)/1000, float64(slowMs)/1000, ratio),
+	})
+}
 
-	confusionPairs := make([]ConfusionPair, 0, len(confCounts))
+func buildConfusionPairs(confCounts map[confKey]int) []ConfusionPair {
+	pairs := make([]ConfusionPair, 0, len(confCounts))
 	for k, cnt := range confCounts {
-		confusionPairs = append(confusionPairs, ConfusionPair{
+		pairs = append(pairs, ConfusionPair{
 			SubjectID:    k.subject,
 			Expected:     k.expected,
 			ConfusedWith: k.selected,
 			Count:        cnt,
 		})
 	}
-	sort.Slice(confusionPairs, func(i, j int) bool {
-		if confusionPairs[i].Count != confusionPairs[j].Count {
-			return confusionPairs[i].Count > confusionPairs[j].Count
+	sort.Slice(pairs, func(i, j int) bool {
+		if pairs[i].Count != pairs[j].Count {
+			return pairs[i].Count > pairs[j].Count
 		}
-		return confusionPairs[i].Expected < confusionPairs[j].Expected
+		return pairs[i].Expected < pairs[j].Expected
 	})
+	return pairs
+}
 
-	pdcaHistory := make([]PDCAHistoryItem, 0, len(cycles))
+func (s *Service) buildPDCAHistory(cycles []pdca.PDCACycle) []PDCAHistoryItem {
+	history := make([]PDCAHistoryItem, 0, len(cycles))
 	for _, c := range cycles {
 		label := c.SkillID
 		if sk, ok := s.repo.Skill(c.SkillID); ok {
@@ -249,7 +326,7 @@ func (s *Service) BuildDashboard(ctx context.Context, childID string) (Dashboard
 		if c.MasteredAt != nil {
 			masteredAt = c.MasteredAt.Format(time.RFC3339)
 		}
-		pdcaHistory = append(pdcaHistory, PDCAHistoryItem{
+		history = append(history, PDCAHistoryItem{
 			ID:            c.ID,
 			SkillID:       c.SkillID,
 			SkillLabel:    label,
@@ -259,7 +336,10 @@ func (s *Service) BuildDashboard(ctx context.Context, childID string) (Dashboard
 			MasteredAt:    masteredAt,
 		})
 	}
+	return history
+}
 
+func buildHandwritingGallery(handwritings []pdca.HandwritingRecord) []HandwritingItem {
 	gallery := make([]HandwritingItem, 0, len(handwritings))
 	for _, hw := range handwritings {
 		gallery = append(gallery, HandwritingItem{
@@ -272,23 +352,16 @@ func (s *Service) BuildDashboard(ctx context.Context, childID string) (Dashboard
 			CreatedAt:  hw.CreatedAt.Format(time.RFC3339),
 		})
 	}
+	return gallery
+}
 
-	twoMonthGoals := []TwoMonthGoal{
+func buildTwoMonthGoals(subjectProgress, subjectTotals map[string]int) []TwoMonthGoal {
+	return []TwoMonthGoal{
 		makeGoal("goal_hiragana", "ひらがな46音（読み制覇＋書き入口）", subjectProgress["japanese"], max(1, subjectTotals["japanese"])),
 		makeGoal("goal_english", "英語 A〜Z の音と形（フォニックス）", subjectProgress["english"], max(1, subjectTotals["english"])),
 		makeGoal("goal_math", "算数 10までの数・補数・1桁計算", subjectProgress["math"], max(1, subjectTotals["math"])),
 		makeGoal("goal_clock", "時計 何時・何時半", subjectProgress["clock"], max(1, subjectTotals["clock"])),
 	}
-
-	return DashboardReport{
-		LayerHeatmap:       heatmap,
-		SkillStats:         skillStats,
-		LatencyGaps:        latencyGaps,
-		ConfusionPairs:     confusionPairs,
-		PDCAHistory:        pdcaHistory,
-		HandwritingGallery: gallery,
-		TwoMonthGoals:      twoMonthGoals,
-	}, nil
 }
 
 func (s *Service) BuildDailyPositiveSummary(ctx context.Context, childID string, day time.Time) (DailyPositiveSummary, error) {
@@ -310,54 +383,83 @@ func (s *Service) BuildDailyPositiveSummary(ctx context.Context, childID string,
 	}
 
 	dayStr := day.In(jstLoc).Format("2006-01-02")
-	summary := DailyPositiveSummary{}
-	clearedSet := map[string]bool{}
-	for _, a := range attempts {
-		if a.IgnoredRapidTap {
-			continue
-		}
-		if a.AnsweredAt.In(jstLoc).Format("2006-01-02") == dayStr {
-			summary.TodayAttempts++
-			if a.IsCorrect {
-				if sk, ok := s.repo.Skill(a.SkillID); ok && !clearedSet[sk.Label] {
-					clearedSet[sk.Label] = true
-					summary.NewlyClearedLabels = append(summary.NewlyClearedLabels, sk.Label)
-				}
-			}
-		}
-	}
+	todayAttempts, newlyCleared := s.collectTodayAttempts(attempts, dayStr)
+	bestURL, bestChar := findBestTodayHandwriting(handwritings, dayStr)
 
-	for _, c := range cycles {
-		if c.RevengePassed && c.RevengePassedAt != nil && c.RevengePassedAt.In(jstLoc).Format("2006-01-02") == dayStr && len(summary.RevengeLabels) < 3 {
-			label := c.SkillID
-			if sk, ok := s.repo.Skill(c.SkillID); ok {
-				label = sk.Title
-			}
-			summary.RevengeLabels = append(summary.RevengeLabels, label)
-		}
+	summary := DailyPositiveSummary{
+		TodayAttempts:      todayAttempts,
+		NewlyClearedLabels: newlyCleared,
+		RevengeLabels:      s.collectTodayRevenges(cycles, dayStr),
+		BestHandwritingURL: bestURL,
+		BestHandwritingChr: bestChar,
+		TryingSkillLabels:  collectTryingSkills(dash.SkillStats),
 	}
-
-	bestScore := -1
-	for _, hw := range handwritings {
-		if hw.CreatedAt.In(jstLoc).Format("2006-01-02") == dayStr && hw.Score > bestScore && hw.ImageURL != "" {
-			bestScore = hw.Score
-			summary.BestHandwritingURL = hw.ImageURL
-			summary.BestHandwritingChr = hw.TargetChar
-		}
-	}
-
-	for _, st := range dash.SkillStats {
-		if !st.SelfMastered && len(summary.TryingSkillLabels) < 2 {
-			summary.TryingSkillLabels = append(summary.TryingSkillLabels, st.Label)
-		}
-	}
-
 	if len(dash.ConfusionPairs) > 0 {
 		cp := dash.ConfusionPairs[0]
 		summary.TopConfusionHint = fmt.Sprintf("「%s」と「%s」の見分けにチャレンジ中！", cp.Expected, cp.ConfusedWith)
 	}
-
 	return summary, nil
+}
+
+func (s *Service) collectTodayAttempts(attempts []pdca.AttemptRecord, dayStr string) (int, []string) {
+	count := 0
+	var newlyCleared []string
+	clearedSet := map[string]bool{}
+	for _, a := range attempts {
+		if a.IgnoredRapidTap || a.AnsweredAt.In(jstLoc).Format("2006-01-02") != dayStr {
+			continue
+		}
+		count++
+		if !a.IsCorrect {
+			continue
+		}
+		if sk, ok := s.repo.Skill(a.SkillID); ok && !clearedSet[sk.Label] {
+			clearedSet[sk.Label] = true
+			newlyCleared = append(newlyCleared, sk.Label)
+		}
+	}
+	return count, newlyCleared
+}
+
+func (s *Service) collectTodayRevenges(cycles []pdca.PDCACycle, dayStr string) []string {
+	var labels []string
+	for _, c := range cycles {
+		if len(labels) >= 3 {
+			break
+		}
+		if !c.RevengePassed || c.RevengePassedAt == nil || c.RevengePassedAt.In(jstLoc).Format("2006-01-02") != dayStr {
+			continue
+		}
+		label := c.SkillID
+		if sk, ok := s.repo.Skill(c.SkillID); ok {
+			label = sk.Title
+		}
+		labels = append(labels, label)
+	}
+	return labels
+}
+
+func findBestTodayHandwriting(handwritings []pdca.HandwritingRecord, dayStr string) (string, string) {
+	bestScore := -1
+	var bestURL, bestChar string
+	for _, hw := range handwritings {
+		if hw.CreatedAt.In(jstLoc).Format("2006-01-02") == dayStr && hw.Score > bestScore && hw.ImageURL != "" {
+			bestScore = hw.Score
+			bestURL = hw.ImageURL
+			bestChar = hw.TargetChar
+		}
+	}
+	return bestURL, bestChar
+}
+
+func collectTryingSkills(stats []SkillStat) []string {
+	var labels []string
+	for _, st := range stats {
+		if !st.SelfMastered && len(labels) < 2 {
+			labels = append(labels, st.Label)
+		}
+	}
+	return labels
 }
 
 func (s *Service) optionLabel(questionID, optionID string) string {

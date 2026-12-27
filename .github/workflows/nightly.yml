@@ -1,0 +1,205 @@
+name: Nightly Full Verification
+
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  go-ci:
+    name: Nightly Go Full Verification
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: apps/api/go.sum
+      - name: Check gofmt
+        run: test -z "$(gofmt -l .)"
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: apps/api
+          verify: true
+      - name: Run Go tests (flaky-safe 1 retry)
+        run: |
+          set -euo pipefail
+          go test -race -count=1 ./... || (echo "Retrying Go tests once..." && go test -race -count=1 ./...)
+      - name: Build Go binaries
+        run: go build ./...
+
+  web-ci:
+    name: Nightly Web Full Verification
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm biome check
+      - run: pnpm typecheck
+      - run: pnpm exec tsc -p tsconfig.domain.json --noEmit
+      - run: pnpm depcheck
+      - name: Run Vitest (flaky-safe 1 retry)
+        run: |
+          set -euo pipefail
+          pnpm test || (echo "Retrying Web tests once..." && pnpm test)
+      - run: pnpm build
+
+  db-atlas:
+    name: Nightly DB & Atlas Verification
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: fuwastudy_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ariga/setup-atlas@v0
+        with:
+          version: v0.37.0
+      - name: Apply migrations and verify zero drift
+        env:
+          PGPASSWORD: ci_password
+        run: |
+          set -euo pipefail
+          for f in db/migrations/*.sql; do
+            psql -h 127.0.0.1 -U ci_user -d fuwastudy_ci -v ON_ERROR_STOP=1 -f "$f"
+          done
+          createdb -h 127.0.0.1 -U ci_user atlas_dev
+          cd db
+          atlas migrate validate --dir file://migrations
+          atlas migrate lint \
+            --env ci \
+            --dev-url "postgres://ci_user:ci_password@127.0.0.1:5432/atlas_dev?sslmode=disable&search_path=public" \
+            --latest 1
+          SQL_DIFF=$(atlas schema diff \
+            --from "postgres://ci_user:ci_password@127.0.0.1:5432/fuwastudy_ci?sslmode=disable&search_path=public" \
+            --to "file://schema.sql" \
+            --dev-url "postgres://ci_user:ci_password@127.0.0.1:5432/atlas_dev?sslmode=disable&search_path=public" \
+            --format '{{ sql . }}')
+          test -z "${SQL_DIFF}"
+
+  content-integrity:
+    name: Nightly Content Integrity
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: apps/api/go.sum
+      - run: go run ./cmd/contentcheck -content-dir ../../content
+
+  ci-scripts:
+    name: Nightly CI Gate Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/ci/check-auto-merge-gate.test.mjs
+
+  vuln-audit:
+    name: Nightly Vulnerability Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: apps/api/go.sum
+      - name: Go govulncheck
+        working-directory: apps/api
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          PATH="$(go env GOPATH)/bin:$PATH" govulncheck ./...
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - name: Web pnpm audit
+        working-directory: apps/web
+        run: pnpm audit --audit-level=high
+
+  file-bloat:
+    name: Nightly Source File Size Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check oversized source files
+        run: node scripts/ci/check-file-size.mjs
+
+  report-issues:
+    name: Report Nightly Issues
+    if: always()
+    needs:
+      - go-ci
+      - web-ci
+      - db-atlas
+      - content-integrity
+      - ci-scripts
+      - vuln-audit
+      - file-bloat
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Create or update deduplicated Nightly issues
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NIGHTLY_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NIGHTLY_RESULTS_JSON: >-
+            {"go-ci":"${{ needs.go-ci.result }}","web-ci":"${{ needs.web-ci.result }}","db-atlas":"${{ needs.db-atlas.result }}","content-integrity":"${{ needs.content-integrity.result }}","ci-scripts":"${{ needs.ci-scripts.result }}","vuln-audit":"${{ needs.vuln-audit.result }}","file-bloat":"${{ needs.file-bloat.result }}"}
+        run: |
+          set -euo pipefail
+          node scripts/ci/nightly-report.mjs
+          node -e '
+            const results = JSON.parse(process.env.NIGHTLY_RESULTS_JSON);
+            const failed = Object.entries(results).filter(([, v]) => v !== "success" && v !== "skipped");
+            if (failed.length > 0) {
+              console.error("Nightly failures:", failed.map(([k, v]) => `${k}=${v}`).join(", "));
+              process.exit(1);
+            }
+          '

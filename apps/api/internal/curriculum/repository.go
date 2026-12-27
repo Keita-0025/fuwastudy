@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 )
 
 type Repository struct {
@@ -42,20 +41,26 @@ type gachaFile struct {
 }
 
 func LoadFromDir(contentDir string) (*Repository, error) {
+	root, err := os.OpenRoot(contentDir)
+	if err != nil {
+		return nil, fmt.Errorf("open content dir: %w", err)
+	}
+	defer func() { _ = root.Close() }()
+
 	var sf skillsFile
-	if err := readJSON(filepath.Join(contentDir, "skills.json"), &sf); err != nil {
+	if err := readJSON(root, "skills.json", &sf); err != nil {
 		return nil, fmt.Errorf("load skills.json: %w", err)
 	}
 	var qf questionsFile
-	if err := readJSON(filepath.Join(contentDir, "questions.json"), &qf); err != nil {
+	if err := readJSON(root, "questions.json", &qf); err != nil {
 		return nil, fmt.Errorf("load questions.json: %w", err)
 	}
 	var lf lettersFile
-	if err := readJSON(filepath.Join(contentDir, "letters.json"), &lf); err != nil {
+	if err := readJSON(root, "letters.json", &lf); err != nil {
 		return nil, fmt.Errorf("load letters.json: %w", err)
 	}
 	var gf gachaFile
-	if err := readJSON(filepath.Join(contentDir, "gacha.json"), &gf); err != nil {
+	if err := readJSON(root, "gacha.json", &gf); err != nil {
 		return nil, fmt.Errorf("load gacha.json: %w", err)
 	}
 
@@ -93,24 +98,28 @@ func LoadFromDir(contentDir string) (*Repository, error) {
 	return repo, nil
 }
 
-func readJSON(path string, target any) error {
-	data, err := os.ReadFile(path)
+func readJSON(root *os.Root, name string, target any) error {
+	f, err := root.Open(name)
 	if err != nil {
 		return err
 	}
-	return json.Unmarshal(data, target)
+	defer func() { _ = f.Close() }()
+	return json.NewDecoder(f).Decode(target)
 }
 
-func (r *Repository) Subjects() []SubjectPlugin             { return append([]SubjectPlugin(nil), r.subjects...) }
-func (r *Repository) Units() []UnitBlock                    { return append([]UnitBlock(nil), r.units...) }
-func (r *Repository) Skills() []Skill                       { return append([]Skill(nil), r.skills...) }
-func (r *Repository) Questions() []Question                 { return append([]Question(nil), r.questions...) }
-func (r *Repository) Letters() []SecretLetter               { return append([]SecretLetter(nil), r.letters...) }
-func (r *Repository) GachaItems() []GachaItem               { return append([]GachaItem(nil), r.gachaItems...) }
-func (r *Repository) Subject(id string) (SubjectPlugin, bool) { s, ok := r.subjectByID[id]; return s, ok }
-func (r *Repository) Unit(id string) (UnitBlock, bool)        { u, ok := r.unitByID[id]; return u, ok }
-func (r *Repository) Skill(id string) (Skill, bool)           { sk, ok := r.skillByID[id]; return sk, ok }
-func (r *Repository) Question(id string) (Question, bool)     { q, ok := r.questionByID[id]; return q, ok }
+func (r *Repository) Subjects() []SubjectPlugin { return append([]SubjectPlugin(nil), r.subjects...) }
+func (r *Repository) Units() []UnitBlock        { return append([]UnitBlock(nil), r.units...) }
+func (r *Repository) Skills() []Skill           { return append([]Skill(nil), r.skills...) }
+func (r *Repository) Questions() []Question     { return append([]Question(nil), r.questions...) }
+func (r *Repository) Letters() []SecretLetter   { return append([]SecretLetter(nil), r.letters...) }
+func (r *Repository) GachaItems() []GachaItem   { return append([]GachaItem(nil), r.gachaItems...) }
+func (r *Repository) Subject(id string) (SubjectPlugin, bool) {
+	s, ok := r.subjectByID[id]
+	return s, ok
+}
+func (r *Repository) Unit(id string) (UnitBlock, bool)    { u, ok := r.unitByID[id]; return u, ok }
+func (r *Repository) Skill(id string) (Skill, bool)       { sk, ok := r.skillByID[id]; return sk, ok }
+func (r *Repository) Question(id string) (Question, bool) { q, ok := r.questionByID[id]; return q, ok }
 func (r *Repository) QuestionsBySkill(skillID string) []Question {
 	return append([]Question(nil), r.questionsBySkill[skillID]...)
 }

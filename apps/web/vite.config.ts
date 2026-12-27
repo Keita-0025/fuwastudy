@@ -9,7 +9,12 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['app-icon.svg', 'mascots/mascot-sky.jpg', 'mascots/mascot-pink.jpg', 'mascots/mascot-lavender.jpg'],
+      includeAssets: [
+        'app-icon.svg',
+        'mascots/mascot-sky.jpg',
+        'mascots/mascot-pink.jpg',
+        'mascots/mascot-lavender.jpg',
+      ],
       manifest: {
         name: 'ふわスタ — ゆめかわ まほうの おへや',
         short_name: 'ふわスタ',

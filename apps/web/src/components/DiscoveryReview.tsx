@@ -1,9 +1,19 @@
-import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import type { DiscoveryConfig } from '../types/api';
-import { ClockFace } from './ClockFace';
-import { AudioControls } from './AudioControls';
+import { useEffect, useId, useState } from 'react';
+import {
+  areAllSentenceBlocksOpened,
+  computeAdditionDiscoveryState,
+  computeHiraganaOverlayOffsetPx,
+  computeSubtractionDiscoveryState,
+  isClockRoomDiscovered,
+  isHiraganaOverlayDiscovered,
+  openSentenceBlock,
+  parseMathTenBoxParams,
+} from '../domain/discovery';
 import { playSparkleChime, speakQuestion, stopSpeaking } from '../lib/audio';
+import type { DiscoveryConfig } from '../types/api';
+import { AudioControls } from './AudioControls';
+import { ClockFace } from './ClockFace';
 
 interface DiscoveryReviewProps {
   config: DiscoveryConfig;
@@ -12,7 +22,16 @@ interface DiscoveryReviewProps {
   onComplete: () => void;
 }
 
-export function DiscoveryReview({ config, difficultyTag, voicePitch, onComplete }: DiscoveryReviewProps) {
+function createSlotIds(prefix: string, count: number): string[] {
+  return Array.from({ length: count }, (_, idx) => `${prefix}-${idx + 1}`);
+}
+
+export function DiscoveryReview({
+  config,
+  difficultyTag,
+  voicePitch,
+  onComplete,
+}: DiscoveryReviewProps) {
   useEffect(() => {
     void speakQuestion({
       text: config.prompt,
@@ -35,15 +54,23 @@ export function DiscoveryReview({ config, difficultyTag, voicePitch, onComplete 
 
       <AudioControls text={config.prompt} lang="ja-JP" pitch={voicePitch} />
 
-      <p className="text-center font-extrabold text-slate-800 text-base sm:text-lg">{config.prompt}</p>
+      <p className="text-center font-extrabold text-slate-800 text-base sm:text-lg">
+        {config.prompt}
+      </p>
 
       {config.type === 'math_ten_box' && (
-        <MathTenBoxDiscovery data={config.data} difficultyTag={difficultyTag} onComplete={onComplete} />
+        <MathTenBoxDiscovery
+          data={config.data}
+          difficultyTag={difficultyTag}
+          onComplete={onComplete}
+        />
       )}
       {config.type === 'hiragana_overlay' && (
         <HiraganaOverlayDiscovery data={config.data} onComplete={onComplete} />
       )}
-      {config.type === 'clock_room' && <ClockRoomDiscovery data={config.data} onComplete={onComplete} />}
+      {config.type === 'clock_room' && (
+        <ClockRoomDiscovery data={config.data} onComplete={onComplete} />
+      )}
       {config.type === 'sentence_blocks' && (
         <SentenceBlocksDiscovery data={config.data} onComplete={onComplete} />
       )}
@@ -51,161 +78,62 @@ export function DiscoveryReview({ config, difficultyTag, voicePitch, onComplete 
   );
 }
 
-function MathTenBoxDiscovery({
-  data,
-  difficultyTag,
+function SubtractionTenBoxDiscovery({
+  leftCount,
+  rightCount,
   onComplete,
 }: {
-  data: Record<string, unknown>;
-  difficultyTag?: string;
+  leftCount: number;
+  rightCount: number;
   onComplete: () => void;
 }) {
-  const isSubtraction = difficultyTag === 'sub_remain' || difficultyTag === 'sub_diff';
-  const leftCount = Math.min(10, Math.max(0, Number(data.left_count ?? 7)));
-  const rightCount = Math.min(10, Math.max(0, Number(data.right_count ?? 3)));
-  const boxCap = Math.max(5, Number(data.box_capacity ?? 10));
-
   const [steps, setSteps] = useState(0);
+  const state = computeSubtractionDiscoveryState({ leftCount, rightCount }, steps);
+  const slotIds = createSlotIds('sub-berry', leftCount);
 
-  if (isSubtraction) {
-    const targetTakes = Math.max(1, Math.min(leftCount, rightCount));
-    const remaining = Math.max(0, leftCount - steps);
-    const discovered = steps >= targetTakes;
-
-    const takeOne = () => {
-      if (steps < targetTakes) {
-        setSteps((s) => s + 1);
-        playSparkleChime('tap');
-      }
-    };
-
-    return (
-      <div className="flex flex-col items-center gap-4 w-full">
-        <div className="w-full rounded-2xl bg-rose-50 border-2 border-rose-200 p-4">
-          <div className="text-xs font-bold text-rose-600 mb-2">
-            🍓 いちごを {targetTakes}こ タップして よけてみよう（いま のこり {remaining}こ）
-          </div>
-          <div className="flex flex-wrap justify-center gap-2 min-h-14">
-            {Array.from({ length: leftCount }, (_, i) => {
-              const taken = i >= remaining;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  disabled={taken}
-                  onClick={takeOne}
-                  className={`w-12 h-12 rounded-2xl border-2 flex items-center justify-center text-2xl transition-all ${
-                    taken
-                      ? 'bg-slate-100 border-dashed border-slate-300 opacity-30'
-                      : 'bg-white border-rose-300 shadow cursor-pointer'
-                  }`}
-                >
-                  🍓
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {discovered && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center gap-3 w-full"
-          >
-            <div className="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-900 font-extrabold text-base text-center">
-              💡 ゆびで うごかして みえたね！ のこりの いちごを かぞえて リベンジしよう！
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                playSparkleChime('correct');
-                onComplete();
-              }}
-              className="fuwa-btn px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white font-extrabold text-lg shadow-lg cursor-pointer"
-            >
-              🔥 わかった！ リベンジに ちょうせん！
-            </button>
-          </motion.div>
-        )}
-      </div>
-    );
-  }
-
-  // Zero / counting / addition: ALWAYS require at least 1 active finger tap
-  const maxMovable = Math.min(rightCount, Math.max(0, boxCap - leftCount));
-  const isTapToCountMode = maxMovable === 0;
-  const tapTargets = Math.max(1, leftCount || 3);
-  const inBox = isTapToCountMode ? Math.min(leftCount, steps) : leftCount + steps;
-  const outside = isTapToCountMode ? Math.max(0, tapTargets - steps) : Math.max(0, rightCount - steps);
-  const discovered = isTapToCountMode ? steps >= tapTargets : steps >= maxMovable;
-
-  const moveOne = () => {
-    if (isTapToCountMode) {
-      if (steps < tapTargets) {
-        setSteps((s) => s + 1);
-        playSparkleChime('tap');
-      }
-      return;
-    }
-    if (steps < maxMovable) {
-      setSteps((s) => s + 1);
-      playSparkleChime('tap');
-    }
+  const takeOne = () => {
+    if (!state.canTakeMore) return;
+    setSteps((s) => s + 1);
+    playSparkleChime('tap');
   };
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
       <div className="w-full rounded-2xl bg-rose-50 border-2 border-rose-200 p-4">
         <div className="text-xs font-bold text-rose-600 mb-2">
-          🍓 {boxCap}の はこ（いま {inBox}こ）
-        </div>
-        <div className="grid grid-cols-5 gap-2">
-          {Array.from({ length: boxCap }, (_, i) => (
-            <div
-              key={i}
-              className={`h-12 rounded-xl flex items-center justify-center text-2xl border-2 transition-all ${
-                i < inBox ? 'bg-white border-rose-300 shadow-sm' : 'bg-rose-100/50 border-dashed border-rose-300'
-              }`}
-            >
-              {i < inBox ? '🍓' : ''}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-col items-center gap-2">
-        <div className="text-sm font-bold text-slate-600">
-          {isTapToCountMode
-            ? `🍓 いちごを タップして かずを たしかめよう！（あと ${outside}かい）`
-            : `そとの いちご（あと ${outside}こ）— タップして はこに いれよう！`}
+          🍓 いちごを {state.targetTakes}こ タップして よけてみよう（いま のこり {state.remaining}
+          こ）
         </div>
         <div className="flex flex-wrap justify-center gap-2 min-h-14">
-          {Array.from({ length: outside }, (_, i) => (
-            <motion.button
-              key={i}
-              type="button"
-              whileHover={{ scale: 1.12 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={moveOne}
-              className="w-12 h-12 rounded-2xl bg-white border-2 border-rose-300 shadow flex items-center justify-center text-2xl cursor-pointer"
-            >
-              🍓
-            </motion.button>
-          ))}
+          {slotIds.map((slotId, i) => {
+            const taken = i >= state.remaining;
+            return (
+              <button
+                key={slotId}
+                type="button"
+                disabled={taken}
+                onClick={takeOne}
+                className={`w-12 h-12 rounded-2xl border-2 flex items-center justify-center text-2xl transition-all ${
+                  taken
+                    ? 'bg-slate-100 border-dashed border-slate-300 opacity-30'
+                    : 'bg-white border-rose-300 shadow cursor-pointer'
+                }`}
+              >
+                🍓
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {discovered && (
+      {state.discovered && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center gap-3 w-full"
         >
           <div className="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-900 font-extrabold text-base text-center">
-            {inBox === boxCap
-              ? `💡 はこが ${boxCap}こ まんたん！ そとに ${outside}こ あるね！ いくつになるか リベンジしよう！`
-              : `💡 はこの いちごを じぶんで たしかめたね！ さあ リベンジしよう！`}
+            💡 ゆびで うごかして みえたね！ のこりの いちごを かぞえて リベンジしよう！
           </div>
           <button
             type="button"
@@ -223,7 +151,117 @@ function MathTenBoxDiscovery({
   );
 }
 
-function HiraganaOverlayDiscovery({ data, onComplete }: { data: Record<string, unknown>; onComplete: () => void }) {
+function MathTenBoxDiscovery({
+  data,
+  difficultyTag,
+  onComplete,
+}: {
+  data: Record<string, unknown>;
+  difficultyTag?: string;
+  onComplete: () => void;
+}) {
+  const params = parseMathTenBoxParams(data, difficultyTag);
+  const [steps, setSteps] = useState(0);
+
+  if (params.isSubtraction) {
+    return (
+      <SubtractionTenBoxDiscovery
+        leftCount={params.leftCount}
+        rightCount={params.rightCount}
+        onComplete={onComplete}
+      />
+    );
+  }
+
+  const state = computeAdditionDiscoveryState(params, steps);
+  const boxSlotIds = createSlotIds('box-slot', params.boxCapacity);
+  const outsideSlotIds = createSlotIds('outside-berry', state.outside);
+
+  const moveOne = () => {
+    if (!state.canAdvance) return;
+    setSteps((s) => s + 1);
+    playSparkleChime('tap');
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-4 w-full">
+      <div className="w-full rounded-2xl bg-rose-50 border-2 border-rose-200 p-4">
+        <div className="text-xs font-bold text-rose-600 mb-2">
+          🍓 {params.boxCapacity}の はこ（いま {state.inBox}こ）
+        </div>
+        <div className="grid grid-cols-5 gap-2">
+          {boxSlotIds.map((slotId, i) => (
+            <div
+              key={slotId}
+              className={`h-12 rounded-xl flex items-center justify-center text-2xl border-2 transition-all ${
+                i < state.inBox
+                  ? 'bg-white border-rose-300 shadow-sm'
+                  : 'bg-rose-100/50 border-dashed border-rose-300'
+              }`}
+            >
+              {i < state.inBox ? '🍓' : ''}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col items-center gap-2">
+        <div className="text-sm font-bold text-slate-600">
+          {state.isTapToCountMode
+            ? `🍓 いちごを タップして かずを たしかめよう！（あと ${state.outside}かい）`
+            : `そとの いちご（あと ${state.outside}こ）— タップして はこに いれよう！`}
+        </div>
+        <div className="flex flex-wrap justify-center gap-2 min-h-14">
+          {outsideSlotIds.map((slotId) => (
+            <motion.button
+              key={slotId}
+              type="button"
+              whileHover={{ scale: 1.12 }}
+              whileTap={{ scale: 0.9 }}
+              onClick={moveOne}
+              className="w-12 h-12 rounded-2xl bg-white border-2 border-rose-300 shadow flex items-center justify-center text-2xl cursor-pointer"
+            >
+              🍓
+            </motion.button>
+          ))}
+        </div>
+      </div>
+
+      {state.discovered && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col items-center gap-3 w-full"
+        >
+          <div className="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-900 font-extrabold text-base text-center">
+            {state.inBox === params.boxCapacity
+              ? `💡 はこが ${params.boxCapacity}こ まんたん！ そとに ${state.outside}こ あるね！ いくつになるか リベンジしよう！`
+              : '💡 はこの いちごを じぶんで たしかめたね！ さあ リベンジしよう！'}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              playSparkleChime('correct');
+              onComplete();
+            }}
+            className="fuwa-btn px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white font-extrabold text-lg shadow-lg cursor-pointer"
+          >
+            🔥 わかった！ リベンジに ちょうせん！
+          </button>
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
+function HiraganaOverlayDiscovery({
+  data,
+  onComplete,
+}: {
+  data: Record<string, unknown>;
+  onComplete: () => void;
+}) {
+  const sliderId = useId();
   const targetChar = String(data.target_char ?? 'ぬ');
   const peerChar = String(data.peer_char ?? 'め');
   const hintFocus = String(data.hint_focus ?? 'しっぽの くるん が あるかな？');
@@ -232,12 +270,12 @@ function HiraganaOverlayDiscovery({ data, onComplete }: { data: Record<string, u
 
   const handleSlide = (val: number) => {
     setOverlap(val);
-    if (val >= 75) {
+    if (isHiraganaOverlayDiscovered(val)) {
       setDiscovered(true);
     }
   };
 
-  const offsetPx = ((100 - overlap) / 100) * 62;
+  const offsetPx = computeHiraganaOverlayOffsetPx(overlap);
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
@@ -257,10 +295,11 @@ function HiraganaOverlayDiscovery({ data, onComplete }: { data: Record<string, u
       </div>
 
       <div className="w-full max-w-xs flex flex-col items-center gap-2">
-        <label className="text-sm font-bold text-slate-600">
+        <label htmlFor={sliderId} className="text-sm font-bold text-slate-600">
           👆 ゆびで うごかして 2つの もじを かさねてみよう（{overlap}%）
         </label>
         <input
+          id={sliderId}
           type="range"
           min={0}
           max={100}
@@ -271,7 +310,11 @@ function HiraganaOverlayDiscovery({ data, onComplete }: { data: Record<string, u
       </div>
 
       {discovered && (
-        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-3">
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col items-center gap-3"
+        >
           <div className="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-900 font-extrabold text-sm sm:text-base text-center">
             💡 ちがい みーつけた！ {hintFocus}
           </div>
@@ -291,7 +334,14 @@ function HiraganaOverlayDiscovery({ data, onComplete }: { data: Record<string, u
   );
 }
 
-function ClockRoomDiscovery({ data, onComplete }: { data: Record<string, unknown>; onComplete: () => void }) {
+function ClockRoomDiscovery({
+  data,
+  onComplete,
+}: {
+  data: Record<string, unknown>;
+  onComplete: () => void;
+}) {
+  const sliderId = useId();
   const roomHour = Number(data.room_hour ?? 3);
   const nextHour = Number(data.next_hour ?? 4);
   const [minute, setMinute] = useState(0);
@@ -299,7 +349,7 @@ function ClockRoomDiscovery({ data, onComplete }: { data: Record<string, unknown
 
   const handleSlide = (val: number) => {
     setMinute(val);
-    if (val >= 30) {
+    if (isClockRoomDiscovered(val)) {
       setDiscovered(true);
     }
   };
@@ -309,10 +359,11 @@ function ClockRoomDiscovery({ data, onComplete }: { data: Record<string, unknown
       <ClockFace hour={roomHour} minute={minute} highlightRoomHour={roomHour} size={200} />
 
       <div className="w-full max-w-xs flex flex-col items-center gap-2">
-        <label className="text-sm font-bold text-slate-700">
+        <label htmlFor={sliderId} className="text-sm font-bold text-slate-700">
           👆 はりを うごかしてみよう（{roomHour}じ {minute}ふん）
         </label>
         <input
+          id={sliderId}
           type="range"
           min={0}
           max={55}
@@ -324,7 +375,11 @@ function ClockRoomDiscovery({ data, onComplete }: { data: Record<string, unknown
       </div>
 
       {discovered && (
-        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-3">
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col items-center gap-3"
+        >
           <div className="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-900 font-extrabold text-sm sm:text-base text-center">
             💡 きいろの ゾーン（{nextHour}の せんに つくまで）は ずっと「{roomHour}じの へや」だね！
           </div>
@@ -344,22 +399,43 @@ function ClockRoomDiscovery({ data, onComplete }: { data: Record<string, unknown
   );
 }
 
-function SentenceBlocksDiscovery({ data, onComplete }: { data: Record<string, unknown>; onComplete: () => void }) {
+function SentenceBlocksDiscovery({
+  data,
+  onComplete,
+}: {
+  data: Record<string, unknown>;
+  onComplete: () => void;
+}) {
   const blocks = [
-    { key: 'who', tag: 'だれが？', value: String(data.who ?? '🐶 いぬ が'), color: 'bg-sky-100 border-sky-300 text-sky-900' },
-    { key: 'what', tag: 'なにを？', value: String(data.what ?? '🍖 にく を'), color: 'bg-pink-100 border-pink-300 text-pink-900' },
-    { key: 'action', tag: 'どうする？', value: String(data.action ?? '😋 たべる'), color: 'bg-amber-100 border-amber-300 text-amber-900' },
+    {
+      key: 'who',
+      tag: 'だれが？',
+      value: String(data.who ?? '🐶 いぬ が'),
+      color: 'bg-sky-100 border-sky-300 text-sky-900',
+    },
+    {
+      key: 'what',
+      tag: 'なにを？',
+      value: String(data.what ?? '🍖 にく を'),
+      color: 'bg-pink-100 border-pink-300 text-pink-900',
+    },
+    {
+      key: 'action',
+      tag: 'どうする？',
+      value: String(data.action ?? '😋 たべる'),
+      color: 'bg-amber-100 border-amber-300 text-amber-900',
+    },
   ];
   const [opened, setOpened] = useState<string[]>([]);
 
   const toggleBlock = (key: string) => {
     if (!opened.includes(key)) {
       playSparkleChime('tap');
-      setOpened((prev) => [...prev, key]);
+      setOpened((prev) => openSentenceBlock(prev, key));
     }
   };
 
-  const allOpened = opened.length === blocks.length;
+  const allOpened = areAllSentenceBlocksOpened(opened, blocks.length);
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
@@ -383,7 +459,11 @@ function SentenceBlocksDiscovery({ data, onComplete }: { data: Record<string, un
       </div>
 
       {allOpened && (
-        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-3">
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col items-center gap-3"
+        >
           <div className="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-900 font-extrabold text-base text-center">
             💡 え が うかんだね！「{blocks.map((b) => b.value).join(' ')}」
           </div>

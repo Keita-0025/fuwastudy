@@ -33,7 +33,6 @@ func st(sx, sy, mx, my, ex, ey float64, asym bool) strokeTemplate {
 	}
 }
 
-// 全ひらがな46音の始点・中間点・終点ストロークテンプレート
 var charTemplates = map[string][]strokeTemplate{
 	"あ": {st(0.20, 0.25, 0.50, 0.24, 0.80, 0.25, true), st(0.48, 0.12, 0.46, 0.50, 0.48, 0.85, false), st(0.68, 0.36, 0.32, 0.65, 0.72, 0.78, true)},
 	"い": {st(0.25, 0.20, 0.26, 0.55, 0.36, 0.78, true), st(0.70, 0.28, 0.75, 0.48, 0.78, 0.68, true)},
@@ -92,20 +91,7 @@ func EvaluateHandwriting(targetChar string, expectedStrokes int, strokes [][]Str
 		}
 	}
 
-	validStrokes := make([][]StrokePoint, 0, len(strokes))
-	totalLength := 0.0
-	for _, st := range strokes {
-		if len(st) < 2 {
-			continue
-		}
-		segLen := strokeLength(st)
-		if segLen < 0.08 {
-			continue
-		}
-		totalLength += segLen
-		validStrokes = append(validStrokes, st)
-	}
-
+	validStrokes, totalLength := filterValidStrokes(strokes)
 	if len(validStrokes) == 0 || totalLength < 0.18 {
 		return HandwritingResult{
 			Passed:   false,
@@ -127,39 +113,11 @@ func EvaluateHandwriting(targetChar string, expectedStrokes int, strokes [][]Str
 	}
 
 	normalScore, dirOK, startEndOK := scoreAgainstTemplates(validStrokes, templates)
-	mirroredStrokes := mirrorStrokesHorizontally(validStrokes)
-	mirroredScore, _, _ := scoreAgainstTemplates(mirroredStrokes, templates)
+	mirroredScore, _, _ := scoreAgainstTemplates(mirrorStrokesHorizontally(validStrokes), templates)
+	mirrorDetected := hasAsymmetricTemplate(templates) && mirroredScore > normalScore+0.12 && normalScore < 0.72
 
-	asymmetric := false
-	for _, t := range templates {
-		if t.Asymmetric {
-			asymmetric = true
-			break
-		}
-	}
-	mirrorDetected := asymmetric && mirroredScore > normalScore+0.12 && normalScore < 0.72
-
-	finalScore := int(math.Round(normalScore * 100))
-	if !strokeCountOK {
-		finalScore = int(math.Round(float64(finalScore) * 0.6))
-	}
-	if mirrorDetected {
-		finalScore = min(finalScore, 45)
-	}
-
+	finalScore := computeTemplateScore(normalScore, strokeCountOK, mirrorDetected)
 	passed := strokeCountOK && dirOK && startEndOK && !mirrorDetected && finalScore >= 60
-
-	feedback := "とっても じょうずに かけたね！きらきら はなまる！"
-	switch {
-	case mirrorDetected:
-		feedback = "おしい！むきが はんたいに なっているかも。もういちど みてみよう！"
-	case !strokeCountOK:
-		feedback = "おしい！せんの かずを かぞえて もういちど チャレンジしよう！"
-	case !dirOK:
-		feedback = "おしい！かく むき（うごかし方）を たしかめて もういちど かいてみよう！"
-	case !startEndOK || !passed:
-		feedback = "もう すこし！はじめる ばしょを みて ゆったり かいてみよう！"
-	}
 
 	return HandwritingResult{
 		Passed:         passed,
@@ -168,29 +126,65 @@ func EvaluateHandwriting(targetChar string, expectedStrokes int, strokes [][]Str
 		DirectionOK:    dirOK,
 		StartEndOK:     startEndOK,
 		MirrorDetected: mirrorDetected,
-		Feedback:       feedback,
+		Feedback:       handwritingFeedback(mirrorDetected, strokeCountOK, dirOK, startEndOK, passed),
+	}
+}
+
+func filterValidStrokes(strokes [][]StrokePoint) ([][]StrokePoint, float64) {
+	valid := make([][]StrokePoint, 0, len(strokes))
+	totalLength := 0.0
+	for _, s := range strokes {
+		if len(s) < 2 {
+			continue
+		}
+		segLen := strokeLength(s)
+		if segLen < 0.08 {
+			continue
+		}
+		totalLength += segLen
+		valid = append(valid, s)
+	}
+	return valid, totalLength
+}
+
+func hasAsymmetricTemplate(templates []strokeTemplate) bool {
+	for _, t := range templates {
+		if t.Asymmetric {
+			return true
+		}
+	}
+	return false
+}
+
+func computeTemplateScore(normalScore float64, strokeCountOK, mirrorDetected bool) int {
+	finalScore := int(math.Round(normalScore * 100))
+	if !strokeCountOK {
+		finalScore = int(math.Round(float64(finalScore) * 0.6))
+	}
+	if mirrorDetected {
+		finalScore = min(finalScore, 45)
+	}
+	return finalScore
+}
+
+func handwritingFeedback(mirrorDetected, strokeCountOK, dirOK, startEndOK, passed bool) string {
+	switch {
+	case mirrorDetected:
+		return "おしい！むきが はんたいに なっているかも。もういちど みてみよう！"
+	case !strokeCountOK:
+		return "おしい！せんの かずを かぞえて もういちど チャレンジしよう！"
+	case !dirOK:
+		return "おしい！かく むき（うごかし方）を たしかめて もういちど かいてみよう！"
+	case !startEndOK || !passed:
+		return "もう すこし！はじめる ばしょを みて ゆったり かいてみよう！"
+	default:
+		return "とっても じょうずに かけたね！きらきら はなまる！"
 	}
 }
 
 func evaluateGenericStrokes(expected int, strokes [][]StrokePoint, strokeCountOK bool) HandwritingResult {
-	minX, maxX, minY, maxY := 1.0, 0.0, 1.0, 0.0
-	for _, st := range strokes {
-		for _, pt := range st {
-			if pt.X < minX {
-				minX = pt.X
-			}
-			if pt.X > maxX {
-				maxX = pt.X
-			}
-			if pt.Y < minY {
-				minY = pt.Y
-			}
-			if pt.Y > maxY {
-				maxY = pt.Y
-			}
-		}
-	}
-	spanOK := (maxX-minX) >= 0.15 || (maxY-minY) >= 0.15
+	spanX, spanY := strokesBoundingSpan(strokes)
+	spanOK := spanX >= 0.15 || spanY >= 0.15
 	score := 85
 	if !strokeCountOK {
 		score -= 35
@@ -213,6 +207,19 @@ func evaluateGenericStrokes(expected int, strokes [][]StrokePoint, strokeCountOK
 		StartEndOK:    spanOK,
 		Feedback:      feedback,
 	}
+}
+
+func strokesBoundingSpan(strokes [][]StrokePoint) (float64, float64) {
+	minX, maxX, minY, maxY := 1.0, 0.0, 1.0, 0.0
+	for _, s := range strokes {
+		for _, pt := range s {
+			minX = min(minX, pt.X)
+			maxX = max(maxX, pt.X)
+			minY = min(minY, pt.Y)
+			maxY = max(maxY, pt.Y)
+		}
+	}
+	return maxX - minX, maxY - minY
 }
 
 func scoreAgainstTemplates(strokes [][]StrokePoint, templates []strokeTemplate) (float64, bool, bool) {

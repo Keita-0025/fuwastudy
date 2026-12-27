@@ -1,0 +1,138 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "root": true,
+  "files": {
+    "ignoreUnknown": true,
+    "includes": ["**", "!dist", "!coverage", "!node_modules"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "off"
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": {
+            "maxAllowedComplexity": 15
+          }
+        }
+      },
+      "performance": {
+        "noBarrelFile": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noConsole": "error",
+        "noEmptyBlockStatements": "error",
+        "noFocusedTests": "error",
+        "noSkippedTests": "error"
+      },
+      "style": {
+        "noNonNullAssertion": "error",
+        "noNestedTernary": "error"
+      },
+      "correctness": {
+        "useExhaustiveDependencies": "error",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/domain/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "fetch": "Pure domain modules must not call fetch.",
+                  "indexedDB": "Pure domain modules must not access indexedDB.",
+                  "window": "Pure domain modules must not access window.",
+                  "document": "Pure domain modules must not access document.",
+                  "localStorage": "Pure domain modules must not access localStorage.",
+                  "sessionStorage": "Pure domain modules must not access sessionStorage.",
+                  "navigator": "Pure domain modules must not access navigator.",
+                  "Date": "Pure domain modules must receive timestamps as parameters instead of calling Date.",
+                  "setTimeout": "Pure domain modules must not schedule timers.",
+                  "setInterval": "Pure domain modules must not schedule intervals.",
+                  "alert": "Pure domain modules must not access browser dialogs.",
+                  "confirm": "Pure domain modules must not access browser dialogs.",
+                  "prompt": "Pure domain modules must not access browser dialogs.",
+                  "XMLHttpRequest": "Pure domain modules must not perform network I/O.",
+                  "WebSocket": "Pure domain modules must not open WebSocket connections.",
+                  "globalThis": "Pure domain modules must not access globalThis."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/components/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "fetch": "Components must call APIs through src/lib/apiClient.ts instead of direct fetch."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/__tests__/**", "**/*.test.ts", "**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["scripts/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    }
+  ]
+}

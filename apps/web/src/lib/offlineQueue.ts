@@ -1,3 +1,4 @@
+import { enqueueUniqueAttempt, removeQueuedAttemptsByIds } from '../domain/rewardsAndHome';
 import type { AttemptInput } from '../types/api';
 
 const DB_NAME = 'fuwastudy_offline_v1';
@@ -33,10 +34,10 @@ function openDB(): Promise<IDBDatabase | null> {
 export async function enqueueAttempt(attempt: AttemptInput): Promise<void> {
   const db = await openDB();
   if (!db) {
-    const list = readLocalFallback();
-    if (!list.some((x) => x.client_event_id === attempt.client_event_id)) {
-      list.push(attempt);
-      writeLocalFallback(list);
+    const current = readLocalFallback();
+    const next = enqueueUniqueAttempt(current, attempt);
+    if (next.length !== current.length) {
+      writeLocalFallback(next);
     }
     return;
   }
@@ -65,8 +66,7 @@ export async function clearQueuedAttempts(clientEventIds: string[]): Promise<voi
   if (clientEventIds.length === 0) return;
   const db = await openDB();
   if (!db) {
-    const set = new Set(clientEventIds);
-    writeLocalFallback(readLocalFallback().filter((x) => !set.has(x.client_event_id)));
+    writeLocalFallback(removeQueuedAttemptsByIds(readLocalFallback(), clientEventIds));
     return;
   }
   await new Promise<void>((resolve, reject) => {

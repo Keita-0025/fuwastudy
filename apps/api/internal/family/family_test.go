@@ -2,14 +2,47 @@ package family_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/analytics"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/family"
-	"github.com/Keita-0025/fuwastudy/apps/api/internal/platform"
 )
+
+type fixedClock struct {
+	current time.Time
+}
+
+func (c *fixedClock) Now() time.Time          { return c.current }
+func (c *fixedClock) Advance(d time.Duration) { c.current = c.current.Add(d) }
+
+type stubRandom struct {
+	seq byte
+}
+
+func (r *stubRandom) Bytes(n int) ([]byte, error) {
+	out := make([]byte, n)
+	for i := range out {
+		r.seq++
+		out[i] = r.seq
+	}
+	return out, nil
+}
+
+func (r *stubRandom) NewID(prefix string) string {
+	r.seq++
+	return fmt.Sprintf("%s_%04d", prefix, r.seq)
+}
+
+type stubNotifier struct{}
+
+func (stubNotifier) Mode() string { return "preview_stub" }
+
+func (stubNotifier) PushMessage(_ context.Context, _ string, _ string) (string, string, error) {
+	return "preview_stub", "preview_saved", nil
+}
 
 type stubSummaryReader struct {
 	summary analytics.DailyPositiveSummary
@@ -21,8 +54,8 @@ func (s *stubSummaryReader) BuildDailyPositiveSummary(_ context.Context, _ strin
 
 func TestFamilyAuthAndParentPIN(t *testing.T) {
 	ctx := context.Background()
-	clk := &platform.FixedClock{Current: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)}
-	auth := family.NewAuthService(family.NewMemoryStore(), clk, false)
+	clk := &fixedClock{current: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)}
+	auth := family.NewAuthService(family.NewMemoryStore(), clk, &stubRandom{}, false)
 
 	_, err := auth.BootstrapAccount(ctx, "parent@example.com", "test-pass-xyz", "2580", "ひまり")
 	if err != nil {
@@ -46,7 +79,6 @@ func TestFamilyAuthAndParentPIN(t *testing.T) {
 		t.Fatalf("expected parent PIN verification to succeed, got %+v err=%v", view, err)
 	}
 
-	// After 31 minutes, parent lock must expire automatically
 	clk.Advance(31 * time.Minute)
 	sess, _, ok, _ := auth.ResolveSession(ctx, token)
 	if !ok || auth.IsParentUnlocked(sess) {
@@ -56,7 +88,7 @@ func TestFamilyAuthAndParentPIN(t *testing.T) {
 
 func TestTwoLayerLineReportIsStrictlyPositive(t *testing.T) {
 	ctx := context.Background()
-	clk := &platform.FixedClock{Current: time.Date(2026, 12, 1, 19, 0, 0, 0, time.UTC)}
+	clk := &fixedClock{current: time.Date(2026, 12, 1, 19, 0, 0, 0, time.UTC)}
 	store := family.NewMemoryStore()
 	reader := &stubSummaryReader{
 		summary: analytics.DailyPositiveSummary{
@@ -68,7 +100,7 @@ func TestTwoLayerLineReportIsStrictlyPositive(t *testing.T) {
 			TopConfusionHint:   "「ぬ」と「め」の見分けにチャレンジ中！",
 		},
 	}
-	svc := family.NewReportService(store, reader, &platform.StubNotifier{}, clk, "https://fuwastudy.example.com")
+	svc := family.NewReportService(store, reader, stubNotifier{}, clk, &stubRandom{}, "https://fuwastudy.example.com")
 	rec, err := svc.SendDailyReport(ctx, family.Account{ID: "fam1", ChildID: "c1", ChildName: "ひまり"})
 	if err != nil {
 		t.Fatalf("SendDailyReport failed: %v", err)

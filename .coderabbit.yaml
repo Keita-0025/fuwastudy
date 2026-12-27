@@ -1,7 +1,8 @@
 language: ja-JP
 reviews:
-  profile: chill
+  profile: assertive
   request_changes_workflow: true
+  fail_commit_status: true
   high_level_summary: true
   poem: false
   review_status: true
@@ -21,18 +22,36 @@ reviews:
     - path: "apps/api/**"
       instructions: |
         以下を重点的にチェックしてください：
-        1. モジュラーモノリスの境界違反（他モジュールの内部実装やテーブルへの直接依存）がないか確認すること。
-        2. 関数名・変数名・型名が曖昧で意図が伝わりにくい命名や、不要な説明コメント・コメントアウト残骸があれば指摘すること。
-        3. SQLインジェクション・認証/親PINの抜け・秘密情報のハードコード・境界値バグ（反応時間・PDCA状態遷移・ガチャ天井計算など）を優先的に指摘すること。
-        4. スタイルの好みなどノイズの多い指摘は控えること。
+        1. モジュラーモノリスの境界違反（業務モジュール internal/{curriculum,pdca,analytics,reward,family,character} から DBドライバ・外部SDK・net/http・database/sql・time.Now/rand.・internal/platform・internal/httpapi への依存、他モジュール内部実装やテーブルへの直接アクセス）がないか確認すること。
+        2. 過度な抽象化（実装が1つしかない内部処理への不要な interface や多層フォルダ分割）や巨大 platform パッケージ化がないか確認すること。
+        3. 不要な説明コメント・飾り線・コメントアウト残骸・無断の //nolint 追加がないか確認すること。
+        4. SQLインジェクション・認証/親PINの抜け・秘密情報のハードコード・境界値バグ（反応時間・PDCA状態遷移・ガチャ天井計算など）を優先的に指摘すること。
     - path: "apps/web/src/**"
       instructions: |
         以下を重点的にチェックしてください：
-        1. 不要な説明コメント・コメントアウト残骸・巨大なバレルファイル（index.ts での一括 re-export）を指摘すること。
-        2. 子ども向けUIの原則違反（赤いバツ❌表示、ヒント押しクリア、文字前提の操作、ローカル専用カスタム画像のサーバー送信）がないか確認すること。
-        3. 明らかなバグ・状態管理漏れ・アクセシビリティ/タッチ操作の不具合を優先的に指摘すること。
+        1. apps/web/src/domain/** から React・fetch・IndexedDB・ブラウザ/外部SDK・DOMグローバル・src/lib・src/components への依存がないか確認すること。
+        2. 不要な説明コメント・コメントアウト残骸・バレルファイル（index.ts での一括 re-export）・無断の biome-ignore/@ts-ignore/@ts-expect-error 追加がないか確認すること。
+        3. 子ども向けUIの原則違反（赤いバツ❌表示、ヒント押しクリア、文字前提の操作、ローカル専用カスタム画像のサーバー送信）がないか確認すること。
+        4. 明らかなバグ・状態管理漏れ・アクセシビリティ/タッチ操作の不具合を優先的に指摘すること。
     - path: "**/*test*"
       instructions: |
-        実時間待ち（sleep / 実タイマー）や、モックの呼び出し回数だけを確認する無意味なテスト、UIスナップショットテストが含まれていたら指摘すること。
+        実時間待ち（sleep / 実タイマー）、モックの呼び出し回数だけを確認する無意味なテスト、UIスナップショットテスト、型チェック重複テスト、およびテスト削除・skip（.skip/.only/.todo/skipIf/t.Skip）が含まれていたら必ず指摘すること。
+    - path: "**/*.spec.*"
+      instructions: |
+        実時間待ち（sleep / 実タイマー）、モックの呼び出し回数だけを確認する無意味なテスト、UIスナップショットテスト、型チェック重複テスト、およびテスト削除・skip（.skip/.only/.todo/skipIf）が含まれていたら必ず指摘すること。
+    - path: "db/**"
+      instructions: |
+        Atlas 宣言型管理ルールを確認してください：
+        1. db/schema.sql と db/migrations/** にドリフトがないか、過去マイグレーションが改変・削除されていないか確認すること。
+        2. DROP TABLE / DROP COLUMN / TRUNCATE / 不可逆な型変更など破壊的SQLや本番 down マイグレーションが含まれていれば必ず人間確認を要求すること。
+    - path: ".github/**"
+      instructions: |
+        CI / Nightly / Auto-merge ワークフローのセキュリティと Fail-Closed 性を厳格に確認してください：
+        1. pull_request_target や PR 側コードのチェックアウト・実行による自己改ざん/権限昇格リスクがないか確認すること。
+        2. Auto-merge ゲートが保護ファイル・テスト削減・無効化ディレクティブ・CodeRabbit未完了/skipped/rate_limited・stale base を確実にブロックするか確認すること。
+        3. Public リポジトリとしてトークン・秘密情報の漏洩リスクがないか確認すること。
+    - path: "api/openapi.yaml"
+      instructions: |
+        API 契約の正本として、Go (`apps/api/internal/httpapi`) と TypeScript (`apps/web/src/types/api.ts`, `apps/web/src/lib/apiClient.ts`) のエンドポイント・フィールド名・型・エラーコードに不整合や破壊的変更がないか確認すること。
 chat:
   auto_reply: true

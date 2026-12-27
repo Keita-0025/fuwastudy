@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isValidStroke, normalizeCanvasPoint } from '../domain/geometry';
+import { getHandwritingGuideBadge } from '../domain/pdcaSession';
 import type { HandwritingGuideMode, StrokePoint } from '../types/api';
 
 interface HandwritingCanvasProps {
@@ -8,6 +10,34 @@ interface HandwritingCanvasProps {
   submitting?: boolean;
   feedback?: string;
   onSubmit: (strokes: StrokePoint[][], imageDataUrl: string) => void;
+}
+
+function drawStrokePath(
+  ctx: CanvasRenderingContext2D,
+  pts: StrokePoint[],
+  width: number,
+  height: number,
+) {
+  const first = pts[0];
+  const end = pts[pts.length - 1];
+  if (!isValidStroke(pts) || !first || !end) return;
+
+  ctx.beginPath();
+  ctx.moveTo(first.x * width, first.y * height);
+  for (let i = 1; i < pts.length; i++) {
+    const pt = pts[i];
+    if (pt) {
+      ctx.lineTo(pt.x * width, pt.y * height);
+    }
+  }
+  ctx.stroke();
+
+  ctx.save();
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(end.x * width, end.y * height, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 function renderStrokesToCanvas(
@@ -42,7 +72,8 @@ function renderStrokesToCanvas(
 
   if (includeGuide && guideMode !== 'blank') {
     ctx.save();
-    ctx.fillStyle = guideMode === 'trace' ? 'rgba(244, 114, 182, 0.28)' : 'rgba(244, 114, 182, 0.12)';
+    ctx.fillStyle =
+      guideMode === 'trace' ? 'rgba(244, 114, 182, 0.28)' : 'rgba(244, 114, 182, 0.12)';
     ctx.font = `bold ${Math.floor(w * 0.68)}px "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -60,29 +91,11 @@ function renderStrokesToCanvas(
   ctx.lineWidth = 18;
   ctx.strokeStyle = grad;
 
-  const drawPath = (pts: StrokePoint[]) => {
-    if (pts.length < 2) return;
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x * w, pts[0].y * h);
-    for (let i = 1; i < pts.length; i++) {
-      ctx.lineTo(pts[i].x * w, pts[i].y * h);
-    }
-    ctx.stroke();
-
-    const end = pts[pts.length - 1];
-    ctx.save();
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.arc(end.x * w, end.y * h, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  };
-
   for (const st of strokes) {
-    drawPath(st);
+    drawStrokePath(ctx, st, w, h);
   }
   if (activeStroke) {
-    drawPath(activeStroke);
+    drawStrokePath(ctx, activeStroke, w, h);
   }
 }
 
@@ -133,13 +146,8 @@ export function HandwritingCanvas({
     };
   }, [targetChar, guideMode]);
 
-  const toNormPoint = (e: React.PointerEvent<HTMLCanvasElement>): StrokePoint => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    return {
-      x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
-      y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)),
-    };
-  };
+  const toNormPoint = (e: React.PointerEvent<HTMLCanvasElement>): StrokePoint =>
+    normalizeCanvasPoint(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect());
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (activePointerIdRef.current !== null) return;
@@ -160,7 +168,7 @@ export function HandwritingCanvas({
     activePointerIdRef.current = null;
     const finished = activeStrokeRef.current;
     activeStrokeRef.current = null;
-    if (finished && finished.length >= 2) {
+    if (finished && isValidStroke(finished)) {
       strokesRef.current = [...strokesRef.current, finished];
       setStrokeCount(strokesRef.current.length);
     }
@@ -186,12 +194,7 @@ export function HandwritingCanvas({
     onSubmit(strokesRef.current, dataUrl);
   };
 
-  const modeBadge =
-    guideMode === 'trace'
-      ? '✨ なぞって かいてみよう'
-      : guideMode === 'faint'
-        ? '🌱 うすいガイドで かいてみよう'
-        : '👑 しろかみ（じぶんで かこう！）';
+  const modeBadge = getHandwritingGuideBadge(guideMode);
 
   return (
     <div className="fuwa-kid-noselect flex flex-col items-center gap-3 w-full">
