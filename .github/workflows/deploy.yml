@@ -81,18 +81,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate deployment configuration and secrets
+      - name: Validate deployment configuration
         env:
-          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
           CLOUD_SCHEDULER_AUDIENCE: ${{ vars.CLOUD_SCHEDULER_AUDIENCE }}
           CLOUD_SCHEDULER_SERVICE_ACCOUNT: ${{ vars.CLOUD_SCHEDULER_SERVICE_ACCOUNT }}
           GCP_RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
         run: |
           set -euo pipefail
-          if [ -z "${NEON_DATABASE_URL}" ]; then
-            echo "::error::GitHub Secret NEON_DATABASE_URL is required for Atlas production migrations."
-            exit 1
-          fi
           if { [ -n "${CLOUD_SCHEDULER_AUDIENCE}" ] && [ -z "${CLOUD_SCHEDULER_SERVICE_ACCOUNT}" ]; } || \
              { [ -z "${CLOUD_SCHEDULER_AUDIENCE}" ] && [ -n "${CLOUD_SCHEDULER_SERVICE_ACCOUNT}" ]; }; then
             echo "::error::CLOUD_SCHEDULER_AUDIENCE and CLOUD_SCHEDULER_SERVICE_ACCOUNT must either both be set or both be empty."
@@ -124,6 +119,13 @@ jobs:
         run: |
           set -euo pipefail
 
+          trim_ws() {
+            local s="$1"
+            s="${s#"${s%%[![:space:]]*}"}"
+            s="${s%"${s##*[![:space:]]}"}"
+            printf '%s' "${s}"
+          }
+
           existing_secrets=$(gcloud secrets list \
             --project="${GCP_PROJECT_ID}" \
             --format="value(name.basename())")
@@ -136,22 +138,29 @@ jobs:
           inspect_secret() {
             local name="$1"
             SECRET_ENABLED=false
+            SECRET_LATEST_VERSION=""
             if ! secret_exists "${name}"; then
               return 0
             fi
-            local states latest_state non_destroyed_count
-            if ! states=$(gcloud secrets versions list "${name}" \
+            local versions first_line latest_version latest_state non_destroyed_count
+            if ! versions=$(gcloud secrets versions list "${name}" \
               --project="${GCP_PROJECT_ID}" \
               --sort-by="~createTime" \
-              --format="value(state)"); then
+              --format="value(name.basename(),state)"); then
               echo "::error::Failed to inspect Secret Manager versions for ${name}."
               exit 1
             fi
-            non_destroyed_count=$(printf '%s\n' "${states}" | awk 'NF && $0 != "DESTROYED" { c++ } END { print c + 0 }')
+            non_destroyed_count=$(printf '%s\n' "${versions}" | awk 'NF >= 2 && $2 != "DESTROYED" { c++ } END { print c + 0 }')
             active_versions_total=$((active_versions_total + non_destroyed_count))
-            latest_state=$(printf '%s\n' "${states}" | head -n 1)
+            first_line="${versions%%$'\n'*}"
+            read -r latest_version latest_state <<< "${first_line}" || true
             if [ "${latest_state}" = "ENABLED" ]; then
+              if [[ ! "${latest_version}" =~ ^[0-9]+$ ]]; then
+                echo "::error::Unexpected Secret Manager version identifier for ${name}: ${latest_version}"
+                exit 1
+              fi
               SECRET_ENABLED=true
+              SECRET_LATEST_VERSION="${latest_version}"
               return 0
             fi
             if [ "${latest_state}" = "DISABLED" ]; then
@@ -165,24 +174,78 @@ jobs:
             echo "::error::Secret Manager secret DATABASE_URL must have an ENABLED latest version."
             exit 1
           fi
+          db_secret_version="${SECRET_LATEST_VERSION}"
 
-          secrets_list=("DATABASE_URL=DATABASE_URL:latest")
+          secrets_list=("DATABASE_URL=DATABASE_URL:${db_secret_version}")
+
+          storage_mode=$(trim_ws "${STORAGE_MODE}")
+          r2_endpoint=$(trim_ws "${R2_ENDPOINT}")
+          r2_bucket=$(trim_ws "${R2_BUCKET}")
 
           inspect_secret "R2_ACCESS_KEY_ID"
           r2_key_ok="${SECRET_ENABLED}"
           inspect_secret "R2_SECRET_ACCESS_KEY"
           r2_secret_ok="${SECRET_ENABLED}"
-          if [ "${r2_key_ok}" != "${r2_secret_ok}" ]; then
-            echo "::error::R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY must both have ENABLED latest versions in Secret Manager."
-            exit 1
+
+          r2_missing=()
+          r2_present_count=0
+          if [ -n "${r2_endpoint}" ]; then
+            r2_present_count=$((r2_present_count + 1))
+          else
+            r2_missing+=("variable R2_ENDPOINT")
           fi
-          if [ "${STORAGE_MODE}" = "r2" ] || [ -n "${R2_ENDPOINT}" ] || [ -n "${R2_BUCKET}" ]; then
-            if [ "${r2_key_ok}" != "true" ]; then
-              echo "::error::R2 storage is configured, but R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY are not ENABLED in Secret Manager."
-              exit 1
-            fi
+          if [ -n "${r2_bucket}" ]; then
+            r2_present_count=$((r2_present_count + 1))
+          else
+            r2_missing+=("variable R2_BUCKET")
           fi
           if [ "${r2_key_ok}" = "true" ]; then
+            r2_present_count=$((r2_present_count + 1))
+          else
+            r2_missing+=("secret R2_ACCESS_KEY_ID (ENABLED)")
+          fi
+          if [ "${r2_secret_ok}" = "true" ]; then
+            r2_present_count=$((r2_present_count + 1))
+          else
+            r2_missing+=("secret R2_SECRET_ACCESS_KEY (ENABLED)")
+          fi
+
+          expected_storage_mode=""
+          r2_enabled=false
+          case "${storage_mode}" in
+            local)
+              expected_storage_mode="local"
+              ;;
+            r2)
+              if [ "${r2_present_count}" -ne 4 ]; then
+                printf -v missing_list '%s, ' "${r2_missing[@]}"
+                missing_list="${missing_list%, }"
+                echo "::error::STORAGE_MODE=r2 requires all 4 R2 settings; missing: ${missing_list}"
+                exit 1
+              fi
+              expected_storage_mode="r2"
+              r2_enabled=true
+              ;;
+            "")
+              if [ "${r2_present_count}" -eq 0 ]; then
+                expected_storage_mode="local"
+              elif [ "${r2_present_count}" -eq 4 ]; then
+                expected_storage_mode="r2"
+                r2_enabled=true
+              else
+                printf -v missing_list '%s, ' "${r2_missing[@]}"
+                missing_list="${missing_list%, }"
+                echo "::error::Incomplete R2 configuration with empty STORAGE_MODE (${r2_present_count}/4 configured); configure all 4 items or set STORAGE_MODE=local explicitly. Missing: ${missing_list}"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Invalid STORAGE_MODE='${storage_mode}'. Allowed values are 'r2', 'local', or empty."
+              exit 1
+              ;;
+          esac
+
+          if [ "${r2_enabled}" = "true" ]; then
             secrets_list+=("R2_ACCESS_KEY_ID=R2_ACCESS_KEY_ID:latest" "R2_SECRET_ACCESS_KEY=R2_SECRET_ACCESS_KEY:latest")
           fi
 
@@ -220,7 +283,9 @@ jobs:
 
           secrets_arg=$(IFS=','; echo "${secrets_list[*]}")
           echo "secrets_arg=${secrets_arg}" >> "${GITHUB_OUTPUT}"
-          echo "r2_enabled=${r2_key_ok}" >> "${GITHUB_OUTPUT}"
+          echo "db_secret_version=${db_secret_version}" >> "${GITHUB_OUTPUT}"
+          echo "expected_storage_mode=${expected_storage_mode}" >> "${GITHUB_OUTPUT}"
+          echo "r2_enabled=${r2_enabled}" >> "${GITHUB_OUTPUT}"
           echo "line_enabled=${line_token_ok}" >> "${GITHUB_OUTPUT}"
 
       - name: Configure Docker for Artifact Registry
@@ -251,10 +316,52 @@ jobs:
       - name: Apply production database migrations
         working-directory: db
         env:
-          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          DB_SECRET_VERSION: ${{ steps.preflight.outputs.db_secret_version }}
         run: |
           set -euo pipefail
-          atlas migrate apply --env prod
+          set +x
+          if [[ ! "${DB_SECRET_VERSION}" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid DATABASE_URL secret version from preflight: ${DB_SECRET_VERSION}"
+            exit 1
+          fi
+          raw_db_url=$(gcloud secrets versions access "${DB_SECRET_VERSION}" \
+            --secret="DATABASE_URL" \
+            --project="${GCP_PROJECT_ID}")
+          db_url="${raw_db_url#"${raw_db_url%%[![:space:]]*}"}"
+          db_url="${db_url%"${db_url##*[![:space:]]}"}"
+          unset raw_db_url
+          if [[ "${db_url}" == *$'\n'* || "${db_url}" == *$'\r'* ]]; then
+            echo "::error::Secret Manager secret DATABASE_URL version ${DB_SECRET_VERSION} must be a single-line value."
+            exit 1
+          fi
+          if [ -z "${db_url}" ]; then
+            echo "::error::Secret Manager secret DATABASE_URL version ${DB_SECRET_VERSION} is empty."
+            exit 1
+          fi
+          DB_URL_TO_MASK="${db_url}" python3 - <<'PY'
+          import os
+          from urllib.parse import unquote, urlsplit
+
+          def emit_mask(val: str) -> None:
+              if not val:
+                  return
+              escaped = val.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::add-mask::{escaped}", flush=True)
+
+          url = os.environ["DB_URL_TO_MASK"]
+          emit_mask(url)
+          try:
+              parsed = urlsplit(url)
+          except ValueError:
+              parsed = None
+          if parsed and parsed.password:
+              emit_mask(parsed.password)
+              decoded = unquote(parsed.password)
+              if decoded != parsed.password:
+                  emit_mask(decoded)
+          PY
+          DATABASE_URL="${db_url}" atlas migrate apply --env prod
 
       - name: Deploy service to Cloud Run
         id: deploy
@@ -291,16 +398,18 @@ jobs:
               "FUWASTUDY_DEV_MODE": "false",
               "COOKIE_SECURE": "true",
           }
+          storage_mode = os.environ.get("STORAGE_MODE", "").strip()
+          if storage_mode:
+              env_vars["STORAGE_MODE"] = storage_mode
           optional_keys = [
-              "STORAGE_MODE",
-              "R2_ENDPOINT",
-              "R2_BUCKET",
               "PUBLIC_BASE_URL",
               "CLOUD_SCHEDULER_AUDIENCE",
               "CLOUD_SCHEDULER_SERVICE_ACCOUNT",
               "BOOTSTRAP_FAMILY_EMAIL",
               "BOOTSTRAP_CHILD_NAME",
           ]
+          if storage_mode != "local":
+              optional_keys = ["R2_ENDPOINT", "R2_BUCKET", *optional_keys]
           for key in optional_keys:
               val = os.environ.get(key, "").strip()
               if val:
@@ -361,7 +470,7 @@ jobs:
         env:
           SERVICE_URL: ${{ steps.deploy.outputs.service_url }}
           ID_TOKEN: ${{ steps.smoke-auth.outputs.id_token }}
-          STORAGE_MODE: ${{ vars.STORAGE_MODE }}
+          EXPECTED_STORAGE_MODE: ${{ steps.preflight.outputs.expected_storage_mode }}
           LINE_ENABLED: ${{ steps.preflight.outputs.line_enabled }}
         run: |
           set -euo pipefail
@@ -378,7 +487,7 @@ jobs:
             sleep 3
           done
 
-          HEALTH_BODY="${body}" EXPECTED_STORAGE_MODE="${STORAGE_MODE}" EXPECTED_LINE_ENABLED="${LINE_ENABLED}" python3 - <<'PY'
+          HEALTH_BODY="${body}" EXPECTED_STORAGE_MODE="${EXPECTED_STORAGE_MODE}" EXPECTED_LINE_ENABLED="${LINE_ENABLED}" python3 - <<'PY'
           import json
           import os
           import sys
@@ -389,7 +498,9 @@ jobs:
           if payload.get("db_mode") != "postgres":
               sys.exit(f"Expected db_mode=postgres in production, got: {payload}")
           expected_storage = os.environ.get("EXPECTED_STORAGE_MODE", "").strip()
-          if expected_storage and payload.get("storage_mode") != expected_storage:
+          if expected_storage not in ("r2", "local"):
+              sys.exit(f"Invalid or missing EXPECTED_STORAGE_MODE: {expected_storage!r}")
+          if payload.get("storage_mode") != expected_storage:
               sys.exit(f"Expected storage_mode={expected_storage}, got: {payload}")
           if os.environ.get("EXPECTED_LINE_ENABLED") == "true" and payload.get("line_mode") != "line":
               sys.exit(f"Expected line_mode=line when LINE secrets are enabled, got: {payload}")

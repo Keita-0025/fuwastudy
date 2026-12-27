@@ -305,9 +305,9 @@ gcloud run services add-iam-policy-binding "${RUN_SERVICE}" \
 ### 3.1 Neon PostgreSQL（無料枠）
 
 1. [Neon](https://neon.tech/) で無料プロジェクトを作成します（PostgreSQL 16、リージョンは東京に最も近い `AWS Asia Pacific (Singapore)` 等を選択）。
-2. データベース名（例: `fuwastudy`）を確認し、接続文字列を 2 種類メモします：
-   - **Direct connection URL（`-pooler` が付かない URL）**: Atlas マイグレーション用の GitHub Environment Secret `NEON_DATABASE_URL` に使用します（PgBouncer トランザクションプール越しだと Atlas のアドバイザリロックが失敗することがあるため、マイグレーションは Direct URL を推奨）。
-   - **Pooled または Direct connection URL（`sslmode=require` 付き）**: アプリ実行時の Secret Manager `DATABASE_URL` に使用します。
+2. データベース名（例: `fuwastudy`）を確認し、**Direct connection URL（`-pooler` が付かない、`sslmode=require` 付きの URL）1 本**をメモします。
+   - 基本構成（`max-instances=1` の個人・家族アプリ）では、この Direct URL 1 本を **GCP Secret Manager の `DATABASE_URL`** に登録し、Atlas マイグレーションと Cloud Run 実行時 DB の単一ソースとして統一します（PgBouncer トランザクションプール越しだと Atlas のアドバイザリロックが失敗することがあるため Direct URL を使用）。
+   - ※将来アクセス増などで実行時のみ Neon の Pooled URL（`-pooler`）を分けたい場合は、同一プロジェクト・同一ブランチ・同一データベースの接続先であることを確認したうえで、マイグレーション用 Direct URL と実行時用 Pooled URL を分離する構成へ拡張してください。
 
 ### 3.2 Cloudflare R2（無料枠・非公開バケット）
 
@@ -333,8 +333,7 @@ gcloud run services add-iam-policy-binding "${RUN_SERVICE}" \
 
 | 項目 | 機密性 | 配置先 | 用途 |
 |---|---|---|---|
-| Neon Direct 接続 URL | 機密 | GitHub Environment (`production`) Secret: `NEON_DATABASE_URL` | CD での `atlas migrate apply --env prod` |
-| Neon 接続 URL | 機密 | Secret Manager: `DATABASE_URL` | Cloud Run アプリ本体の DB 接続 |
+| Neon Direct 接続 URL | 機密 | Secret Manager: `DATABASE_URL` | Atlas マイグレーション＆Cloud Run アプリ本体の DB 接続（単一ソース・同一バージョン固定） |
 | `R2_ENDPOINT` / `R2_BUCKET` | 非機密 | GitHub Repository Variable | R2 バケット接続先 |
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | 機密 | Secret Manager | R2 署名認証 |
 | `LINE_CHANNEL_ACCESS_TOKEN` / `LINE_TARGET_ID` | 機密 | Secret Manager | 家族 LINE グループ送信 |
@@ -409,7 +408,7 @@ Secret Manager の無料枠は **月 6 アクティブバージョン** です�
 
 > [!NOTE]
 > - 初回から LINE も同時に試したい場合は、一時的に 7 本登録して初回ログイン直後に `BOOTSTRAP_*` 2 本を破棄することも可能です（`deploy.yml` は 6 本超過時に警告を表示しつつ継続します）。完全 0 円を厳守する場合は **パターン A（初回 5 本 → Step 6 で `BOOTSTRAP_*` 削除 → LINE 2 本追加で定常 5 本）** を推奨します。
-> - **重要**：Secret Manager の無料枠は `ENABLED` だけでなく **`DISABLED`（無効化）状態のバージョンも課金対象**（`state!=DESTROYED` のすべてがカウント）です。値を更新したときは旧バージョンを必ず `gcloud secrets versions destroy` で破棄してください。
+> - **重要**：Secret Manager の無料枠は `ENABLED` だけでなく **`DISABLED`（無効化）状態のバージョンも課金対象**（`state!=DESTROYED` のすべてがカウント）です。値を更新したときは旧バージョンを必ず `gcloud secrets versions destroy` で破棄してください（`DATABASE_URL` はマイグレーション済みバージョン番号へ固定デプロイされるため、新バージョン追加後に **先に `Deploy to Cloud Run` を実行して新バージョンへ切り替えてから** 旧バージョンを破棄します）。
 
 シェル履歴に平文を残さない対話入力コマンド（パターン A の 5 本）：
 
@@ -439,7 +438,7 @@ create_secret_prompt "BOOTSTRAP_FAMILY_PASSWORD"
 create_secret_prompt "BOOTSTRAP_PARENT_PIN"
 ```
 
-※ コンソール UI から登録する場合も、シークレット名を上記と**完全一致**させ、各シークレットの「権限」タブから `${RUNTIME_SA}` にのみ `Secret Manager のシークレット アクセサー` を付与してください。
+※ コンソール UI から登録する場合も、シークレット名を上記と**完全一致**させ、各シークレットの「権限」タブから `${RUNTIME_SA}` に `Secret Manager のシークレット アクセサー` を付与してください（`DATABASE_URL` のみ Step 4 の 5.1 で `${DEPLOY_SA}` にも単体付与します）。
 
 ---
 
@@ -481,10 +480,17 @@ gcloud iam service-accounts add-iam-policy-binding "${RUNTIME_SA}" \
   --role="roles/iam.serviceAccountUser" \
   --project="${PROJECT_ID}"
 
-# 5. Secret Manager のバージョン状態チェック（メタデータ閲覧のみ・平文は読めない）
+# 5. Secret Manager のバージョン状態チェック（全シークレットのメタデータ閲覧のみ・平文は読めない）
 gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
   --member="serviceAccount:${DEPLOY_SA}" \
   --role="roles/secretmanager.viewer"
+
+# 6. Atlas 本番マイグレーション用に DATABASE_URL シークレット単体のみ読取権限を付与
+#    （プロジェクト全体には付与せず、R2 / LINE / BOOTSTRAP シークレットの平文は読めない最小権限）
+gcloud secrets add-iam-policy-binding DATABASE_URL \
+  --member="serviceAccount:${DEPLOY_SA}" \
+  --role="roles/secretmanager.secretAccessor" \
+  --project="${PROJECT_ID}"
 ```
 
 > [!TIP]
@@ -493,8 +499,8 @@ gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
 ### 5.2 GitHub Environment（`production`）作成 ＆ WIF プロバイダー設定
 
 1. GitHub リポジトリの **Settings → Environments → New environment** で名前を **`production`** として作成します。
-   - **Deployment branches and tags**: **Selected branches and tags** を選び、ブランチパターン **`main`** のみ許可します（非 `main` ブランチから手動実行しても本番 Secret や WIF へ到達できなくなります）。
-   - **Environment secrets** に `NEON_DATABASE_URL`（Neon の Direct connection URL）を登録します。
+   - **Deployment branches and tags**: **Selected branches and tags** を選び、ブランチパターン **`main`** のみ許可します（非 `main` ブランチから手動実行しても本番 WIF 認証へ到達できなくなります）。
+   - ※シークレットは GCP Secret Manager に一元化するため、GitHub Environment Secrets（旧 `NEON_DATABASE_URL` 等）の登録は不要です。
 
 2. GCP 側で WIF プール・OIDC プロバイダーを作成し、`deploy.yml`（`refs/heads/main`）かつ `production` Environment のみに厳格固定します。
 
@@ -524,15 +530,9 @@ gcloud iam service-accounts add-iam-policy-binding "${DEPLOY_SA}" \
 echo "GCP_WIF_PROVIDER=projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github-actions/providers/fuwastudy-github"
 ```
 
-### 5.3 GitHub Secrets / Repository Variables 登録一覧
+### 5.3 GitHub Repository Variables 登録一覧
 
-#### `production` Environment Secrets（**Settings → Environments → production**）
-
-| 変数名 | 必須 | 設定値 |
-|---|---|---|
-| `NEON_DATABASE_URL` | 必須 | Neon の Direct connection URL（`postgres://...?sslmode=require`） |
-
-#### Repository Variables（**Settings → Secrets and variables → Actions → Variables**）
+シークレット（`DATABASE_URL`・R2・LINE・`BOOTSTRAP_*`）はすべて GCP Secret Manager で一元管理するため、GitHub Secrets の登録は不要です。以下の **Repository Variables**（**Settings → Secrets and variables → Actions → Variables**）のみ登録します。
 
 | 変数名 | 必須 | 設定例 | 補足 |
 |---|---|---|---|
@@ -542,7 +542,7 @@ echo "GCP_WIF_PROVIDER=projects/${PROJECT_NUMBER}/locations/global/workloadIdent
 | `GCP_AR_REPO` | 必須 | `fuwastudy` | Artifact Registry リポジトリ名 |
 | `GCP_RUN_SERVICE` | 必須 | `fuwastudy` | Cloud Run サービス名 |
 | `GCP_RUNTIME_SA` | 強く推奨（4.3 手順通りなら必須） | `fuwastudy-runtime@<PROJECT_ID>.iam.gserviceaccount.com` | ランタイム専用 SA（未指定時はデフォルト SA になり Secret 読取不可・権限過大の原因になります） |
-| `STORAGE_MODE` | 推奨 | `r2` | R2 利用時は `r2` を明示 |
+| `STORAGE_MODE` | 推奨 | `r2` | R2 利用時は `r2`（未指定でも R2 4 要素が揃っていれば `r2`、一部欠損時はデプロイ前にエラー停止）。明示的にローカル保存を使う場合のみ `local` |
 | `R2_ENDPOINT` | R2 利用時必須 | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` | Cloudflare R2 エンドポイント |
 | `R2_BUCKET` | R2 利用時必須 | `fuwastudy-handwriting` | 非公開 R2 バケット名 |
 | `BOOTSTRAP_FAMILY_EMAIL` | 初回必須 | `family@example.com` | 初回ログイン用メールアドレス（`BOOTSTRAP_*` Secret 有効時は必須） |
@@ -559,11 +559,11 @@ echo "GCP_WIF_PROVIDER=projects/${PROJECT_NUMBER}/locations/global/workloadIdent
 
 1. GitHub の **Actions → Deploy to Cloud Run → Run workflow**（ブランチ `main`）を実行します。
 2. 以下がすべて成功することを確認します：
-   - Secret Manager プリフライト検証（ビルド＆マイグレーション前に設定漏れを検知）
+   - Secret Manager プリフライト検証（`DATABASE_URL` 有効バージョン特定・R2 4 要素の整合検証・設定漏れの事前検知）
    - コンテナビルド ＆ Artifact Registry push
-   - `atlas migrate apply --env prod`（Neon へのマイグレーション適用）
-   - Cloud Run デプロイ（非公開状態のまま安全に作成）
-   - OIDC トークン付き `GET /healthz` 検証（`status: "ok"`, `db_mode: "postgres"`）
+   - `atlas migrate apply --env prod`（Secret Manager の `DATABASE_URL` 同一バージョンを取得・ログマスクして Neon へマイグレーション適用）
+   - Cloud Run デプロイ（マイグレーション済み `DATABASE_URL` バージョン番号へ固定し、非公開状態のまま安全に作成）
+   - OIDC トークン付き `GET /healthz` 検証（`status: "ok"`, `db_mode: "postgres"`, `storage_mode` が期待値と一致すること）
 3. 実行サマリーに表示された **Service URL**（`https://fuwastudy-xxxx-an.a.run.app`）をコピーします。
 4. GitHub Repository Variables に `PUBLIC_BASE_URL` としてその URL を登録し、**`Deploy to Cloud Run` を 1 回手動再実行**してアプリへ反映します（6.4 の Cloud Scheduler も続けて設定する場合は、`CLOUD_SCHEDULER_*` とまとめて登録後に再デプロイしても構いません）。
 
@@ -706,6 +706,7 @@ echo "Total active (non-DESTROYED) versions: ${total} / 6"
 | `push` 時にデプロイがスキップされる | 必須 5 変数（`GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `GCP_AR_REPO`, `GCP_RUN_SERVICE`）のいずれかが未設定です。Actions のサマリーに不足変数名が表示されます。 |
 | WIF 認証で `Permission denied` / `unauthorized_client` | 5.2 の GitHub `production` Environment が作成されているか、プロバイダーの属性条件（`repository` / `ref` / `job_workflow_ref`）と `roles/iam.workloadIdentityUser` の `subject`（`repo:Keita-0025/fuwastudy:environment:production`）および数値の `PROJECT_NUMBER` が正しいか確認してください。 |
 | `/healthz` スモーク検証が `403 Forbidden` | 5.1 で `DEPLOY_SA` に `roles/run.invoker` が付与されているか確認してください（`roles/run.developer` 単体には呼び出し権限が含まれません）。 |
-| `atlas migrate apply` がロック待機や接続エラーになる | `production` Environment Secret `NEON_DATABASE_URL` に `-pooler` 付きのプーリング URL ではなく **Direct connection URL**（`sslmode=require` 付き）が入っているか確認してください。 |
+| `atlas migrate apply` が権限エラー・ロック待機・接続エラーになる | 5.1 の手順 6 で `DEPLOY_SA` に `DATABASE_URL` シークレット単体の `roles/secretmanager.secretAccessor` が付与されているか、かつ Secret Manager の `DATABASE_URL` に `-pooler` 付きのプーリング URL ではなく **Direct connection URL**（`sslmode=require` 付き）が入っているか確認してください。 |
+| R2 プリフライトや `/healthz` の `storage_mode` 検証で失敗する | `STORAGE_MODE=r2` または未指定で R2 設定の一部のみが入っている場合は失敗します。R2 利用時は 4 要素（変数 `R2_ENDPOINT`・`R2_BUCKET`、Secret Manager `R2_ACCESS_KEY_ID`・`R2_SECRET_ACCESS_KEY` の両方 `ENABLED` かつ空でない値）をすべて揃えてください。ローカル保存を明示的に使う場合は `STORAGE_MODE=local` を設定します。 |
 | Cloud Scheduler 実行時に `403 Forbidden` | `CLOUD_SCHEDULER_AUDIENCE` と Cloud Scheduler の `--oidc-token-audience` が 1 文字も違わず一致しているか、`CLOUD_SCHEDULER_SERVICE_ACCOUNT` と `--oidc-service-account-email` が一致しているか確認してください。 |
 | アプリにブラウザからアクセスすると `403 Forbidden` | 予算 ¥100 キルスイッチが `allUsers` を削除したか、初回公開（6.2）が未実施です。GCP 請求コンソールで異常課金がないか確認したうえで、2.5 の 1 コマンド復旧（実課金停止の当月内なら予算見直し後）を実行してください。 |
