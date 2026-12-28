@@ -41,6 +41,7 @@ export function ProfileSelector({
   const handleSelect = async (childId: string) => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
+    stopSpeaking();
     playSparkleChime('tap');
     setPendingChildId(childId);
     setLocalError('');
@@ -59,6 +60,7 @@ export function ProfileSelector({
   const handleParentAction = async (action: () => Promise<void> | void) => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
+    stopSpeaking();
     playSparkleChime('tap');
     setPendingParentAction(true);
     setLocalError('');

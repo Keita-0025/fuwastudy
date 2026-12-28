@@ -304,13 +304,21 @@ export function App() {
   }, [refreshCoreData]);
 
   useEffect(() => {
-    const scene = session?.authenticated ? resolveBgmScene(view, activePlay?.mode) : null;
+    const scene =
+      session?.authenticated && !showParentGate ? resolveBgmScene(view, activePlay?.mode) : null;
     syncBgmState({
       enabled: audioPrefs.bgmEnabled,
       scene,
       audioOff: view === 'play' && playAudioOff,
     });
-  }, [session?.authenticated, audioPrefs.bgmEnabled, view, activePlay?.mode, playAudioOff]);
+  }, [
+    session?.authenticated,
+    showParentGate,
+    audioPrefs.bgmEnabled,
+    view,
+    activePlay?.mode,
+    playAudioOff,
+  ]);
 
   const handleUpdateAudioPrefs = useCallback((patch: Partial<AudioPreferences>) => {
     setAudioPrefs(updateAudioPreferences(patch));

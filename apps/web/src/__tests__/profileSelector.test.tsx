@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { ProfileSelector } from '../components/ProfileSelector';
 import { apiClient } from '../lib/apiClient';
+import * as audioLib from '../lib/audio';
+import * as bgmLib from '../lib/bgm';
 import { enqueueAttempt } from '../lib/offlineQueue';
 import type {
   AuthSession,
@@ -599,13 +601,16 @@ describe('ProfileSelector UX and parent PIN routing', () => {
     expect(screen.queryByText(/パパ・ママ専用 3層顕微鏡ダッシュボード/)).toBeNull();
   });
 
-  it('shows 4-8 digit PIN badge and provides audio name readout button without selecting child', () => {
+  it('shows 4-8 digit PIN badge, reads child name without selecting, and stops speech on parent or child action', async () => {
+    const speakSpy = vi.spyOn(audioLib, 'speakQuestion').mockResolvedValue(undefined);
+    const stopSpy = vi.spyOn(audioLib, 'stopSpeaking').mockImplementation(() => undefined);
     const onSelectChild = vi.fn().mockResolvedValue(undefined);
+    const onOpenParentDashboard = vi.fn().mockResolvedValue(undefined);
     render(
       <ProfileSelector
         childrenList={[CHILD_1, { ...CHILD_2, theme_id: 'sky', name: 'ゆうと' }]}
         onSelectChild={onSelectChild}
-        onOpenParentDashboard={vi.fn()}
+        onOpenParentDashboard={onOpenParentDashboard}
         onRequestAddChild={vi.fn()}
       />,
     );
@@ -613,5 +618,50 @@ describe('ProfileSelector UX and parent PIN routing', () => {
     expect(screen.getByText('PIN 4〜8けた')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'ゆうとの なまえを きく' }));
     expect(onSelectChild).not.toHaveBeenCalled();
+    expect(speakSpy).toHaveBeenCalledWith({ text: 'ゆうとの おへや', lang: 'ja-JP' });
+
+    fireEvent.click(screen.getByRole('button', { name: /パパ・ママ（かんりがめん）/ }));
+    await waitFor(() => {
+      expect(onOpenParentDashboard).toHaveBeenCalledTimes(1);
+    });
+    expect(stopSpy).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /ひまり.*そらいろ/ }));
+    await waitFor(() => {
+      expect(onSelectChild).toHaveBeenCalledWith(CHILD_1.id);
+    });
+    expect(stopSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('pauses BGM scene while ParentGateModal is open from ProfileSelector and restores on cancel', async () => {
+    const syncBgmSpy = vi.spyOn(bgmLib, 'syncBgmState');
+    vi.spyOn(apiClient, 'getSession').mockResolvedValue(
+      makeSession({ children: [CHILD_1, CHILD_2], active_child_id: CHILD_1.id }),
+    );
+    vi.spyOn(apiClient, 'getCurriculumTree').mockResolvedValue(makeTree());
+    vi.spyOn(apiClient, 'getRewardState').mockResolvedValue(makeReward('sky'));
+
+    render(<App />);
+    await screen.findByRole('heading', { name: 'だれが つかう？' });
+    await waitFor(() => {
+      expect(syncBgmSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scene: 'home', audioOff: false }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /パパ・ママ（かんりがめん）/ }));
+    await screen.findByPlaceholderText('親PINを入力');
+    await waitFor(() => {
+      expect(syncBgmSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scene: null, audioOff: false }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'とじる' }));
+    await waitFor(() => {
+      expect(syncBgmSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scene: 'home', audioOff: false }),
+      );
+    });
   });
 });
