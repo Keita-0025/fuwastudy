@@ -7,10 +7,19 @@ import { PlaySession } from './components/PlaySession';
 import { ProfileSelector } from './components/ProfileSelector';
 import { SecretLetters } from './components/SecretLetters';
 import { pickDefaultAdventureUnitId } from './domain/adventureMap';
+import type { AudioPreferences, JapaneseVoiceId } from './domain/audioVoice';
+import { resolveBgmScene } from './domain/bgmScore';
 import { resolveInitialAppEntry } from './domain/childProfiles';
+import { isQuestionAudioDisabled, shouldStartInDiscovery } from './domain/pdcaSession';
 import { toggleIdInList } from './domain/rewardsAndHome';
 import { apiClient } from './lib/apiClient';
-import { installAudioUnlock } from './lib/audio';
+import { installAudioUnlock, preloadAudioManifest } from './lib/audio';
+import {
+  loadAudioPreferences,
+  subscribeAudioPreferences,
+  updateAudioPreferences,
+} from './lib/audioPreferences';
+import { installBgmLifecycle, syncBgmState } from './lib/bgm';
 import {
   type LocalCustomAsset,
   listLocalCustomAssets,
@@ -138,6 +147,15 @@ function AppLoadingScreen() {
   );
 }
 
+function isInitialPlayQuestionSilent(playData: PlaySessionData): boolean {
+  const first = playData.questions[0];
+  if (!first) return false;
+  if (shouldStartInDiscovery(playData.mode, Boolean(first.discovery))) {
+    return false;
+  }
+  return isQuestionAudioDisabled(first);
+}
+
 export function App() {
   const [view, setView] = useState<AppView>('home');
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -146,6 +164,8 @@ export function App() {
   const [loginBonusBanner, setLoginBonusBanner] = useState<LoginBonusResponse | null>(null);
   const [recentLearningMilestones, setRecentLearningMilestones] = useState<MilestoneAward[]>([]);
   const [activePlay, setActivePlay] = useState<PlaySessionData | null>(null);
+  const [playAudioOff, setPlayAudioOff] = useState(false);
+  const [audioPrefs, setAudioPrefs] = useState<AudioPreferences>(() => loadAudioPreferences());
   const [localAssets, setLocalAssets] = useState<LocalCustomAsset[]>([]);
   const [showParentGate, setShowParentGate] = useState(false);
   const [parentGateIntent, setParentGateIntent] = useState<ParentGateIntent>('dashboard');
@@ -256,6 +276,9 @@ export function App() {
 
   useEffect(() => {
     const cleanupAudioUnlock = installAudioUnlock();
+    const cleanupBgmLifecycle = installBgmLifecycle();
+    const unsubAudioPrefs = subscribeAudioPreferences(setAudioPrefs);
+    void preloadAudioManifest();
     void listLocalCustomAssets()
       .then(setLocalAssets)
       .catch(() => undefined);
@@ -264,6 +287,7 @@ export function App() {
     });
 
     const handleOnline = () => {
+      void preloadAudioManifest();
       void flushAttemptQueue((batch) => apiClient.submitAttemptBatch(batch))
         .then((flushed) => {
           if (flushed > 0) void refreshCoreData();
@@ -273,9 +297,33 @@ export function App() {
     window.addEventListener('online', handleOnline);
     return () => {
       cleanupAudioUnlock();
+      cleanupBgmLifecycle();
+      unsubAudioPrefs();
       window.removeEventListener('online', handleOnline);
     };
   }, [refreshCoreData]);
+
+  useEffect(() => {
+    const scene = session?.authenticated ? resolveBgmScene(view, activePlay?.mode) : null;
+    syncBgmState({
+      enabled: audioPrefs.bgmEnabled,
+      scene,
+      audioOff: view === 'play' && playAudioOff,
+    });
+  }, [session?.authenticated, audioPrefs.bgmEnabled, view, activePlay?.mode, playAudioOff]);
+
+  const handleUpdateAudioPrefs = useCallback((patch: Partial<AudioPreferences>) => {
+    setAudioPrefs(updateAudioPreferences(patch));
+  }, []);
+
+  const handleSelectVoice = useCallback((jaVoice: JapaneseVoiceId) => {
+    setAudioPrefs(updateAudioPreferences({ jaVoice }));
+  }, []);
+
+  const handleToggleBgm = useCallback(() => {
+    const current = loadAudioPreferences();
+    setAudioPrefs(updateAudioPreferences({ bgmEnabled: !current.bgmEnabled }));
+  }, []);
 
   const activeCustomMascot = localAssets.find((a) => a.kind === 'mascot' && a.active) ?? null;
   const localStickers = localAssets.filter((a) => a.kind === 'sticker');
@@ -296,12 +344,14 @@ export function App() {
       const cached = prefetchCacheRef.current.get(cacheKey);
       if (cached) {
         prefetchCacheRef.current.delete(cacheKey);
+        setPlayAudioOff(isInitialPlayQuestionSilent(cached));
         setActivePlay(cached);
         setView('play');
         return;
       }
       const playData = await apiClient.startSession(subjectId, mode, unitId);
       if (!isCurrentChildRequest(childKey, epoch)) return;
+      setPlayAudioOff(isInitialPlayQuestionSilent(playData));
       setActivePlay(playData);
       setView('play');
     });
@@ -560,6 +610,8 @@ export function App() {
           initialTickets={reward.real_tickets}
           localAssets={localAssets}
           autoFocusAddChild={autoFocusAddChild}
+          audioPrefs={audioPrefs}
+          onUpdateAudioPrefs={handleUpdateAudioPrefs}
           onLocalAssetsChange={setLocalAssets}
           onSwitchChild={async (childId) => {
             await handleSwitchChild(childId);
@@ -580,6 +632,9 @@ export function App() {
           catalog={reward.catalog}
           dailyPracticeStonesEarned={reward.daily_practice_stones_earned}
           dailyPracticeStonesLimit={reward.daily_practice_stones_limit}
+          bgmEnabled={audioPrefs.bgmEnabled}
+          onToggleBgm={handleToggleBgm}
+          onQuestionAudioOffChange={setPlayAudioOff}
           onFinish={(summary) => handleClosePlaySession(summary.milestoneAwards)}
           onExit={(awards) => handleClosePlaySession(awards)}
         />
@@ -648,6 +703,9 @@ export function App() {
           }}
           customMascotUrl={activeCustomMascot?.dataUrl}
           customMascotName={activeCustomMascot?.name}
+          audioPrefs={audioPrefs}
+          onSelectVoice={handleSelectVoice}
+          onToggleBgm={handleToggleBgm}
           onSelectTheme={(t) => void handleSelectTheme(t)}
           onClaimLoginBonus={() => void handleClaimLoginBonus()}
           onStartSubject={(sub, mode, unit) => void handleStartSubject(sub, mode, unit)}

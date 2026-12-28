@@ -11,14 +11,14 @@ import {
   parseMathTenBoxParams,
 } from '../domain/discovery';
 import { playSparkleChime, speakQuestion, stopSpeaking } from '../lib/audio';
-import type { DiscoveryConfig } from '../types/api';
+import type { DiscoveryConfig, SessionMode } from '../types/api';
 import { AudioControls } from './AudioControls';
 import { ClockFace } from './ClockFace';
 
 interface DiscoveryReviewProps {
   config: DiscoveryConfig;
   difficultyTag?: string;
-  voicePitch?: number;
+  sessionMode?: SessionMode;
   onComplete: () => void;
 }
 
@@ -29,17 +29,17 @@ function createSlotIds(prefix: string, count: number): string[] {
 export function DiscoveryReview({
   config,
   difficultyTag,
-  voicePitch,
+  sessionMode,
   onComplete,
 }: DiscoveryReviewProps) {
   useEffect(() => {
     void speakQuestion({
       text: config.prompt,
       lang: 'ja-JP',
-      pitch: voicePitch,
+      sessionMode,
     });
     return () => stopSpeaking();
-  }, [config.prompt, voicePitch]);
+  }, [config.prompt, sessionMode]);
 
   return (
     <motion.div
@@ -52,7 +52,7 @@ export function DiscoveryReview({
         <span>ひみつの こうりゃく タイム！ ゆびで さわって みつけよう</span>
       </div>
 
-      <AudioControls text={config.prompt} lang="ja-JP" pitch={voicePitch} />
+      <AudioControls text={config.prompt} lang="ja-JP" sessionMode={sessionMode} />
 
       <p className="text-center font-extrabold text-slate-800 text-base sm:text-lg">
         {config.prompt}

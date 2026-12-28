@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { canAddMoreChildren } from '../domain/childProfiles';
-import { playSparkleChime, speakQuestion } from '../lib/audio';
+import { playSparkleChime, speakQuestion, stopSpeaking } from '../lib/audio';
 import { THEME_PALETTES } from '../lib/themes';
 import type { ChildProfile } from '../types/api';
 
@@ -35,6 +35,8 @@ export function ProfileSelector({
 
   const busy = pendingChildId !== null || pendingParentAction;
   const canAddChild = canAddMoreChildren(childrenList.length);
+
+  useEffect(() => () => stopSpeaking(), []);
 
   const handleSelect = async (childId: string) => {
     if (inFlightRef.current) return;
@@ -142,7 +144,6 @@ export function ProfileSelector({
                     void speakQuestion({
                       text: `${child.name}の おへや`,
                       lang: 'ja-JP',
-                      pitch: palette.voicePitch,
                     });
                   }}
                   className="fuwa-btn absolute top-2.5 right-2.5 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 border border-slate-200 shadow-sm flex items-center justify-center text-sm sm:text-base cursor-pointer disabled:opacity-50"

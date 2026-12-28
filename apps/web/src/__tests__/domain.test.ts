@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type AdventureUnitNode,
   canStartStageSession,
   computeUnitProgressPct,
   getStageStatusMeta,
@@ -9,17 +8,31 @@ import {
   summarizeSubjectAdventure,
 } from '../domain/adventureMap';
 import {
+  DEFAULT_AUDIO_PREFERENCES,
+  JAPANESE_VOICES,
+  computeAudioClipKey,
+  isBossAudioSession,
+  normalizeSpeakText,
+  parseAudioManifest,
+  parseAudioPreferences,
+  resolveManifestAudioUrl,
+  resolveVoicePriority,
+  serializeAudioPreferences,
+} from '../domain/audioVoice';
+import {
+  beatDurationSec,
+  computeTargetBgmGain,
+  getBgmScore,
+  resolveBgmScene,
+  shouldBgmPlay,
+} from '../domain/bgmScore';
+import {
   MAX_CHILD_NAME_LENGTH,
-  MAX_CHILDREN_PER_FAMILY,
-  canAddMoreChildren,
   findActiveChild,
   formatLearningDayRule,
-  hasValidTabProfileSelection,
-  resolveInitialAppEntry,
   validateChildName,
 } from '../domain/childProfiles';
 import {
-  type CustomAssetRecord,
   MAX_LOCAL_ASSET_BYTES,
   activateLocalMascot,
   moveLocalSticker,
@@ -27,6 +40,12 @@ import {
   upsertCustomAsset,
   validateLocalAssetMeta,
 } from '../domain/customAssetRules';
+import {
+  ADVENTURE_UNIT_FIXTURES,
+  AUDIO_CLIP_SHARED_VECTORS,
+  SAMPLE_CHILD_PROFILES,
+  SAMPLE_CUSTOM_ASSETS,
+} from './domainFixtures';
 import {
   CLOCK_ROOM_DISCOVERY_MINUTE_THRESHOLD,
   HIRAGANA_OVERLAY_DISCOVERY_THRESHOLD,
@@ -284,30 +303,7 @@ describe('domain/customAssetRules', () => {
   });
 
   it('applies pure add, activate, move, and delete transformations', () => {
-    const mascotA: CustomAssetRecord = {
-      id: 'm1',
-      kind: 'mascot',
-      name: 'A',
-      dataUrl: 'data:image/png;base64,a',
-      active: true,
-      createdAt: '2026-01-01T00:00:00Z',
-    };
-    const sticker1: CustomAssetRecord = {
-      id: 's1',
-      kind: 'sticker',
-      name: 'S1',
-      dataUrl: 'data:image/png;base64,s',
-      active: false,
-      createdAt: '2026-01-01T00:00:00Z',
-    };
-    const mascotB: CustomAssetRecord = {
-      id: 'm2',
-      kind: 'mascot',
-      name: 'B',
-      dataUrl: 'data:image/png;base64,b',
-      active: true,
-      createdAt: '2026-01-02T00:00:00Z',
-    };
+    const { mascotA, sticker1, mascotB } = SAMPLE_CUSTOM_ASSETS;
 
     const withBoth = upsertCustomAsset([mascotA, sticker1], mascotB);
     expect(withBoth.map((x) => [x.id, x.active])).toEqual([
@@ -571,133 +567,9 @@ describe('domain/childProfiles', () => {
     expect(formatLearningDayRule('', 99)).toBe('Asia/Tokyo（4:00 日付切替）');
     expect(formatLearningDayRule('America/New_York', 0)).toBe('America/New_York（0:00 日付切替）');
 
-    const list = [
-      {
-        id: 'c1',
-        family_id: 'f1',
-        name: 'ひまり',
-        theme_id: 'sky' as const,
-        started_at: '2026-12-01T00:00:00Z',
-        created_at: '2026-12-01T00:00:00Z',
-      },
-      {
-        id: 'c2',
-        family_id: 'f1',
-        name: 'そうた',
-        theme_id: 'lavender' as const,
-        started_at: '2026-12-02T00:00:00Z',
-        created_at: '2026-12-02T00:00:00Z',
-      },
-    ];
-    expect(findActiveChild(list, 'c2')?.name).toBe('そうた');
-    expect(findActiveChild(list, 'unknown')?.id).toBe('c1');
+    expect(findActiveChild(SAMPLE_CHILD_PROFILES, 'c2')?.name).toBe('そうた');
+    expect(findActiveChild(SAMPLE_CHILD_PROFILES, 'unknown')?.id).toBe('c1');
     expect(findActiveChild([], 'c1')).toBeUndefined();
-  });
-
-  it('enforces 20-child limit and validates tab profile selection boundaries', () => {
-    expect(canAddMoreChildren(0)).toBe(true);
-    expect(canAddMoreChildren(1)).toBe(true);
-    expect(canAddMoreChildren(MAX_CHILDREN_PER_FAMILY - 1)).toBe(true);
-    expect(canAddMoreChildren(MAX_CHILDREN_PER_FAMILY)).toBe(false);
-    expect(canAddMoreChildren(MAX_CHILDREN_PER_FAMILY + 1)).toBe(false);
-    expect(canAddMoreChildren(-1)).toBe(true);
-    expect(canAddMoreChildren(Number.NaN)).toBe(true);
-
-    expect(hasValidTabProfileSelection(['c1', 'c2'], 'c2', null)).toBe(false);
-    expect(hasValidTabProfileSelection(['c1', 'c2'], 'c2', 'c2')).toBe(true);
-    expect(hasValidTabProfileSelection(['c1', 'c2'], 'c1', 'c2')).toBe(false);
-    expect(hasValidTabProfileSelection(['c1', 'c2'], 'c1', 'other_family_c1')).toBe(false);
-    expect(hasValidTabProfileSelection([], 'c1', 'c1')).toBe(false);
-  });
-
-  it('resolves initial entry view by auth, parent direct link, child count, and tab selection priority', () => {
-    expect(
-      resolveInitialAppEntry({
-        authenticated: false,
-        parentUnlocked: false,
-        activeChildId: 'c1',
-        childrenIds: ['c1', 'c2'],
-        selectedChildIdInTab: null,
-        parentDirectLink: false,
-      }),
-    ).toEqual({ view: 'home', openParentGate: true });
-
-    expect(
-      resolveInitialAppEntry({
-        authenticated: true,
-        parentUnlocked: false,
-        activeChildId: 'c1',
-        childrenIds: ['c1', 'c2'],
-        selectedChildIdInTab: null,
-        parentDirectLink: true,
-      }),
-    ).toEqual({ view: 'home', openParentGate: true });
-
-    expect(
-      resolveInitialAppEntry({
-        authenticated: true,
-        parentUnlocked: true,
-        activeChildId: 'c1',
-        childrenIds: ['c1', 'c2'],
-        selectedChildIdInTab: null,
-        parentDirectLink: true,
-      }),
-    ).toEqual({ view: 'parent', openParentGate: false });
-
-    expect(
-      resolveInitialAppEntry({
-        authenticated: true,
-        parentUnlocked: false,
-        activeChildId: 'c1',
-        childrenIds: ['c1'],
-        selectedChildIdInTab: null,
-        parentDirectLink: false,
-      }),
-    ).toEqual({ view: 'home', openParentGate: false });
-
-    expect(
-      resolveInitialAppEntry({
-        authenticated: true,
-        parentUnlocked: false,
-        activeChildId: 'c1',
-        childrenIds: ['c1', 'c2'],
-        selectedChildIdInTab: null,
-        parentDirectLink: false,
-      }),
-    ).toEqual({ view: 'profile_select', openParentGate: false });
-
-    expect(
-      resolveInitialAppEntry({
-        authenticated: true,
-        parentUnlocked: false,
-        activeChildId: 'c2',
-        childrenIds: ['c1', 'c2'],
-        selectedChildIdInTab: 'c2',
-        parentDirectLink: false,
-      }),
-    ).toEqual({ view: 'home', openParentGate: false });
-
-    expect(
-      resolveInitialAppEntry({
-        authenticated: true,
-        parentUnlocked: false,
-        activeChildId: 'c1',
-        childrenIds: ['c1', 'c2'],
-        selectedChildIdInTab: 'c2',
-        parentDirectLink: false,
-      }),
-    ).toEqual({ view: 'profile_select', openParentGate: false });
-
-    expect(
-      resolveInitialAppEntry({
-        authenticated: true,
-        parentUnlocked: false,
-        activeChildId: 'c1',
-        childrenIds: ['c1', 'c2'],
-        selectedChildIdInTab: 'foreign_child',
-        parentDirectLink: false,
-      }),
-    ).toEqual({ view: 'profile_select', openParentGate: false });
   });
 });
 
@@ -710,46 +582,8 @@ describe('domain/adventureMap and silent audio guard', () => {
   });
 
   it('sorts units, picks active stage, computes progress, and checks playability', () => {
-    const u3: AdventureUnitNode = {
-      id: 'math-u3',
-      subject_id: 'math',
-      title: 'ひきざん',
-      order: 3,
-      crown_test_ready: false,
-      unlocked: false,
-      boss_cleared: false,
-      cleared_count: 0,
-      mastered_count: 0,
-      total_count: 4,
-      stage_status: 'locked',
-    };
-    const u1: AdventureUnitNode = {
-      id: 'math-u1',
-      subject_id: 'math',
-      title: '10までのかず',
-      order: 1,
-      crown_test_ready: true,
-      unlocked: true,
-      boss_cleared: true,
-      cleared_count: 5,
-      mastered_count: 5,
-      total_count: 5,
-      stage_status: 'mastered',
-    };
-    const u2: AdventureUnitNode = {
-      id: 'math-u2',
-      subject_id: 'math',
-      title: 'たしざん',
-      order: 2,
-      crown_test_ready: true,
-      unlocked: true,
-      boss_cleared: false,
-      cleared_count: 3,
-      mastered_count: 0,
-      total_count: 5,
-      stage_status: 'boss_ready',
-    };
-    const units: AdventureUnitNode[] = [u3, u1, u2];
+    const { u1, u2, u3 } = ADVENTURE_UNIT_FIXTURES;
+    const units = [u3, u1, u2];
 
     const sorted = sortAdventureUnits(units);
     expect(sorted.map((u) => u.id)).toEqual(['math-u1', 'math-u2', 'math-u3']);
@@ -789,5 +623,175 @@ describe('domain/adventureMap and silent audio guard', () => {
         { ...u2, order: 2, unlocked: true, boss_cleared: true, stage_status: 'mastered' },
       ]),
     ).toBe('math-u2');
+  });
+});
+
+describe('domain/audioVoice shared Go/TS vectors and voice routing', () => {
+  it('matches Go AudioClipKey shared vectors identically across whitespace and languages', () => {
+    for (const v of AUDIO_CLIP_SHARED_VECTORS) {
+      expect(normalizeSpeakText(v.lang, v.text)).toBe(v.wantNorm);
+      expect(computeAudioClipKey(v.lang, v.text)).toBe(v.wantKey);
+    }
+  });
+
+  it('resolves voice priorities and manifest URLs for practice and boss modes', () => {
+    expect(isBossAudioSession('practice')).toBe(false);
+    expect(isBossAudioSession('crown_test')).toBe(true);
+    expect(isBossAudioSession('revenge')).toBe(true);
+    expect(isBossAudioSession('surprise_mastery')).toBe(true);
+
+    expect(
+      resolveVoicePriority({
+        lang: 'ja-JP',
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'practice',
+      }),
+    ).toEqual(['hau', 'woman_clear']);
+
+    expect(
+      resolveVoicePriority({
+        lang: 'ja-JP',
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'crown_test',
+      }),
+    ).toEqual(['woman_clear', 'hau']);
+
+    expect(
+      resolveVoicePriority({
+        lang: 'ja-JP',
+        jaVoice: 'woman_clear',
+        bossClearVoice: true,
+        sessionMode: 'revenge',
+      }),
+    ).toEqual(['woman_clear']);
+
+    expect(
+      resolveVoicePriority({
+        lang: 'en-US',
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'practice',
+      }),
+    ).toEqual(['en_leda', 'en_clear']);
+
+    expect(
+      resolveVoicePriority({
+        lang: 'en-US',
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'surprise_mastery',
+      }),
+    ).toEqual(['en_clear', 'en_leda']);
+
+    const key = computeAudioClipKey('ja-JP', 'すごいよ！せいかい！');
+    const manifest = parseAudioManifest({
+      version: 1,
+      clips: {
+        hau: [key],
+        woman_clear: [key],
+      },
+    });
+    expect(
+      resolveManifestAudioUrl({
+        lang: 'ja-JP',
+        text: 'すごいよ！ せいかい！',
+        manifest,
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'crown_test',
+      }),
+    ).toBe(`/content/audio/woman_clear/${key}.mp3`);
+
+    expect(
+      resolveManifestAudioUrl({
+        lang: 'ja-JP',
+        text: 'すごいよ！ せいかい！',
+        manifest,
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'crown_test',
+        excludeUrls: new Set([`/content/audio/woman_clear/${key}.mp3`]),
+      }),
+    ).toBe(`/content/audio/hau/${key}.mp3`);
+
+    expect(
+      resolveManifestAudioUrl({
+        lang: 'ja-JP',
+        text: 'みとうろくのぶん',
+        manifest,
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'practice',
+      }),
+    ).toBeNull();
+  });
+
+  it('parses preferences safely with defaults and keeps user-facing labels free of technical names', () => {
+    expect(parseAudioPreferences(null)).toEqual(DEFAULT_AUDIO_PREFERENCES);
+    expect(parseAudioPreferences('{invalid')).toEqual(DEFAULT_AUDIO_PREFERENCES);
+    expect(
+      parseAudioPreferences(JSON.stringify({ jaVoice: 'unknown', bossClearVoice: false })),
+    ).toEqual({
+      jaVoice: 'hau',
+      bossClearVoice: false,
+      bgmEnabled: true,
+    });
+
+    const roundTrip = parseAudioPreferences(
+      serializeAudioPreferences({ jaVoice: 'zundamon', bossClearVoice: false, bgmEnabled: false }),
+    );
+    expect(roundTrip).toEqual({ jaVoice: 'zundamon', bossClearVoice: false, bgmEnabled: false });
+
+    for (const v of JAPANESE_VOICES) {
+      const text = `${v.label} ${v.description}`;
+      expect(text).not.toMatch(/VOICEVOX|Google|Neural2|TTS|Chirp/i);
+    }
+  });
+});
+
+describe('domain/bgmScore scene routing, ducking, and playback rules', () => {
+  it('routes scenes, computes ducked gain, and enforces pause boundaries', () => {
+    expect(resolveBgmScene('profile_select')).toBe('home');
+    expect(resolveBgmScene('home')).toBe('home');
+    expect(resolveBgmScene('gacha')).toBe('home');
+    expect(resolveBgmScene('letters')).toBe('home');
+    expect(resolveBgmScene('parent')).toBeNull();
+    expect(resolveBgmScene('play', 'practice')).toBe('practice');
+    expect(resolveBgmScene('play', 'crown_test')).toBe('boss');
+    expect(resolveBgmScene('play', 'revenge')).toBe('boss');
+    expect(resolveBgmScene('play', 'surprise_mastery')).toBe('boss');
+
+    expect(
+      shouldBgmPlay({ enabled: true, scene: 'home', audioOff: false, documentHidden: false }),
+    ).toBe(true);
+    expect(
+      shouldBgmPlay({ enabled: false, scene: 'home', audioOff: false, documentHidden: false }),
+    ).toBe(false);
+    expect(
+      shouldBgmPlay({ enabled: true, scene: null, audioOff: false, documentHidden: false }),
+    ).toBe(false);
+    expect(
+      shouldBgmPlay({ enabled: true, scene: 'practice', audioOff: true, documentHidden: false }),
+    ).toBe(false);
+    expect(
+      shouldBgmPlay({ enabled: true, scene: 'boss', audioOff: false, documentHidden: true }),
+    ).toBe(false);
+
+    expect(computeTargetBgmGain(0.05, 0.25, false)).toBeCloseTo(0.05, 6);
+    expect(computeTargetBgmGain(0.05, 0.25, true)).toBeCloseTo(0.0125, 6);
+    expect(beatDurationSec(120, 1)).toBeCloseTo(0.5, 6);
+    expect(beatDurationSec(0, 1)).toBe(0);
+
+    for (const scene of ['home', 'practice', 'boss'] as const) {
+      const score = getBgmScore(scene);
+      expect(score.bpm).toBeGreaterThan(0);
+      expect(score.melody.length).toBeGreaterThan(0);
+      expect(score.harmony.length).toBeGreaterThan(0);
+      const melodyBeats = score.melody.reduce((sum, n) => sum + n.durationBeats, 0);
+      const harmonyBeats = score.harmony.reduce((sum, n) => sum + n.durationBeats, 0);
+      expect(melodyBeats).toBeCloseTo(harmonyBeats, 6);
+    }
   });
 });

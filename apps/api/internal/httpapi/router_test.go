@@ -7,100 +7,17 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/analytics"
-	"github.com/Keita-0025/fuwastudy/apps/api/internal/curriculum"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/family"
-	"github.com/Keita-0025/fuwastudy/apps/api/internal/httpapi"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/pdca"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/platform"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/reward"
 )
-
-type testEnv struct {
-	srv       *httpapi.Server
-	clk       *platform.FixedClock
-	famStore  *family.MemoryStore
-	jobSecret string
-}
-
-func newTestEnv(t *testing.T, start time.Time) *testEnv {
-	t.Helper()
-	repo, err := curriculum.LoadFromDir(filepath.Join("..", "..", "..", "..", "content"))
-	if err != nil {
-		t.Fatalf("load content: %v", err)
-	}
-	clk := &platform.FixedClock{Current: start}
-	rng := platform.CryptoRandom{}
-	cfg := platform.Config{
-		StorageMode:       "local",
-		LocalStorageDir:   t.TempDir(),
-		PublicBaseURL:     "http://localhost:8080",
-		InternalJobSecret: "job-secret-for-unit-test",
-		DevMode:           false,
-	}
-	storage, err := platform.NewStorage(cfg, clk)
-	if err != nil {
-		t.Fatalf("storage: %v", err)
-	}
-	pdcaStore := pdca.NewMemoryStore()
-	pdcaEngine := pdca.NewEngine(repo, pdcaStore, clk, rng)
-	analyticsSvc := analytics.NewService(repo, pdcaEngine)
-	rewardSvc := reward.NewService(repo, reward.NewMemoryStore(), pdcaEngine, clk, rng)
-	famStore := family.NewMemoryStore()
-	authSvc := family.NewAuthService(famStore, clk, rng, false)
-	_, err = authSvc.BootstrapAccount(context.Background(), "mom@example.com", "pw-unit-test", "7391", "ひまり")
-	if err != nil {
-		t.Fatalf("bootstrap: %v", err)
-	}
-	notifier := &platform.StubNotifier{}
-	reportSvc := family.NewReportService(famStore, analyticsSvc, notifier, storage, clk, rng, cfg.PublicBaseURL)
-
-	srv := httpapi.NewServer(httpapi.Dependencies{
-		Config:       cfg,
-		Clock:        clk,
-		DBMode:       "memory",
-		Storage:      storage,
-		Notifier:     notifier,
-		Curriculum:   repo,
-		PDCA:         pdcaEngine,
-		Analytics:    analyticsSvc,
-		Reward:       rewardSvc,
-		Auth:         authSvc,
-		FamilyReport: reportSvc,
-	})
-	return &testEnv{srv: srv, clk: clk, famStore: famStore, jobSecret: cfg.InternalJobSecret}
-}
-
-func newTestServer(t *testing.T) (*httpapi.Server, string) {
-	t.Helper()
-	env := newTestEnv(t, time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC))
-	return env.srv, env.jobSecret
-}
-
-func loginAndUnlockParent(t *testing.T, srv *httpapi.Server) *http.Cookie {
-	t.Helper()
-	loginBody, _ := json.Marshal(map[string]string{"email": "mom@example.com", "password": "pw-unit-test"})
-	rec := httptest.NewRecorder()
-	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(loginBody)))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("login status = %d", rec.Code)
-	}
-	cookie := rec.Result().Cookies()[0]
-
-	pinBody, _ := json.Marshal(map[string]string{"pin": "7391"})
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/parent-pin/verify", bytes.NewReader(pinBody))
-	req.AddCookie(cookie)
-	rec = httptest.NewRecorder()
-	srv.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("PIN verify failed: %d", rec.Code)
-	}
-	return cookie
-}
 
 func TestSecurityAuthPINLockoutAssetsAndSVGBan(t *testing.T) {
 	srv, jobSecret := newTestServer(t)
@@ -779,5 +696,70 @@ func TestHealthEndpoints(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestAudioManifestAndClipServing(t *testing.T) {
+	contentDir := t.TempDir()
+	audioDir := filepath.Join(contentDir, "audio")
+	hauDir := filepath.Join(audioDir, "hau")
+	if err := os.MkdirAll(hauDir, 0o750); err != nil {
+		t.Fatalf("mkdir audio dir: %v", err)
+	}
+	manifestJSON := []byte(`{"version":1,"generated_at":"","voices":["hau"],"clips":{"hau":["7c17ae7f876906d0"]}}`)
+	if err := os.WriteFile(filepath.Join(audioDir, "manifest.json"), manifestJSON, 0o600); err != nil {
+		t.Fatalf("write manifest: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(audioDir, "secret.json"), []byte(`{"denied":true}`), 0o600); err != nil {
+		t.Fatalf("write secret json: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(hauDir, "manifest.json"), []byte(`{"nested":true}`), 0o600); err != nil {
+		t.Fatalf("write nested manifest: %v", err)
+	}
+	mp3Bytes := []byte("ID3\x03\x00\x00\x00\x00\x00\x00fake-mp3-payload-bytes")
+	if err := os.WriteFile(filepath.Join(hauDir, "7c17ae7f876906d0.mp3"), mp3Bytes, 0o600); err != nil {
+		t.Fatalf("write mp3: %v", err)
+	}
+
+	srv := newTestServerWithContentDir(t, contentDir)
+
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/content/audio/manifest.json", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET manifest.json status = %d, want 200 (body=%s)", rec.Code, rec.Body.String())
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "application/json; charset=utf-8" {
+		t.Fatalf("manifest Content-Type = %q, want application/json; charset=utf-8", ct)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=300" {
+		t.Fatalf("manifest Cache-Control = %q, want public, max-age=300", cc)
+	}
+	if nosniff := rec.Header().Get("X-Content-Type-Options"); nosniff != "nosniff" {
+		t.Fatalf("manifest X-Content-Type-Options = %q, want nosniff", nosniff)
+	}
+
+	for _, blocked := range []string{"/content/audio/secret.json", "/content/audio/hau/manifest.json"} {
+		rec = httptest.NewRecorder()
+		srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, blocked, nil))
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("GET %s status = %d, want 404", blocked, rec.Code)
+		}
+	}
+
+	clipReq := httptest.NewRequest(http.MethodGet, "/content/audio/hau/7c17ae7f876906d0.mp3", nil)
+	clipReq.Header.Set("Range", "bytes=0-9")
+	rec = httptest.NewRecorder()
+	srv.ServeHTTP(rec, clipReq)
+	if rec.Code != http.StatusPartialContent {
+		t.Fatalf("Range GET clip status = %d, want 206", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "audio/mpeg" {
+		t.Fatalf("clip Content-Type = %q, want audio/mpeg", ct)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=86400" {
+		t.Fatalf("clip Cache-Control = %q, want public, max-age=86400", cc)
+	}
+	if rec.Body.Len() != 10 {
+		t.Fatalf("Range GET clip len = %d, want 10", rec.Body.Len())
 	}
 }

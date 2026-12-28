@@ -161,16 +161,36 @@ func (s *Server) handleGetAsset(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, filepath.Base(safeKey), time.Time{}, bytes.NewReader(data))
 }
 
+func audioContentType(ext string) (string, bool) {
+	switch ext {
+	case ".mp3":
+		return "audio/mpeg", true
+	case ".wav":
+		return "audio/wav", true
+	case ".ogg":
+		return "audio/ogg", true
+	case ".m4a":
+		return "audio/mp4", true
+	default:
+		return "", false
+	}
+}
+
 func (s *Server) handleGetAudio(w http.ResponseWriter, r *http.Request) {
 	safeKey, err := platform.SanitizeStorageKey(chi.URLParam(r, "*"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid audio path")
 		return
 	}
-	ext := strings.ToLower(filepath.Ext(safeKey))
-	if ext != ".wav" && ext != ".mp3" && ext != ".ogg" && ext != ".m4a" {
-		writeError(w, http.StatusNotFound, "audio asset not found")
-		return
+	isManifest := safeKey == "manifest.json"
+	contentType := "application/json; charset=utf-8"
+	if !isManifest {
+		var ok bool
+		contentType, ok = audioContentType(strings.ToLower(filepath.Ext(safeKey)))
+		if !ok {
+			writeError(w, http.StatusNotFound, "audio asset not found")
+			return
+		}
 	}
 	audioRoot := filepath.Join(s.deps.Config.ContentDir, "audio")
 	root, err := os.OpenRoot(audioRoot)
@@ -191,6 +211,12 @@ func (s *Server) handleGetAudio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Type", contentType)
+	if isManifest {
+		w.Header().Set("Cache-Control", "public, max-age=300")
+	} else {
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+	}
 	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
 }
 

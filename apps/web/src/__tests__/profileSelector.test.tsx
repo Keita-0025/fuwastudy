@@ -467,7 +467,7 @@ describe('ProfileSelector UX and parent PIN routing', () => {
     fireEvent.click(screen.getByRole('button', { name: '親ダッシュボードを開く' }));
 
     await screen.findByText(/パパ・ママ専用 3層顕微鏡ダッシュボード（そうた）/);
-    fireEvent.click(screen.getByRole('button', { name: /ご褒美＆端末内カスタムキャラ/ }));
+    fireEvent.click(screen.getByRole('button', { name: /ご褒美・こえ・端末内キャラ/ }));
     await screen.findByText(/そうたのえほん/);
     expect(screen.queryByText(/ひまりのアイス/)).toBeNull();
   });
