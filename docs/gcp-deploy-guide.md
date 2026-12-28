@@ -241,6 +241,7 @@ gcloud run services add-iam-policy-binding fuwastudy-budget-killer \
 
 > [!NOTE]
 > - 新規 GCP プロジェクトでは Cloud Build の初回ビルド時にデフォルト Compute SA の権限不足エラーが出ることがあります。その場合は `gcloud services enable compute.googleapis.com` を実行し、コンソール指示に従ってビルド用 SA へ `roles/cloudbuild.builds.builder`（または `roles/logging.logWriter`・`roles/artifactregistry.writer`・`roles/storage.objectViewer`）を付与してから再実行してください。
+> - Pub/Sub トリガーの初回デプロイやイベント配信で Pub/Sub サービスエージェントの権限エラーが出る場合は、`PROJECT_NUMBER=$(gcloud projects describe "${PROJECT_ID}" --format="value(projectNumber)")` を取得し、`service-${PROJECT_NUMBER}@gcp-sa-pubsub.iam.gserviceaccount.com` へ `roles/iam.serviceAccountTokenCreator` を付与してください（`gcloud projects add-iam-policy-binding "${PROJECT_ID}" --member="serviceAccount:service-${PROJECT_NUMBER}@gcp-sa-pubsub.iam.gserviceaccount.com" --role="roles/iam.serviceAccountTokenCreator"`）。サービスエージェント未生成時は先に `gcloud beta services identity create --service=pubsub.googleapis.com --project="${PROJECT_ID}"` を実行します。
 > - Gen2 関数は `asia-northeast1` に `gcf-v2-sources-*` GCS バケット（数 KB のソース格納、月数円未満）と `gcf-artifacts` Artifact Registry リポジトリを自動作成します。500 MB 無料枠を超過させないよう、**デプロイ直後に `gcf-artifacts` へ最新 1 世代のみのクリーンアップポリシーを必ず適用**します：
 
 ```bash
@@ -504,9 +505,14 @@ gcloud secrets add-iam-policy-binding DATABASE_URL \
 
 2. GCP 側で WIF プール・OIDC プロバイダーを作成し、`deploy.yml`（`refs/heads/main`）かつ `production` Environment のみに厳格固定します。
 
+   GitHub の不変 subject（`use_immutable_subject: true`）が有効なリポジトリでは OIDC の `sub` クレームが数値 ID ベースになり、従来の `subject/repo:<owner>/<repo>:environment:production` 指定では一致しません。そのため、`assertion.repository_owner_id`・`assertion.repository_id`・`assertion.environment` を含む `attribute-condition` と `principalSet://.../attribute.repository_id/<REPO_ID>` を組み合わせる構成を使います（通常 subject 環境でもそのまま動作し、リポジトリ名変更・再取得による乗っ取り（repo-jacking）耐性も高まります）。
+
 ```bash
 export PROJECT_NUMBER=$(gcloud projects describe "${PROJECT_ID}" --format="value(projectNumber)")
 export GITHUB_REPO="Keita-0025/fuwastudy"
+export GITHUB_OWNER_ID=$(gh api "repos/${GITHUB_REPO}" --jq '.owner.id')
+export GITHUB_REPO_ID=$(gh api "repos/${GITHUB_REPO}" --jq '.id')
+test -n "${GITHUB_OWNER_ID}" && test -n "${GITHUB_REPO_ID}" && echo "GITHUB_OWNER_ID=${GITHUB_OWNER_ID} GITHUB_REPO_ID=${GITHUB_REPO_ID}"
 
 gcloud iam workload-identity-pools create "github-actions" \
   --project="${PROJECT_ID}" \
@@ -519,16 +525,21 @@ gcloud iam workload-identity-pools providers create-oidc "fuwastudy-github" \
   --workload-identity-pool="github-actions" \
   --display-name="FuwaStudy GitHub Provider" \
   --issuer-uri="https://token.actions.githubusercontent.com" \
-  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref,attribute.job_workflow_ref=assertion.job_workflow_ref" \
-  --attribute-condition="assertion.repository == '${GITHUB_REPO}' && assertion.ref == 'refs/heads/main' && assertion.job_workflow_ref == '${GITHUB_REPO}/.github/workflows/deploy.yml@refs/heads/main'"
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.repository_owner_id=assertion.repository_owner_id,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref,attribute.environment=assertion.environment,attribute.job_workflow_ref=assertion.job_workflow_ref" \
+  --attribute-condition="assertion.repository_owner_id == '${GITHUB_OWNER_ID}' && assertion.repository_id == '${GITHUB_REPO_ID}' && assertion.repository == '${GITHUB_REPO}' && assertion.ref == 'refs/heads/main' && assertion.environment == 'production' && assertion.job_workflow_ref == '${GITHUB_REPO}/.github/workflows/deploy.yml@refs/heads/main'"
 
 gcloud iam service-accounts add-iam-policy-binding "${DEPLOY_SA}" \
   --project="${PROJECT_ID}" \
   --role="roles/iam.workloadIdentityUser" \
-  --member="principal://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github-actions/subject/repo:${GITHUB_REPO}:environment:production"
+  --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github-actions/attribute.repository_id/${GITHUB_REPO_ID}"
 
 echo "GCP_WIF_PROVIDER=projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github-actions/providers/fuwastudy-github"
 ```
+
+> [!NOTE]
+> - `gh` CLI が無い環境（Cloud Shell 等）では `curl -fsSL "https://api.github.com/repos/${GITHUB_REPO}" | jq -r '.owner.id, .id'` で `GITHUB_OWNER_ID` / `GITHUB_REPO_ID` を取得できます（OIDC クレーム上は文字列のため、`attribute-condition` 内ではシングルクォートで比較します）。
+> - `principalSet://.../attribute.repository_id/${GITHUB_REPO_ID}` は `github-actions` プール全体に対してリポジトリ ID 単位で許可するバインディングになるため、`attribute-condition` 側に `assertion.environment == 'production'`・`assertion.ref == 'refs/heads/main'`・`assertion.job_workflow_ref == ...` を必ず含めるとともに、同一プールへ条件の緩い別プロバイダーを追加せず本番デプロイ専用に維持してください。
+> - 既存の WIF プロバイダーを旧 `subject/repo:...` 構成から移行する場合は、`gcloud iam workload-identity-pools providers update-oidc "fuwastudy-github" ...` でマッピングと属性条件を更新し、上記の `principalSet://...` バインディングで認証・デプロイ成功を確認したあと、`gcloud iam service-accounts remove-iam-policy-binding "${DEPLOY_SA}" --project="${PROJECT_ID}" --role="roles/iam.workloadIdentityUser" --member="principal://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github-actions/subject/repo:${GITHUB_REPO}:environment:production"` で旧バインディングを削除してください。
 
 ### 5.3 GitHub Repository Variables 登録一覧
 
@@ -704,7 +715,7 @@ echo "Total active (non-DESTROYED) versions: ${total} / 6"
 | 症状 | 原因と確認ポイント |
 |---|---|
 | `push` 時にデプロイがスキップされる | 必須 5 変数（`GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `GCP_AR_REPO`, `GCP_RUN_SERVICE`）のいずれかが未設定です。Actions のサマリーに不足変数名が表示されます。 |
-| WIF 認証で `Permission denied` / `unauthorized_client` | 5.2 の GitHub `production` Environment が作成されているか、プロバイダーの属性条件（`repository` / `ref` / `job_workflow_ref`）と `roles/iam.workloadIdentityUser` の `subject`（`repo:Keita-0025/fuwastudy:environment:production`）および数値の `PROJECT_NUMBER` が正しいか確認してください。 |
+| WIF 認証で `Permission denied` / `unauthorized_client` | 5.2 の GitHub `production` Environment が作成されているか、プロバイダーの属性条件（`repository_owner_id` / `repository_id` / `repository` / `ref` / `environment` / `job_workflow_ref`）と `roles/iam.workloadIdentityUser` の `member`（`principalSet://.../attribute.repository_id/<REPO_ID>`。旧 `subject/repo:...:environment:production` は `use_immutable_subject: true` 環境で不一致になります）および数値の `PROJECT_NUMBER` が正しいか確認してください。 |
 | `/healthz` スモーク検証が `403 Forbidden` | 5.1 で `DEPLOY_SA` に `roles/run.invoker` が付与されているか確認してください（`roles/run.developer` 単体には呼び出し権限が含まれません）。 |
 | `atlas migrate apply` が権限エラー・ロック待機・接続エラーになる | 5.1 の手順 6 で `DEPLOY_SA` に `DATABASE_URL` シークレット単体の `roles/secretmanager.secretAccessor` が付与されているか、かつ Secret Manager の `DATABASE_URL` に `-pooler` 付きのプーリング URL ではなく **Direct connection URL**（`sslmode=require` 付き）が入っているか確認してください。 |
 | R2 プリフライトや `/healthz` の `storage_mode` 検証で失敗する | `STORAGE_MODE=r2` または未指定で R2 設定の一部のみが入っている場合は失敗します。R2 利用時は 4 要素（変数 `R2_ENDPOINT`・`R2_BUCKET`、Secret Manager `R2_ACCESS_KEY_ID`・`R2_SECRET_ACCESS_KEY` の両方 `ENABLED` かつ空でない値）をすべて揃えてください。ローカル保存を明示的に使う場合は `STORAGE_MODE=local` を設定します。 |
