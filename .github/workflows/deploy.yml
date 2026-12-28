@@ -150,10 +150,16 @@ jobs:
               echo "::error::Failed to inspect Secret Manager versions for ${name}."
               exit 1
             fi
-            non_destroyed_count=$(printf '%s\n' "${versions}" | awk 'NF >= 2 && $2 != "DESTROYED" { c++ } END { print c + 0 }')
+            versions="${versions//$'\r'/}"
+            non_destroyed_count=$(printf '%s\n' "${versions}" | awk 'NF >= 2 && toupper($2) != "DESTROYED" { c++ } END { print c + 0 }')
             active_versions_total=$((active_versions_total + non_destroyed_count))
-            first_line="${versions%%$'\n'*}"
+            first_line=$(printf '%s\n' "${versions}" | awk 'NF && !found { print; found = 1 }')
+            latest_version=""
+            latest_state=""
             read -r latest_version latest_state <<< "${first_line}" || true
+            latest_version=$(trim_ws "${latest_version}")
+            latest_state=$(trim_ws "${latest_state}")
+            latest_state="${latest_state^^}"
             if [ "${latest_state}" = "ENABLED" ]; then
               if [[ ! "${latest_version}" =~ ^[0-9]+$ ]]; then
                 echo "::error::Unexpected Secret Manager version identifier for ${name}: ${latest_version}"
