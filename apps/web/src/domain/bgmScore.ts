@@ -3,7 +3,7 @@ import type { DomainSessionMode } from './pdcaSession';
 
 export type BgmScene = 'home' | 'practice' | 'boss';
 
-export type BgmAppView = 'home' | 'play' | 'gacha' | 'letters' | 'parent';
+export type BgmAppView = 'profile_select' | 'home' | 'play' | 'gacha' | 'letters' | 'parent';
 
 export interface BgmNote {
   freqHz: number;

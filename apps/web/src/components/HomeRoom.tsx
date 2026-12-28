@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   type AudioPreferences,
   JAPANESE_VOICES,
@@ -10,7 +10,6 @@ import {
   computeDaysUntilWeeklyBonus,
   computeLearningMilestoneSummary,
   computeNextTotalLoginMilestone,
-  computeParentHoldProgress,
   computeTicketProgressPct,
   countUnreadLetters,
   getHomeMascotSpeech,
@@ -51,7 +50,7 @@ interface HomeRoomProps {
   onClaimLoginBonus: () => void;
   onStartSubject: (subjectId: string, mode: SessionMode, unitId?: string) => void;
   onOpenTab: (tab: 'gacha' | 'letters') => void;
-  onRequestParentGate: () => void;
+  onOpenProfileSelector: () => void;
 }
 
 function RealTicketsSection({ tickets }: { tickets: RealRewardTicket[] }) {
@@ -164,15 +163,12 @@ export function HomeRoom({
   onClaimLoginBonus,
   onStartSubject,
   onOpenTab,
-  onRequestParentGate,
+  onOpenProfileSelector,
 }: HomeRoomProps) {
   const palette = THEME_PALETTES[reward.theme_id];
-  const [holdPct, setHoldPct] = useState(0);
   const [localAudioPrefs, setLocalAudioPrefs] = useState<AudioPreferences>(() =>
     loadAudioPreferences(),
   );
-  const holdTimerRef = useRef<number | null>(null);
-  const holdStartRef = useRef<number>(0);
 
   const effectiveAudioPrefs = audioPrefs ?? localAudioPrefs;
   const handleSelectVoice = (voice: JapaneseVoiceId) => {
@@ -201,53 +197,30 @@ export function HomeRoom({
     .map((id) => reward.catalog.find((c) => c.id === id))
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
-  const stopParentHold = useCallback(() => {
-    if (holdTimerRef.current) {
-      window.clearInterval(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-    setHoldPct(0);
-  }, []);
-
-  const startParentHold = () => {
-    holdStartRef.current = Date.now();
-    if (holdTimerRef.current) window.clearInterval(holdTimerRef.current);
-    holdTimerRef.current = window.setInterval(() => {
-      const progress = computeParentHoldProgress(Date.now() - holdStartRef.current);
-      setHoldPct(progress.pct);
-      if (progress.completed) {
-        stopParentHold();
-        onRequestParentGate();
-      }
-    }, 50);
-  };
-
   useEffect(() => {
     const unsub = subscribeAudioPreferences(setLocalAudioPrefs);
     return () => {
       unsub();
-      stopParentHold();
       stopSpeaking();
     };
-  }, [stopParentHold]);
-
+  }, []);
   return (
     <div className={`fuwa-kid-noselect min-h-screen bg-gradient-to-br ${palette.bgGradient} pb-28`}>
-      <header className="max-w-4xl mx-auto px-4 pt-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="fuwa-glass rounded-full px-4 py-2 flex items-center gap-2 font-black text-slate-800">
-            <span className="text-xl">💎</span>
+      <header className="max-w-4xl mx-auto px-4 pt-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <div className="fuwa-glass rounded-full px-3 sm:px-4 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 font-black text-slate-800 text-sm sm:text-base shrink-0">
+            <span className="text-lg sm:text-xl">💎</span>
             <span>{reward.stones}</span>
           </div>
-          <div className="fuwa-glass rounded-full px-3.5 py-2 flex items-center gap-1.5 font-extrabold text-amber-700 text-sm">
+          <div className="fuwa-glass rounded-full px-3 sm:px-3.5 py-1.5 sm:py-2 flex items-center gap-1.5 font-extrabold text-amber-700 text-sm shrink-0">
             <span>🎫</span>
             <span>{reward.gacha_tickets}</span>
           </div>
-          <div className="fuwa-glass rounded-full px-3.5 py-2 hidden sm:flex items-center gap-1.5 font-extrabold text-purple-700 text-sm">
+          <div className="fuwa-glass rounded-full px-3.5 py-2 hidden sm:flex items-center gap-1.5 font-extrabold text-purple-700 text-sm shrink-0">
             <span>✨</span>
             <span>{reward.login_streak}にち れんぞく</span>
           </div>
-          <div className="fuwa-glass rounded-full px-3.5 py-2 hidden md:flex items-center gap-1.5 font-extrabold text-sky-700 text-sm">
+          <div className="fuwa-glass rounded-full px-3.5 py-2 hidden md:flex items-center gap-1.5 font-extrabold text-sky-700 text-sm shrink-0">
             <span>📅</span>
             <span>るいけい {reward.total_login_days}にち</span>
           </div>
@@ -255,26 +228,23 @@ export function HomeRoom({
 
         <button
           type="button"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            startParentHold();
+          onClick={() => {
+            playSparkleChime('tap');
+            onOpenProfileSelector();
           }}
-          onPointerUp={stopParentHold}
-          onPointerLeave={stopParentHold}
-          onPointerCancel={stopParentHold}
-          onKeyDown={(e) => {
-            if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) startParentHold();
-          }}
-          onKeyUp={stopParentHold}
-          onContextMenu={(e) => e.preventDefault()}
-          title="3びょう ながおしで パパ・ママがめん"
-          className="relative overflow-hidden fuwa-glass rounded-full px-4 py-2 text-xs font-extrabold text-slate-600 cursor-pointer"
+          title="だれがつかう？へ きりかえ"
+          aria-label={`${childName}のプロフィールをきりかえる`}
+          className="fuwa-glass fuwa-btn rounded-full pl-1.5 pr-3 py-1.5 flex items-center gap-1.5 text-sm font-black text-slate-700 cursor-pointer min-w-0 max-w-[52%] sm:max-w-xs"
         >
-          <span
-            style={{ width: `${holdPct}%` }}
-            className="absolute inset-y-0 left-0 bg-indigo-400/35 transition-[width] duration-75"
+          <img
+            src={palette.mascotImage}
+            alt=""
+            className={`w-7 h-7 rounded-full object-cover ring-2 ${palette.ring} shrink-0`}
           />
-          <span className="relative">🔒 パパ・ママ（3びょう ながおし）</span>
+          <span className="truncate">{childName}</span>
+          <span aria-hidden="true" className="text-slate-500 text-xs font-extrabold shrink-0">
+            ⇄
+          </span>
         </button>
       </header>
 

@@ -1,5 +1,10 @@
-import { useState } from 'react';
-import { formatLearningDayRule, validateChildName } from '../domain/childProfiles';
+import { useEffect, useRef, useState } from 'react';
+import {
+  MAX_CHILDREN_PER_FAMILY,
+  canAddMoreChildren,
+  formatLearningDayRule,
+  validateChildName,
+} from '../domain/childProfiles';
 import { THEME_LIST, THEME_PALETTES } from '../lib/themes';
 import type { ChildProfile, ThemeId } from '../types/api';
 
@@ -8,6 +13,7 @@ interface ParentChildSwitcherProps {
   activeChildId: string;
   timezone: string;
   dayRolloverHour: number;
+  autoFocusAddForm?: boolean;
   onSwitchChild: (childId: string) => Promise<void>;
   onCreateChild: (name: string, themeId: ThemeId) => Promise<void>;
 }
@@ -17,6 +23,7 @@ export function ParentChildSwitcher({
   activeChildId,
   timezone,
   dayRolloverHour,
+  autoFocusAddForm = false,
   onSwitchChild,
   onCreateChild,
 }: ParentChildSwitcherProps) {
@@ -24,6 +31,20 @@ export function ParentChildSwitcher({
   const [newTheme, setNewTheme] = useState<ThemeId>('sky');
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState('');
+  const [highlightAddForm, setHighlightAddForm] = useState(false);
+  const addNameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const canAddChild = canAddMoreChildren(childrenList.length);
+
+  useEffect(() => {
+    if (!autoFocusAddForm || !canAddChild) return;
+    setHighlightAddForm(true);
+    const input = addNameInputRef.current;
+    if (input) {
+      input.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      input.focus();
+    }
+  }, [autoFocusAddForm, canAddChild]);
 
   const handleSwitch = async (childId: string) => {
     if (childId === activeChildId || busy) return;
@@ -40,7 +61,7 @@ export function ParentChildSwitcher({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || !canAddChild) return;
     const check = validateChildName(newName);
     if (!check.valid) {
       setLocalError(check.error ?? 'お名前を入力してください');
@@ -51,6 +72,7 @@ export function ParentChildSwitcher({
     try {
       await onCreateChild(check.trimmed, newTheme);
       setNewName('');
+      setHighlightAddForm(false);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : '子どもの追加に失敗しました');
     } finally {
@@ -102,21 +124,27 @@ export function ParentChildSwitcher({
         })}
       </div>
 
-      <form onSubmit={(e) => void handleCreate(e)} className="flex flex-wrap items-center gap-2">
+      <form
+        onSubmit={(e) => void handleCreate(e)}
+        className={`flex flex-wrap items-center gap-2 rounded-xl transition ${
+          highlightAddForm ? 'p-2.5 bg-indigo-50/70 ring-2 ring-indigo-400' : ''
+        }`}
+      >
         <input
+          ref={addNameInputRef}
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="追加するお子さまの名前（例：そうた）"
           maxLength={40}
-          disabled={busy}
-          className="flex-1 min-w-48 px-3 py-2 rounded-xl border border-slate-300 text-sm"
+          disabled={busy || !canAddChild}
+          className="flex-1 min-w-48 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
         />
         <select
           aria-label="初期テーマ"
           value={newTheme}
           onChange={(e) => setNewTheme(e.target.value as ThemeId)}
-          disabled={busy}
+          disabled={busy || !canAddChild}
           className="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white"
         >
           {THEME_LIST.map((theme) => (
@@ -127,12 +155,18 @@ export function ParentChildSwitcher({
         </select>
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || !canAddChild}
           className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-sm cursor-pointer disabled:opacity-50"
         >
           ＋ 子どもを追加
         </button>
       </form>
+
+      {!canAddChild && (
+        <p className="text-xs font-bold text-slate-500">
+          登録できるお子さまの上限（{MAX_CHILDREN_PER_FAMILY}人）に達しています。
+        </p>
+      )}
 
       {localError && (
         <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">

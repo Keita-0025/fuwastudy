@@ -440,7 +440,7 @@ describe('Voice selection, BGM toggle, and credit UI across HomeRoom, PlaySessio
         onClaimLoginBonus={vi.fn()}
         onStartSubject={vi.fn()}
         onOpenTab={vi.fn()}
-        onRequestParentGate={vi.fn()}
+        onOpenProfileSelector={vi.fn()}
       />,
     );
 

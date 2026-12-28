@@ -13,95 +13,11 @@ import (
 	"time"
 
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/analytics"
-	"github.com/Keita-0025/fuwastudy/apps/api/internal/curriculum"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/family"
-	"github.com/Keita-0025/fuwastudy/apps/api/internal/httpapi"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/pdca"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/platform"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/reward"
 )
-
-type testEnv struct {
-	srv       *httpapi.Server
-	clk       *platform.FixedClock
-	famStore  *family.MemoryStore
-	jobSecret string
-}
-
-func newTestEnv(t *testing.T, start time.Time) *testEnv {
-	t.Helper()
-	repo, err := curriculum.LoadFromDir(filepath.Join("..", "..", "..", "..", "content"))
-	if err != nil {
-		t.Fatalf("load content: %v", err)
-	}
-	clk := &platform.FixedClock{Current: start}
-	rng := platform.CryptoRandom{}
-	cfg := platform.Config{
-		StorageMode:       "local",
-		LocalStorageDir:   t.TempDir(),
-		PublicBaseURL:     "http://localhost:8080",
-		InternalJobSecret: "job-secret-for-unit-test",
-		DevMode:           false,
-	}
-	storage, err := platform.NewStorage(cfg, clk)
-	if err != nil {
-		t.Fatalf("storage: %v", err)
-	}
-	pdcaStore := pdca.NewMemoryStore()
-	pdcaEngine := pdca.NewEngine(repo, pdcaStore, clk, rng)
-	analyticsSvc := analytics.NewService(repo, pdcaEngine)
-	rewardSvc := reward.NewService(repo, reward.NewMemoryStore(), pdcaEngine, clk, rng)
-	famStore := family.NewMemoryStore()
-	authSvc := family.NewAuthService(famStore, clk, rng, false)
-	_, err = authSvc.BootstrapAccount(context.Background(), "mom@example.com", "pw-unit-test", "7391", "ひまり")
-	if err != nil {
-		t.Fatalf("bootstrap: %v", err)
-	}
-	notifier := &platform.StubNotifier{}
-	reportSvc := family.NewReportService(famStore, analyticsSvc, notifier, storage, clk, rng, cfg.PublicBaseURL)
-
-	srv := httpapi.NewServer(httpapi.Dependencies{
-		Config:       cfg,
-		Clock:        clk,
-		DBMode:       "memory",
-		Storage:      storage,
-		Notifier:     notifier,
-		Curriculum:   repo,
-		PDCA:         pdcaEngine,
-		Analytics:    analyticsSvc,
-		Reward:       rewardSvc,
-		Auth:         authSvc,
-		FamilyReport: reportSvc,
-	})
-	return &testEnv{srv: srv, clk: clk, famStore: famStore, jobSecret: cfg.InternalJobSecret}
-}
-
-func newTestServer(t *testing.T) (*httpapi.Server, string) {
-	t.Helper()
-	env := newTestEnv(t, time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC))
-	return env.srv, env.jobSecret
-}
-
-func loginAndUnlockParent(t *testing.T, srv *httpapi.Server) *http.Cookie {
-	t.Helper()
-	loginBody, _ := json.Marshal(map[string]string{"email": "mom@example.com", "password": "pw-unit-test"})
-	rec := httptest.NewRecorder()
-	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(loginBody)))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("login status = %d", rec.Code)
-	}
-	cookie := rec.Result().Cookies()[0]
-
-	pinBody, _ := json.Marshal(map[string]string{"pin": "7391"})
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/parent-pin/verify", bytes.NewReader(pinBody))
-	req.AddCookie(cookie)
-	rec = httptest.NewRecorder()
-	srv.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("PIN verify failed: %d", rec.Code)
-	}
-	return cookie
-}
 
 func TestSecurityAuthPINLockoutAssetsAndSVGBan(t *testing.T) {
 	srv, jobSecret := newTestServer(t)
@@ -213,6 +129,21 @@ func TestMultiChildIsolationAndCrossFamilySwitchRejection(t *testing.T) {
 		CreatedAt: env.clk.Now(),
 	})
 
+	postSwitch := func(c *http.Cookie, childID string) *httptest.ResponseRecorder {
+		body, _ := json.Marshal(map[string]string{"child_id": childID})
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/active-child", bytes.NewReader(body))
+		if c != nil {
+			req.AddCookie(c)
+		}
+		rec := httptest.NewRecorder()
+		env.srv.ServeHTTP(rec, req)
+		return rec
+	}
+
+	if rec := postSwitch(nil, "child_primary"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated POST /api/v1/auth/active-child = %d, want 401", rec.Code)
+	}
+
 	loginOnlyBody, _ := json.Marshal(map[string]string{"email": "mom@example.com", "password": "pw-unit-test"})
 	rec := httptest.NewRecorder()
 	env.srv.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(loginOnlyBody)))
@@ -227,7 +158,6 @@ func TestMultiChildIsolationAndCrossFamilySwitchRejection(t *testing.T) {
 	}{
 		{http.MethodGet, "/api/v1/parent/children", ""},
 		{http.MethodPost, "/api/v1/parent/children", `{"name":"そうた","theme_id":"sky"}`},
-		{http.MethodPost, "/api/v1/auth/active-child", `{"child_id":"child_primary"}`},
 	} {
 		req := httptest.NewRequest(check.method, check.path, bytes.NewBufferString(check.body))
 		req.AddCookie(lockedCookie)
@@ -236,6 +166,26 @@ func TestMultiChildIsolationAndCrossFamilySwitchRejection(t *testing.T) {
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("%s %s without parent PIN = %d, want 403", check.method, check.path, rec.Code)
 		}
+	}
+
+	rec = postSwitch(lockedCookie, "child_primary")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("same-family switch without parent PIN = %d, want 200 (body=%s)", rec.Code, rec.Body.String())
+	}
+	var lockedSessView family.AuthSessionView
+	if err := json.Unmarshal(rec.Body.Bytes(), &lockedSessView); err != nil {
+		t.Fatalf("decode locked session view: %v", err)
+	}
+	if lockedSessView.ParentUnlocked || lockedSessView.ActiveChildID != "child_primary" {
+		t.Fatalf("unexpected locked session view after switch: %+v", lockedSessView)
+	}
+
+	if rec = postSwitch(lockedCookie, "  "); rec.Code != http.StatusBadRequest {
+		t.Fatalf("empty child_id switch = %d, want 400", rec.Code)
+	}
+
+	if rec = postSwitch(lockedCookie, "child_other_family"); rec.Code != http.StatusForbidden {
+		t.Fatalf("cross-family switch without parent PIN = %d, want 403", rec.Code)
 	}
 
 	cookie := loginAndUnlockParent(t, env.srv)
@@ -254,6 +204,25 @@ func TestMultiChildIsolationAndCrossFamilySwitchRejection(t *testing.T) {
 	}
 	if child2.ID == "" || child2.Name != "そうた" || child2.ThemeID != "lavender" {
 		t.Fatalf("unexpected child2: %+v", child2)
+	}
+
+	rec = postSwitch(lockedCookie, child2.ID)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("switch to sibling without parent PIN = %d, want 200 (body=%s)", rec.Code, rec.Body.String())
+	}
+	var lockedSiblingView family.AuthSessionView
+	if err := json.Unmarshal(rec.Body.Bytes(), &lockedSiblingView); err != nil {
+		t.Fatalf("decode locked sibling view: %v", err)
+	}
+	if lockedSiblingView.ActiveChildID != child2.ID || lockedSiblingView.ParentUnlocked {
+		t.Fatalf("unexpected locked sibling view: %+v", lockedSiblingView)
+	}
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/parent/analytics", nil)
+	req.AddCookie(lockedCookie)
+	rec = httptest.NewRecorder()
+	env.srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("parent analytics after PIN-less switch = %d, want 403", rec.Code)
 	}
 
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/parent/children", nil)
@@ -303,17 +272,13 @@ func TestMultiChildIsolationAndCrossFamilySwitchRejection(t *testing.T) {
 		t.Fatalf("login bonus status = %d", rec.Code)
 	}
 
-	switchBody, _ := json.Marshal(map[string]string{"child_id": child2.ID})
-	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth/active-child", bytes.NewReader(switchBody))
-	req.AddCookie(cookie)
-	rec = httptest.NewRecorder()
-	env.srv.ServeHTTP(rec, req)
+	rec = postSwitch(cookie, child2.ID)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("switch child status = %d body=%s", rec.Code, rec.Body.String())
 	}
 	var sessView family.AuthSessionView
 	_ = json.Unmarshal(rec.Body.Bytes(), &sessView)
-	if sessView.ActiveChildID != child2.ID || sessView.ChildID != child2.ID || sessView.ChildName != "そうた" || sessView.Timezone != "Asia/Tokyo" || sessView.DayRolloverHour != 4 {
+	if sessView.ActiveChildID != child2.ID || sessView.ChildID != child2.ID || sessView.ChildName != "そうた" || sessView.Timezone != "Asia/Tokyo" || sessView.DayRolloverHour != 4 || !sessView.ParentUnlocked {
 		t.Fatalf("unexpected session view after switch: %+v", sessView)
 	}
 
@@ -345,21 +310,11 @@ func TestMultiChildIsolationAndCrossFamilySwitchRejection(t *testing.T) {
 		t.Fatalf("child2 analytics must be empty, got %d skill stats", len(child2Analytics.SkillStats))
 	}
 
-	crossBody, _ := json.Marshal(map[string]string{"child_id": "child_other_family"})
-	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth/active-child", bytes.NewReader(crossBody))
-	req.AddCookie(cookie)
-	rec = httptest.NewRecorder()
-	env.srv.ServeHTTP(rec, req)
-	if rec.Code != http.StatusForbidden {
+	if rec = postSwitch(cookie, "child_other_family"); rec.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 for cross-family child switch, got %d", rec.Code)
 	}
 
-	switchBackBody, _ := json.Marshal(map[string]string{"child_id": "child_primary"})
-	req = httptest.NewRequest(http.MethodPost, "/api/v1/auth/active-child", bytes.NewReader(switchBackBody))
-	req.AddCookie(cookie)
-	rec = httptest.NewRecorder()
-	env.srv.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
+	if rec = postSwitch(cookie, "child_primary"); rec.Code != http.StatusOK {
 		t.Fatalf("switch back to child1 failed: %d", rec.Code)
 	}
 
@@ -766,41 +721,7 @@ func TestAudioManifestAndClipServing(t *testing.T) {
 		t.Fatalf("write mp3: %v", err)
 	}
 
-	repo, err := curriculum.LoadFromDir(filepath.Join("..", "..", "..", "..", "content"))
-	if err != nil {
-		t.Fatalf("load content: %v", err)
-	}
-	clk := &platform.FixedClock{Current: time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)}
-	rng := platform.CryptoRandom{}
-	cfg := platform.Config{
-		ContentDir:      contentDir,
-		StorageMode:     "local",
-		LocalStorageDir: t.TempDir(),
-		PublicBaseURL:   "http://localhost:8080",
-	}
-	storage, err := platform.NewStorage(cfg, clk)
-	if err != nil {
-		t.Fatalf("storage: %v", err)
-	}
-	pdcaEngine := pdca.NewEngine(repo, pdca.NewMemoryStore(), clk, rng)
-	analyticsSvc := analytics.NewService(repo, pdcaEngine)
-	rewardSvc := reward.NewService(repo, reward.NewMemoryStore(), pdcaEngine, clk, rng)
-	famStore := family.NewMemoryStore()
-	authSvc := family.NewAuthService(famStore, clk, rng, false)
-	notifier := &platform.StubNotifier{}
-	srv := httpapi.NewServer(httpapi.Dependencies{
-		Config:       cfg,
-		Clock:        clk,
-		DBMode:       "memory",
-		Storage:      storage,
-		Notifier:     notifier,
-		Curriculum:   repo,
-		PDCA:         pdcaEngine,
-		Analytics:    analyticsSvc,
-		Reward:       rewardSvc,
-		Auth:         authSvc,
-		FamilyReport: family.NewReportService(famStore, analyticsSvc, notifier, storage, clk, rng, cfg.PublicBaseURL),
-	})
+	srv := newTestServerWithContentDir(t, contentDir)
 
 	rec := httptest.NewRecorder()
 	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/content/audio/manifest.json", nil))

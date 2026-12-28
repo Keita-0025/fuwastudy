@@ -31,6 +31,7 @@ interface ParentDashboardProps {
   reward: RewardState;
   initialTickets: RealRewardTicket[];
   localAssets: LocalCustomAsset[];
+  autoFocusAddChild?: boolean;
   audioPrefs?: AudioPreferences;
   onUpdateAudioPrefs?: (patch: Partial<AudioPreferences>) => void;
   onLocalAssetsChange: (assets: LocalCustomAsset[]) => void;
@@ -49,6 +50,7 @@ export function ParentDashboard({
   reward,
   initialTickets,
   localAssets,
+  autoFocusAddChild = false,
   audioPrefs,
   onUpdateAudioPrefs,
   onLocalAssetsChange,
@@ -271,7 +273,7 @@ export function ParentDashboard({
             onClick={onExit}
             className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm cursor-pointer"
           >
-            🔒 ロックして子ども画面へもどる
+            🔒 ロックして『だれがつかう？』へ
           </button>
         </div>
 
@@ -306,6 +308,7 @@ export function ParentDashboard({
           activeChildId={activeChildId}
           timezone={timezone}
           dayRolloverHour={dayRolloverHour}
+          autoFocusAddForm={autoFocusAddChild}
           onSwitchChild={handleSwitchChild}
           onCreateChild={handleCreateChild}
         />
