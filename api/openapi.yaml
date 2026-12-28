@@ -11,20 +11,25 @@ servers:
 paths:
   /healthz:
     get:
-      summary: ヘルスチェック
+      summary: ヘルスチェック（ローカル・後方互換用。Cloud Run 本番は /api/v1/health を使用）
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: object
-                required: [status, storage_mode, db_mode, line_mode]
-                properties:
-                  status: { type: string }
-                  storage_mode: { type: string }
-                  db_mode: { type: string }
-                  line_mode: { type: string }
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/v1/health:
+    get:
+      summary: ヘルスチェック（Cloud Run GFE 通過対応）
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
 
   /api/v1/auth/session:
     get:
@@ -479,6 +484,15 @@ paths:
 
 components:
   schemas:
+    HealthResponse:
+      type: object
+      required: [status, storage_mode, db_mode, line_mode]
+      properties:
+        status: { type: string }
+        storage_mode: { type: string }
+        db_mode: { type: string }
+        line_mode: { type: string }
+
     ChildProfile:
       type: object
       required: [id, family_id, name, theme_id, started_at, created_at]

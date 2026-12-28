@@ -472,7 +472,7 @@ jobs:
           id_token_audience: ${{ steps.deploy.outputs.service_url }}
           id_token_include_email: true
 
-      - name: Smoke test /healthz endpoint
+      - name: Smoke test /api/v1/health endpoint
         env:
           SERVICE_URL: ${{ steps.deploy.outputs.service_url }}
           ID_TOKEN: ${{ steps.smoke-auth.outputs.id_token }}
@@ -480,7 +480,7 @@ jobs:
           LINE_ENABLED: ${{ steps.preflight.outputs.line_enabled }}
         run: |
           set -euo pipefail
-          health_url="${SERVICE_URL%/}/healthz"
+          health_url="${SERVICE_URL%/}/api/v1/health"
           body=""
           for attempt in 1 2 3 4 5; do
             if body=$(printf 'header = "Authorization: Bearer %s"\n' "${ID_TOKEN}" | curl -fsS --max-time 15 -K - "${health_url}"); then
@@ -500,7 +500,7 @@ jobs:
 
           payload = json.loads(os.environ["HEALTH_BODY"])
           if payload.get("status") != "ok":
-              sys.exit(f"Unexpected healthz status: {payload}")
+              sys.exit(f"Unexpected /api/v1/health status: {payload}")
           if payload.get("db_mode") != "postgres":
               sys.exit(f"Expected db_mode=postgres in production, got: {payload}")
           expected_storage = os.environ.get("EXPECTED_STORAGE_MODE", "").strip()
@@ -510,12 +510,12 @@ jobs:
               sys.exit(f"Expected storage_mode={expected_storage}, got: {payload}")
           if os.environ.get("EXPECTED_LINE_ENABLED") == "true" and payload.get("line_mode") != "line":
               sys.exit(f"Expected line_mode=line when LINE secrets are enabled, got: {payload}")
-          print(f"Healthz verified: {json.dumps(payload)}")
+          print(f"Health endpoint verified (/api/v1/health): {json.dumps(payload)}")
           PY
 
           {
             echo "## Cloud Run Deploy Succeeded"
             echo ""
             echo "- Service URL: \`${SERVICE_URL}\`"
-            echo "- Health Check: \`/healthz\` returned \`200 OK\`"
+            echo "- Health Check: \`/api/v1/health\` returned \`200 OK\`"
           } >> "${GITHUB_STEP_SUMMARY}"

@@ -282,7 +282,7 @@ gcloud pubsub topics publish fuwastudy-budget-alerts \
   --message='{"budgetDisplayName":"fuwastudy-monthly-100jpy","costAmount":95,"budgetAmount":100,"currencyCode":"JPY"}'
 
 # 10〜20秒ほど待ってから未認証アクセスが 403 になることを確認
-curl -i "${SERVICE_URL%/}/healthz"
+curl -i "${SERVICE_URL%/}/api/v1/health"
 ```
 
 テスト確認後、または翌月に公開を再開するときの **1 コマンド復旧手順**：
@@ -306,7 +306,9 @@ gcloud run services add-iam-policy-binding "${RUN_SERVICE}" \
 ### 3.1 Neon PostgreSQL（無料枠）
 
 1. [Neon](https://neon.tech/) で無料プロジェクトを作成します（PostgreSQL 16、リージョンは東京に最も近い `AWS Asia Pacific (Singapore)` 等を選択）。
-2. データベース名（例: `fuwastudy`）を確認し、**Direct connection URL（`-pooler` が付かない、`sslmode=require` 付きの URL）1 本**をメモします。
+2. データベース名（例: `fuwastudy`）を確認し、**Direct connection URL（`-pooler` が付かない URL）**に **`?sslmode=require&search_path=public`** を付与した接続文字列 1 本を用意します。
+   - 例: `postgres://<USER>:<PASSWORD>@ep-xxxx.ap-southeast-1.aws.neon.tech/fuwastudy?sslmode=require&search_path=public`
+   - **重要（`search_path=public` が必須）**: `deploy.yml` の Atlas 本番マイグレーション（`atlas migrate apply --env prod`）は `public.atlas_schema_revisions` テーブルで適用履歴を管理するため、クエリパラメータに `sslmode=require` だけでなく **`search_path=public`** も必ず含めてください（未指定だとマイグレーション適用時にスキーマ未指定エラーになります）。
    - 基本構成（`max-instances=1` の個人・家族アプリ）では、この Direct URL 1 本を **GCP Secret Manager の `DATABASE_URL`** に登録し、Atlas マイグレーションと Cloud Run 実行時 DB の単一ソースとして統一します（PgBouncer トランザクションプール越しだと Atlas のアドバイザリロックが失敗することがあるため Direct URL を使用）。
    - ※将来アクセス増などで実行時のみ Neon の Pooled URL（`-pooler`）を分けたい場合は、同一プロジェクト・同一ブランチ・同一データベースの接続先であることを確認したうえで、マイグレーション用 Direct URL と実行時用 Pooled URL を分離する構成へ拡張してください。
 
@@ -334,7 +336,7 @@ gcloud run services add-iam-policy-binding "${RUN_SERVICE}" \
 
 | 項目 | 機密性 | 配置先 | 用途 |
 |---|---|---|---|
-| Neon Direct 接続 URL | 機密 | Secret Manager: `DATABASE_URL` | Atlas マイグレーション＆Cloud Run アプリ本体の DB 接続（単一ソース・同一バージョン固定） |
+| Neon Direct 接続 URL（`?sslmode=require&search_path=public` 付き） | 機密 | Secret Manager: `DATABASE_URL` | Atlas マイグレーション＆Cloud Run アプリ本体の DB 接続（単一ソース・同一バージョン固定） |
 | `R2_ENDPOINT` / `R2_BUCKET` | 非機密 | GitHub Repository Variable | R2 バケット接続先 |
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | 機密 | Secret Manager | R2 署名認証 |
 | `LINE_CHANNEL_ACCESS_TOKEN` / `LINE_TARGET_ID` | 機密 | Secret Manager | 家族 LINE グループ送信 |
@@ -449,7 +451,7 @@ JSON サービスアカウント鍵ファイルは一切発行せず、GitHub OI
 
 ### 5.1 デプロイ用サービスアカウント作成と最小権限付与
 
-`DEPLOY_SA` には IAM ポリシー変更権限を含む `roles/run.admin` を**付与しません**。`roles/run.developer`（デプロイ専用・IAM 変更不可）と `roles/run.invoker`（未公開時の `/healthz` スモーク検証専用）の最小ペアにすることで、万が一 CD 経路が誤操作・侵害されてもキルスイッチによる非公開停止を破壊できない構造にします。
+`DEPLOY_SA` には IAM ポリシー変更権限を含む `roles/run.admin` を**付与しません**。`roles/run.developer`（デプロイ専用・IAM 変更不可）と `roles/run.invoker`（未公開時の `/api/v1/health` スモーク検証専用）の最小ペアにすることで、万が一 CD 経路が誤操作・侵害されてもキルスイッチによる非公開停止を破壊できない構造にします。
 
 ```bash
 gcloud iam service-accounts create fuwastudy-deployer \
@@ -470,7 +472,7 @@ gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
   --member="serviceAccount:${DEPLOY_SA}" \
   --role="roles/run.developer"
 
-# 3. 未公開・キルスイッチ停止中の /healthz 認証付きスモーク検証用権限
+# 3. 未公開・キルスイッチ停止中の /api/v1/health 認証付きスモーク検証用権限
 gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
   --member="serviceAccount:${DEPLOY_SA}" \
   --role="roles/run.invoker"
@@ -574,7 +576,7 @@ echo "GCP_WIF_PROVIDER=projects/${PROJECT_NUMBER}/locations/global/workloadIdent
    - コンテナビルド ＆ Artifact Registry push
    - `atlas migrate apply --env prod`（Secret Manager の `DATABASE_URL` 同一バージョンを取得・ログマスクして Neon へマイグレーション適用）
    - Cloud Run デプロイ（マイグレーション済み `DATABASE_URL` バージョン番号へ固定し、非公開状態のまま安全に作成）
-   - OIDC トークン付き `GET /healthz` 検証（`status: "ok"`, `db_mode: "postgres"`, `storage_mode` が期待値と一致すること）
+   - OIDC トークン付き `GET /api/v1/health` 検証（`status: "ok"`, `db_mode: "postgres"`, `storage_mode` が期待値と一致すること。Cloud Run の Google Front End は予約パス `/healthz` をコンテナへ転送せず 404 を返すため、本番スモーク検証には `/api/v1/health` を使用します）
 3. 実行サマリーに表示された **Service URL**（`https://fuwastudy-xxxx-an.a.run.app`）をコピーします。
 4. GitHub Repository Variables に `PUBLIC_BASE_URL` としてその URL を登録し、**`Deploy to Cloud Run` を 1 回手動再実行**してアプリへ反映します（6.4 の Cloud Scheduler も続けて設定する場合は、`CLOUD_SCHEDULER_*` とまとめて登録後に再デプロイしても構いません）。
 
@@ -694,7 +696,7 @@ done
 
 ### 7.3 再デプロイして 5 本構成を反映 ＆ 無料枠確認
 
-GitHub の **Actions → Deploy to Cloud Run → Run workflow** を 1 回実行すると、`deploy.yml` が有効なシークレット 5 本（`DATABASE_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_TARGET_ID`）のみを自動検出し、`/healthz` で `line_mode: "line"` まで確認します。
+GitHub の **Actions → Deploy to Cloud Run → Run workflow** を 1 回実行すると、`deploy.yml` が有効なシークレット 5 本（`DATABASE_URL`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `LINE_CHANNEL_ACCESS_TOKEN`, `LINE_TARGET_ID`）のみを自動検出し、`/api/v1/health` で `line_mode: "line"` まで確認します。
 
 最後に未破棄（`state!=DESTROYED`）バージョン総数が 6 本以内であることを確認します：
 
@@ -716,8 +718,8 @@ echo "Total active (non-DESTROYED) versions: ${total} / 6"
 |---|---|
 | `push` 時にデプロイがスキップされる | 必須 5 変数（`GCP_PROJECT_ID`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `GCP_AR_REPO`, `GCP_RUN_SERVICE`）のいずれかが未設定です。Actions のサマリーに不足変数名が表示されます。 |
 | WIF 認証で `Permission denied` / `unauthorized_client` | 5.2 の GitHub `production` Environment が作成されているか、プロバイダーの属性条件（`repository_owner_id` / `repository_id` / `repository` / `ref` / `environment` / `job_workflow_ref`）と `roles/iam.workloadIdentityUser` の `member`（`principalSet://.../attribute.repository_id/<REPO_ID>`。旧 `subject/repo:...:environment:production` は `use_immutable_subject: true` 環境で不一致になります）および数値の `PROJECT_NUMBER` が正しいか確認してください。 |
-| `/healthz` スモーク検証が `403 Forbidden` | 5.1 で `DEPLOY_SA` に `roles/run.invoker` が付与されているか確認してください（`roles/run.developer` 単体には呼び出し権限が含まれません）。 |
-| `atlas migrate apply` が権限エラー・ロック待機・接続エラーになる | 5.1 の手順 6 で `DEPLOY_SA` に `DATABASE_URL` シークレット単体の `roles/secretmanager.secretAccessor` が付与されているか、かつ Secret Manager の `DATABASE_URL` に `-pooler` 付きのプーリング URL ではなく **Direct connection URL**（`sslmode=require` 付き）が入っているか確認してください。 |
-| R2 プリフライトや `/healthz` の `storage_mode` 検証で失敗する | `STORAGE_MODE=r2` または未指定で R2 設定の一部のみが入っている場合は失敗します。R2 利用時は 4 要素（変数 `R2_ENDPOINT`・`R2_BUCKET`、Secret Manager `R2_ACCESS_KEY_ID`・`R2_SECRET_ACCESS_KEY` の両方 `ENABLED` かつ空でない値）をすべて揃えてください。ローカル保存を明示的に使う場合は `STORAGE_MODE=local` を設定します。 |
+| `/api/v1/health` スモーク検証が `403 Forbidden` | 5.1 で `DEPLOY_SA` に `roles/run.invoker` が付与されているか確認してください（`roles/run.developer` 単体には呼び出し権限が含まれません）。なお `/healthz` は Cloud Run の Google Front End（GFE）の予約パスのため 404 を返します（手動確認も含め `/api/v1/health` を使用してください）。 |
+| `atlas migrate apply` が権限エラー・ロック待機・接続エラー・スキーマ未指定エラーになる | 5.1 の手順 6 で `DEPLOY_SA` に `DATABASE_URL` シークレット単体の `roles/secretmanager.secretAccessor` が付与されているか、かつ Secret Manager の `DATABASE_URL` に `-pooler` 付きのプーリング URL ではなく **`?sslmode=require&search_path=public` 付きの Direct connection URL**（Atlas prod マイグレーションが `public.atlas_schema_revisions` を参照するため `search_path=public` が必須）が入っているか確認してください。 |
+| R2 プリフライトや `/api/v1/health` の `storage_mode` 検証で失敗する | `STORAGE_MODE=r2` または未指定で R2 設定の一部のみが入っている場合は失敗します。R2 利用時は 4 要素（変数 `R2_ENDPOINT`・`R2_BUCKET`、Secret Manager `R2_ACCESS_KEY_ID`・`R2_SECRET_ACCESS_KEY` の両方 `ENABLED` かつ空でない値）をすべて揃えてください。ローカル保存を明示的に使う場合は `STORAGE_MODE=local` を設定します。 |
 | Cloud Scheduler 実行時に `403 Forbidden` | `CLOUD_SCHEDULER_AUDIENCE` と Cloud Scheduler の `--oidc-token-audience` が 1 文字も違わず一致しているか、`CLOUD_SCHEDULER_SERVICE_ACCOUNT` と `--oidc-service-account-email` が一致しているか確認してください。 |
 | アプリにブラウザからアクセスすると `403 Forbidden` | 予算 ¥100 キルスイッチが `allUsers` を削除したか、初回公開（6.2）が未実施です。GCP 請求コンソールで異常課金がないか確認したうえで、2.5 の 1 コマンド復旧（実課金停止の当月内なら予算見直し後）を実行してください。 |
