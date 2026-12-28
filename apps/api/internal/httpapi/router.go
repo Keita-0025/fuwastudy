@@ -78,6 +78,7 @@ func (s *Server) buildRouter() http.Handler {
 	r.Use(middleware.Timeout(30 * time.Second))
 
 	r.Get("/healthz", s.handleHealthz)
+	r.Get("/api/v1/health", s.handleHealthz)
 	r.Get("/content/audio/*", s.handleGetAudio)
 	r.Get("/api/v1/characters", s.handleGetCharacters)
 

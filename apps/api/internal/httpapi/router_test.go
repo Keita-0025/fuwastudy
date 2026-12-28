@@ -713,3 +713,32 @@ func TestAdventureMapTreeLockedRejectionAndBossUnlockHTTP(t *testing.T) {
 		t.Fatalf("expected 200 for unlocked math-u2 practice, got %d body=%s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestHealthEndpoints(t *testing.T) {
+	srv, _ := newTestServer(t)
+
+	for _, path := range []string{"/api/v1/health", "/healthz"} {
+		t.Run(path, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("GET %s status = %d, want 200 (body=%s)", path, rec.Code, rec.Body.String())
+			}
+			var got map[string]string
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatalf("GET %s unmarshal response: %v (body=%s)", path, err, rec.Body.String())
+			}
+			want := map[string]string{
+				"status":       "ok",
+				"storage_mode": "local",
+				"db_mode":      "memory",
+				"line_mode":    "preview_stub",
+			}
+			for key, wantVal := range want {
+				if got[key] != wantVal {
+					t.Fatalf("GET %s %s = %q, want %q (full=%v)", path, key, got[key], wantVal, got)
+				}
+			}
+		})
+	}
+}
