@@ -14,6 +14,11 @@ import {
 } from '../domain/pdcaSession';
 import { apiClient } from '../lib/apiClient';
 import { playSparkleChime, speakQuestion, stopSpeaking } from '../lib/audio';
+import {
+  loadAudioPreferences,
+  subscribeAudioPreferences,
+  updateAudioPreferences,
+} from '../lib/audioPreferences';
 import { enqueueAttempt, flushAttemptQueue } from '../lib/offlineQueue';
 import { THEME_PALETTES } from '../lib/themes';
 import type {
@@ -51,6 +56,9 @@ interface PlaySessionProps {
   catalog: GachaItem[];
   dailyPracticeStonesEarned?: number;
   dailyPracticeStonesLimit?: number;
+  bgmEnabled?: boolean;
+  onToggleBgm?: () => void;
+  onQuestionAudioOffChange?: (audioOff: boolean) => void;
   onFinish: (summary: {
     stonesEarned: number;
     retreated: boolean;
@@ -167,12 +175,12 @@ function EmptySessionCard({ bgGradient, onExit }: { bgGradient: string; onExit: 
 function QuestionOptionsGrid({
   question,
   isTransitioning,
-  voicePitch,
+  sessionMode,
   onSelectOption,
 }: {
   question: QuestionItem;
   isTransitioning: boolean;
-  voicePitch: number;
+  sessionMode: SessionMode;
   onSelectOption: (optionId: string) => void;
 }) {
   const isPictureOnlyChoice = question.format === 'sentence_picture';
@@ -209,9 +217,9 @@ function QuestionOptionsGrid({
               aria-label={`${opt.label}をよみあげる`}
               onClick={() =>
                 void speakQuestion({
-                  text: opt.speak_text || opt.label,
+                  text: opt.speak_text?.trim() || opt.label,
                   lang: 'ja-JP',
-                  pitch: voicePitch,
+                  sessionMode,
                 })
               }
               className="absolute top-2 right-2 w-8 h-8 rounded-full bg-sky-100 text-sky-700 text-sm font-bold shadow-sm cursor-pointer"
@@ -240,7 +248,7 @@ function QuestionVisual({ question }: { question: QuestionItem }) {
 function QuestionCard({
   question,
   index,
-  voicePitch,
+  sessionMode,
   guideMode,
   hwSubmitting,
   hwFeedback,
@@ -250,7 +258,7 @@ function QuestionCard({
 }: {
   question: QuestionItem;
   index: number;
-  voicePitch: number;
+  sessionMode: SessionMode;
   guideMode: HandwritingGuideMode;
   hwSubmitting: boolean;
   hwFeedback: string;
@@ -269,8 +277,7 @@ function QuestionCard({
       <AudioControls
         text={question.speak_text}
         lang={question.speak_lang}
-        audioUrl={question.audio_url}
-        pitch={voicePitch}
+        sessionMode={sessionMode}
         disabled={isQuestionAudioDisabled(question)}
       />
 
@@ -293,7 +300,7 @@ function QuestionCard({
         <QuestionOptionsGrid
           question={question}
           isTransitioning={isTransitioning}
-          voicePitch={voicePitch}
+          sessionMode={sessionMode}
           onSelectOption={onSelectOption}
         />
       )}
@@ -310,11 +317,15 @@ export function PlaySession({
   catalog,
   dailyPracticeStonesEarned = 0,
   dailyPracticeStonesLimit = 15,
+  bgmEnabled,
+  onToggleBgm,
+  onQuestionAudioOffChange,
   onFinish,
   onExit,
 }: PlaySessionProps) {
   const palette = THEME_PALETTES[themeId];
   const [index, setIndex] = useState(0);
+  const [localBgmEnabled, setLocalBgmEnabled] = useState(() => loadAudioPreferences().bgmEnabled);
   const [mood, setMood] = useState<'idle' | 'happy' | 'cheer' | 'thinking'>('cheer');
   const [banner, setBanner] = useState('');
   const [inDiscovery, setInDiscovery] = useState(() =>
@@ -338,9 +349,24 @@ export function PlaySession({
   const transitionTimerRef = useRef<number | null>(null);
 
   const currentQ = session.questions[index];
+  const effectiveBgmEnabled = bgmEnabled ?? localBgmEnabled;
+
+  const handleToggleBgm = () => {
+    playSparkleChime('tap');
+    if (onToggleBgm) {
+      onToggleBgm();
+      return;
+    }
+    const next = updateAudioPreferences({ bgmEnabled: !effectiveBgmEnabled });
+    setLocalBgmEnabled(next.bgmEnabled);
+  };
 
   useEffect(() => {
+    const unsub = subscribeAudioPreferences((prefs) => {
+      setLocalBgmEnabled(prefs.bgmEnabled);
+    });
     return () => {
+      unsub();
       if (transitionTimerRef.current !== null) {
         window.clearTimeout(transitionTimerRef.current);
       }
@@ -349,20 +375,31 @@ export function PlaySession({
   }, []);
 
   useEffect(() => {
+    const silentReadingNow = Boolean(
+      currentQ && !completed && !retreated && !inDiscovery && isQuestionAudioDisabled(currentQ),
+    );
+    onQuestionAudioOffChange?.(silentReadingNow);
+    return () => {
+      onQuestionAudioOffChange?.(false);
+    };
+  }, [currentQ, completed, retreated, inDiscovery, onQuestionAudioOffChange]);
+
+  useEffect(() => {
     if (!currentQ || completed || retreated || inDiscovery) return;
     questionStartRef.current = Date.now();
     setBanner('');
     setHwFeedback('');
-    if (!isQuestionAudioDisabled(currentQ)) {
+    if (isQuestionAudioDisabled(currentQ)) {
+      stopSpeaking();
+    } else {
       void speakQuestion({
         text: currentQ.speak_text,
         lang: currentQ.speak_lang,
-        audioUrl: currentQ.audio_url,
-        pitch: palette.voicePitch,
+        sessionMode: session.mode,
       });
     }
     return () => stopSpeaking();
-  }, [currentQ, completed, retreated, inDiscovery, palette.voicePitch]);
+  }, [currentQ, completed, retreated, inDiscovery, session.mode]);
 
   const applyBatchResponse = (res: Awaited<ReturnType<typeof apiClient.submitAttemptBatch>>) => {
     if (res.total_stones_awarded > 0) {
@@ -612,8 +649,21 @@ export function PlaySession({
         <div className="px-4 py-1.5 rounded-full bg-white/90 text-slate-800 font-extrabold text-xs sm:text-sm shadow">
           {getSessionModeLabel(session.mode)}
         </div>
-        <div className="px-3.5 py-1.5 rounded-full bg-amber-400 text-white font-black text-sm shadow">
-          {index + 1} / {session.questions.length}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={effectiveBgmEnabled}
+            aria-label={effectiveBgmEnabled ? 'BGMをオフにする' : 'BGMをオンにする'}
+            onClick={handleToggleBgm}
+            className={`fuwa-btn px-3 py-1.5 rounded-full font-extrabold text-xs sm:text-sm shadow cursor-pointer ${
+              effectiveBgmEnabled ? 'bg-white/95 text-violet-600' : 'bg-slate-200/90 text-slate-500'
+            }`}
+          >
+            {effectiveBgmEnabled ? '🎵 BGM' : '🔇 BGM'}
+          </button>
+          <div className="px-3.5 py-1.5 rounded-full bg-amber-400 text-white font-black text-sm shadow">
+            {index + 1} / {session.questions.length}
+          </div>
         </div>
       </div>
 
@@ -643,7 +693,7 @@ export function PlaySession({
             key={`disc-${currentQ.id}`}
             config={currentQ.discovery}
             difficultyTag={currentQ.difficulty_tag}
-            voicePitch={palette.voicePitch}
+            sessionMode={session.mode}
             onComplete={() => {
               setInDiscovery(false);
               setDiscoveryDoneForQ(true);
@@ -655,7 +705,7 @@ export function PlaySession({
           <QuestionCard
             question={currentQ}
             index={index}
-            voicePitch={palette.voicePitch}
+            sessionMode={session.mode}
             guideMode={handwritingGuideMode}
             hwSubmitting={hwSubmitting}
             hwFeedback={hwFeedback}

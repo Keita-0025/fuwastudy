@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { AudioPreferences } from '../domain/audioVoice';
 import { findActiveChild } from '../domain/childProfiles';
 import { apiClient } from '../lib/apiClient';
 import {
@@ -30,6 +31,8 @@ interface ParentDashboardProps {
   reward: RewardState;
   initialTickets: RealRewardTicket[];
   localAssets: LocalCustomAsset[];
+  audioPrefs?: AudioPreferences;
+  onUpdateAudioPrefs?: (patch: Partial<AudioPreferences>) => void;
   onLocalAssetsChange: (assets: LocalCustomAsset[]) => void;
   onSwitchChild: (childId: string) => Promise<void>;
   onCreateChild: (name: string, themeId: ThemeId) => Promise<void>;
@@ -46,6 +49,8 @@ export function ParentDashboard({
   reward,
   initialTickets,
   localAssets,
+  audioPrefs,
+  onUpdateAudioPrefs,
   onLocalAssetsChange,
   onSwitchChild,
   onCreateChild,
@@ -276,7 +281,7 @@ export function ParentDashboard({
               ['analytics', '📊 3層分析＆ボトルネック'],
               ['handwriting', '✍️ 手書きギャラリー'],
               ['line', '💬 家族LINEレポート'],
-              ['settings', '⚙️ ご褒美＆端末内カスタムキャラ'],
+              ['settings', '⚙️ ご褒美・こえ・端末内キャラ'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -346,6 +351,8 @@ export function ParentDashboard({
             assetKind={assetKind}
             assetName={assetName}
             localAssets={localAssets}
+            audioPrefs={audioPrefs}
+            onUpdateAudioPrefs={onUpdateAudioPrefs}
             onNewTicketTitleChange={setNewTicketTitle}
             onNewTicketCrownsChange={setNewTicketCrowns}
             onAddTicket={handleAddTicket}

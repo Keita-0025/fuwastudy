@@ -12,7 +12,6 @@ export interface ThemePalette {
   accentSoft: string;
   badgeBg: string;
   ring: string;
-  voicePitch: number;
 }
 
 export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
@@ -28,7 +27,6 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     accentSoft: '#e0f2fe',
     badgeBg: 'bg-sky-500 text-white',
     ring: 'ring-sky-300',
-    voicePitch: 1.25,
   },
   pink: {
     id: 'pink',
@@ -42,7 +40,6 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     accentSoft: '#ffe4e6',
     badgeBg: 'bg-pink-500 text-white',
     ring: 'ring-pink-300',
-    voicePitch: 1.32,
   },
   lavender: {
     id: 'lavender',
@@ -56,7 +53,6 @@ export const THEME_PALETTES: Record<ThemeId, ThemePalette> = {
     accentSoft: '#f3e8ff',
     badgeBg: 'bg-purple-500 text-white',
     ring: 'ring-purple-300',
-    voicePitch: 1.15,
   },
 };
 

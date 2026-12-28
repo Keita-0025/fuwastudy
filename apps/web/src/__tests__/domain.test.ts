@@ -9,6 +9,25 @@ import {
   summarizeSubjectAdventure,
 } from '../domain/adventureMap';
 import {
+  DEFAULT_AUDIO_PREFERENCES,
+  JAPANESE_VOICES,
+  computeAudioClipKey,
+  isBossAudioSession,
+  normalizeSpeakText,
+  parseAudioManifest,
+  parseAudioPreferences,
+  resolveManifestAudioUrl,
+  resolveVoicePriority,
+  serializeAudioPreferences,
+} from '../domain/audioVoice';
+import {
+  beatDurationSec,
+  computeTargetBgmGain,
+  getBgmScore,
+  resolveBgmScene,
+  shouldBgmPlay,
+} from '../domain/bgmScore';
+import {
   MAX_CHILD_NAME_LENGTH,
   findActiveChild,
   formatLearningDayRule,
@@ -679,5 +698,224 @@ describe('domain/adventureMap and silent audio guard', () => {
         { ...u2, order: 2, unlocked: true, boss_cleared: true, stage_status: 'mastered' },
       ]),
     ).toBe('math-u2');
+  });
+});
+
+describe('domain/audioVoice shared Go/TS vectors and voice routing', () => {
+  it('matches Go AudioClipKey shared vectors identically across whitespace and languages', () => {
+    const sharedVectors: Array<{
+      lang: 'ja-JP' | 'en-US';
+      text: string;
+      wantNorm: string;
+      wantKey: string;
+    }> = [
+      {
+        lang: 'ja-JP',
+        text: 'あ！ありの「あ」はどれかな？',
+        wantNorm: 'あ！ありの「あ」はどれかな？',
+        wantKey: '7c17ae7f876906d0',
+      },
+      {
+        lang: 'ja-JP',
+        text: '  あ！ あり　の 「あ」 は\tどれ かな？ \n',
+        wantNorm: 'あ！ありの「あ」はどれかな？',
+        wantKey: '7c17ae7f876906d0',
+      },
+      {
+        lang: 'ja-JP',
+        text: 'すごいよ！せいかい！',
+        wantNorm: 'すごいよ！せいかい！',
+        wantKey: '932907eddd917315',
+      },
+      {
+        lang: 'ja-JP',
+        text: 'あ！ありの「あ」はどれかな？ すごいよ！せいかい！',
+        wantNorm: 'あ！ありの「あ」はどれかな？すごいよ！せいかい！',
+        wantKey: 'c3ecfe26f5ac3cc2',
+      },
+      {
+        lang: 'en-US',
+        text: '  A!  Apple\tstarts　with  A!  ',
+        wantNorm: 'A! Apple starts with A!',
+        wantKey: '72fc3fc2e71a8e67',
+      },
+      {
+        lang: 'en-US',
+        text: 'Awesome! Great job!',
+        wantNorm: 'Awesome! Great job!',
+        wantKey: 'c2836d071d41c026',
+      },
+      {
+        lang: 'ja-JP',
+        text: '  \t\n　 ',
+        wantNorm: '',
+        wantKey: '',
+      },
+    ];
+
+    for (const v of sharedVectors) {
+      expect(normalizeSpeakText(v.lang, v.text)).toBe(v.wantNorm);
+      expect(computeAudioClipKey(v.lang, v.text)).toBe(v.wantKey);
+    }
+  });
+
+  it('resolves voice priorities and manifest URLs for practice and boss modes', () => {
+    expect(isBossAudioSession('practice')).toBe(false);
+    expect(isBossAudioSession('crown_test')).toBe(true);
+    expect(isBossAudioSession('revenge')).toBe(true);
+    expect(isBossAudioSession('surprise_mastery')).toBe(true);
+
+    expect(
+      resolveVoicePriority({
+        lang: 'ja-JP',
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'practice',
+      }),
+    ).toEqual(['hau', 'woman_clear']);
+
+    expect(
+      resolveVoicePriority({
+        lang: 'ja-JP',
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'crown_test',
+      }),
+    ).toEqual(['woman_clear', 'hau']);
+
+    expect(
+      resolveVoicePriority({
+        lang: 'ja-JP',
+        jaVoice: 'woman_clear',
+        bossClearVoice: true,
+        sessionMode: 'revenge',
+      }),
+    ).toEqual(['woman_clear']);
+
+    expect(
+      resolveVoicePriority({
+        lang: 'en-US',
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'practice',
+      }),
+    ).toEqual(['en_leda', 'en_clear']);
+
+    expect(
+      resolveVoicePriority({
+        lang: 'en-US',
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'surprise_mastery',
+      }),
+    ).toEqual(['en_clear', 'en_leda']);
+
+    const key = computeAudioClipKey('ja-JP', 'すごいよ！せいかい！');
+    const manifest = parseAudioManifest({
+      version: 1,
+      clips: {
+        hau: [key],
+        woman_clear: [key],
+      },
+    });
+    expect(
+      resolveManifestAudioUrl({
+        lang: 'ja-JP',
+        text: 'すごいよ！ せいかい！',
+        manifest,
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'crown_test',
+      }),
+    ).toBe(`/content/audio/woman_clear/${key}.mp3`);
+
+    expect(
+      resolveManifestAudioUrl({
+        lang: 'ja-JP',
+        text: 'すごいよ！ せいかい！',
+        manifest,
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'crown_test',
+        excludeUrls: new Set([`/content/audio/woman_clear/${key}.mp3`]),
+      }),
+    ).toBe(`/content/audio/hau/${key}.mp3`);
+
+    expect(
+      resolveManifestAudioUrl({
+        lang: 'ja-JP',
+        text: 'みとうろくのぶん',
+        manifest,
+        jaVoice: 'hau',
+        bossClearVoice: true,
+        sessionMode: 'practice',
+      }),
+    ).toBeNull();
+  });
+
+  it('parses preferences safely with defaults and keeps user-facing labels free of technical names', () => {
+    expect(parseAudioPreferences(null)).toEqual(DEFAULT_AUDIO_PREFERENCES);
+    expect(parseAudioPreferences('{invalid')).toEqual(DEFAULT_AUDIO_PREFERENCES);
+    expect(
+      parseAudioPreferences(JSON.stringify({ jaVoice: 'unknown', bossClearVoice: false })),
+    ).toEqual({
+      jaVoice: 'hau',
+      bossClearVoice: false,
+      bgmEnabled: true,
+    });
+
+    const roundTrip = parseAudioPreferences(
+      serializeAudioPreferences({ jaVoice: 'zundamon', bossClearVoice: false, bgmEnabled: false }),
+    );
+    expect(roundTrip).toEqual({ jaVoice: 'zundamon', bossClearVoice: false, bgmEnabled: false });
+
+    for (const v of JAPANESE_VOICES) {
+      const text = `${v.label} ${v.description}`;
+      expect(text).not.toMatch(/VOICEVOX|Google|Neural2|TTS|Chirp/i);
+    }
+  });
+});
+
+describe('domain/bgmScore scene routing, ducking, and playback rules', () => {
+  it('routes scenes, computes ducked gain, and enforces pause boundaries', () => {
+    expect(resolveBgmScene('home')).toBe('home');
+    expect(resolveBgmScene('gacha')).toBe('home');
+    expect(resolveBgmScene('letters')).toBe('home');
+    expect(resolveBgmScene('parent')).toBeNull();
+    expect(resolveBgmScene('play', 'practice')).toBe('practice');
+    expect(resolveBgmScene('play', 'crown_test')).toBe('boss');
+    expect(resolveBgmScene('play', 'revenge')).toBe('boss');
+    expect(resolveBgmScene('play', 'surprise_mastery')).toBe('boss');
+
+    expect(
+      shouldBgmPlay({ enabled: true, scene: 'home', audioOff: false, documentHidden: false }),
+    ).toBe(true);
+    expect(
+      shouldBgmPlay({ enabled: false, scene: 'home', audioOff: false, documentHidden: false }),
+    ).toBe(false);
+    expect(
+      shouldBgmPlay({ enabled: true, scene: null, audioOff: false, documentHidden: false }),
+    ).toBe(false);
+    expect(
+      shouldBgmPlay({ enabled: true, scene: 'practice', audioOff: true, documentHidden: false }),
+    ).toBe(false);
+    expect(
+      shouldBgmPlay({ enabled: true, scene: 'boss', audioOff: false, documentHidden: true }),
+    ).toBe(false);
+
+    expect(computeTargetBgmGain(0.05, 0.25, false)).toBeCloseTo(0.05, 6);
+    expect(computeTargetBgmGain(0.05, 0.25, true)).toBeCloseTo(0.0125, 6);
+    expect(beatDurationSec(120, 1)).toBeCloseTo(0.5, 6);
+    expect(beatDurationSec(0, 1)).toBe(0);
+
+    for (const scene of ['home', 'practice', 'boss'] as const) {
+      const score = getBgmScore(scene);
+      expect(score.bpm).toBeGreaterThan(0);
+      expect(score.melody.length).toBeGreaterThan(0);
+      expect(score.harmony.length).toBeGreaterThan(0);
+      const melodyBeats = score.melody.reduce((sum, n) => sum + n.durationBeats, 0);
+      const harmonyBeats = score.harmony.reduce((sum, n) => sum + n.durationBeats, 0);
+      expect(melodyBeats).toBeCloseTo(harmonyBeats, 6);
+    }
   });
 });
