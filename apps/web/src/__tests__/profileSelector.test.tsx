@@ -224,7 +224,7 @@ describe('ProfileSelector UX and parent PIN routing', () => {
     const { unmount } = render(<App />);
 
     await screen.findByRole('heading', { name: 'だれが つかう？' });
-    fireEvent.click(screen.getByRole('button', { name: /そうた/ }));
+    fireEvent.click(screen.getByRole('button', { name: /そうた.*こあくま/ }));
 
     await screen.findByText(/そうたの ふわスタおへや/);
     expect(switchSpy).toHaveBeenCalledWith(CHILD_2.id);
@@ -264,7 +264,7 @@ describe('ProfileSelector UX and parent PIN routing', () => {
     render(<App />);
 
     await screen.findByRole('heading', { name: 'だれが つかう？' });
-    fireEvent.click(screen.getByRole('button', { name: /そうた/ }));
+    fireEvent.click(screen.getByRole('button', { name: /そうた.*こあくま/ }));
 
     await screen.findByRole('alert');
     expect(screen.getByRole('alert').textContent).toContain('未送信の学習記録があります');
@@ -458,7 +458,7 @@ describe('ProfileSelector UX and parent PIN routing', () => {
     render(<App />);
 
     await screen.findByRole('heading', { name: 'だれが つかう？' });
-    fireEvent.click(screen.getByRole('button', { name: /そうた/ }));
+    fireEvent.click(screen.getByRole('button', { name: /そうた.*こあくま/ }));
     await screen.findByRole('alert');
 
     fireEvent.click(screen.getByRole('button', { name: /パパ・ママ（かんりがめん）/ }));
@@ -470,5 +470,148 @@ describe('ProfileSelector UX and parent PIN routing', () => {
     fireEvent.click(screen.getByRole('button', { name: /ご褒美＆端末内カスタムキャラ/ }));
     await screen.findByText(/そうたのえほん/);
     expect(screen.queryByText(/ひまりのアイス/)).toBeNull();
+  });
+
+  it('does not treat failed lockParentPin as locked and prevents entering ProfileSelector on failure', async () => {
+    vi.spyOn(apiClient, 'getSession').mockResolvedValue(
+      makeSession({ children: [CHILD_1, CHILD_2], parent_unlocked: true }),
+    );
+    vi.spyOn(apiClient, 'getCurriculumTree').mockResolvedValue(makeTree());
+    vi.spyOn(apiClient, 'getRewardState').mockResolvedValue(makeReward('sky'));
+    vi.spyOn(apiClient, 'lockParentPin').mockRejectedValue(new Error('サーバー再ロックエラー'));
+
+    render(<App />);
+
+    await screen.findByText('サーバー再ロックエラー');
+    expect(screen.queryByRole('heading', { name: 'だれが つかう？' })).toBeNull();
+  });
+
+  it('syncs server active_child_id even when tapping the locally active child card', async () => {
+    vi.spyOn(apiClient, 'getSession').mockResolvedValue(
+      makeSession({ children: [CHILD_1, CHILD_2], active_child_id: CHILD_1.id }),
+    );
+    vi.spyOn(apiClient, 'getCurriculumTree').mockResolvedValue(makeTree());
+    vi.spyOn(apiClient, 'getRewardState').mockResolvedValue(makeReward('sky'));
+    const switchSpy = vi
+      .spyOn(apiClient, 'switchActiveChild')
+      .mockResolvedValue(
+        makeSession({ children: [CHILD_1, CHILD_2], active_child_id: CHILD_1.id }),
+      );
+
+    render(<App />);
+
+    await screen.findByRole('heading', { name: 'だれが つかう？' });
+    fireEvent.click(screen.getByRole('button', { name: /ひまり.*そらいろ/ }));
+
+    await screen.findByText(/ひまりの ふわスタおへや/);
+    expect(switchSpy).toHaveBeenCalledWith(CHILD_1.id);
+  });
+
+  it('ignores stale theme response from previous child after switching to another child', async () => {
+    const deferredTheme: { resolve: ((r: RewardState) => void) | null } = { resolve: null };
+    vi.spyOn(apiClient, 'getSession').mockResolvedValue(
+      makeSession({ children: [CHILD_1, CHILD_2], active_child_id: CHILD_1.id }),
+    );
+    vi.spyOn(apiClient, 'getCurriculumTree').mockResolvedValue(makeTree());
+    let rewardCall = 0;
+    vi.spyOn(apiClient, 'getRewardState').mockImplementation(async () => {
+      rewardCall += 1;
+      if (rewardCall === 1) return { ...makeReward('sky'), stones: 60 };
+      return { ...makeReward('lavender'), stones: 120 };
+    });
+    vi.spyOn(apiClient, 'switchActiveChild').mockResolvedValue(
+      makeSession({
+        children: [CHILD_1, CHILD_2],
+        active_child_id: CHILD_2.id,
+        child_id: CHILD_2.id,
+        child_name: CHILD_2.name,
+      }),
+    );
+    vi.spyOn(apiClient, 'updateRewardProfile').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          deferredTheme.resolve = resolve;
+        }),
+    );
+
+    sessionStorage.setItem('fuwastudy_tab_selected_child_v1', CHILD_1.id);
+    render(<App />);
+
+    await screen.findByText(/ひまりの ふわスタおへや/);
+    fireEvent.click(screen.getByRole('button', { name: 'いちごミルク' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /ひまりのプロフィールをきりかえる/ }));
+    await screen.findByRole('heading', { name: 'だれが つかう？' });
+    fireEvent.click(screen.getByRole('button', { name: /そうた.*こあくま/ }));
+    await screen.findByText(/そうたの ふわスタおへや/);
+    expect(screen.getByText('120')).toBeTruthy();
+
+    deferredTheme.resolve?.({ ...makeReward('pink'), stones: 777 });
+    await waitFor(() => {
+      expect(screen.getByText('120')).toBeTruthy();
+    });
+    expect(screen.queryByText('777')).toBeNull();
+  });
+
+  it('re-locks server session when loadActiveChildData fails after verifyParentPin succeeds', async () => {
+    let rewardCall = 0;
+    vi.spyOn(apiClient, 'getSession').mockResolvedValue(
+      makeSession({ children: [CHILD_1, CHILD_2], active_child_id: CHILD_1.id }),
+    );
+    vi.spyOn(apiClient, 'getCurriculumTree').mockResolvedValue(makeTree());
+    vi.spyOn(apiClient, 'getRewardState').mockImplementation(async () => {
+      rewardCall += 1;
+      if (rewardCall === 1) return makeReward('sky');
+      throw new Error('データ取得失敗');
+    });
+    vi.spyOn(apiClient, 'switchActiveChild').mockResolvedValue(
+      makeSession({
+        children: [CHILD_1, CHILD_2],
+        active_child_id: CHILD_2.id,
+        child_id: CHILD_2.id,
+        child_name: CHILD_2.name,
+      }),
+    );
+    vi.spyOn(apiClient, 'verifyParentPin').mockResolvedValue(
+      makeSession({
+        children: [CHILD_1, CHILD_2],
+        active_child_id: CHILD_2.id,
+        child_id: CHILD_2.id,
+        child_name: CHILD_2.name,
+        parent_unlocked: true,
+      }),
+    );
+    const lockSpy = vi.spyOn(apiClient, 'lockParentPin').mockResolvedValue(undefined);
+
+    render(<App />);
+
+    await screen.findByRole('heading', { name: 'だれが つかう？' });
+    fireEvent.click(screen.getByRole('button', { name: /そうた.*こあくま/ }));
+    await screen.findByRole('alert');
+
+    fireEvent.click(screen.getByRole('button', { name: /パパ・ママ（かんりがめん）/ }));
+    const pinInput = await screen.findByPlaceholderText('親PINを入力');
+    fireEvent.change(pinInput, { target: { value: '1234' } });
+    fireEvent.click(screen.getByRole('button', { name: '親ダッシュボードを開く' }));
+
+    await screen.findByText('データ取得失敗');
+    expect(lockSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/パパ・ママ専用 3層顕微鏡ダッシュボード/)).toBeNull();
+  });
+
+  it('shows 4-8 digit PIN badge and provides audio name readout button without selecting child', () => {
+    const onSelectChild = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProfileSelector
+        childrenList={[CHILD_1, { ...CHILD_2, theme_id: 'sky', name: 'ゆうと' }]}
+        onSelectChild={onSelectChild}
+        onOpenParentDashboard={vi.fn()}
+        onRequestAddChild={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('PIN 4〜8けた')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'ゆうとの なまえを きく' }));
+    expect(onSelectChild).not.toHaveBeenCalled();
   });
 });

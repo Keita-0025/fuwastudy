@@ -101,7 +101,7 @@ async function prepareInitialEntryState(
   }
   let finalSess = sess;
   if (decision.view !== 'parent' && sess.parent_unlocked) {
-    await apiClient.lockParentPin().catch(() => undefined);
+    await apiClient.lockParentPin();
     finalSess = { ...sess, parent_unlocked: false };
   }
   return {
@@ -161,6 +161,10 @@ export function App() {
     new URLSearchParams(window.location.search).get('parent') === '1',
   );
 
+  const isCurrentChildRequest = useCallback((targetChildId: string, epoch: number) => {
+    return epoch === requestEpochRef.current && loadedChildIdRef.current === targetChildId;
+  }, []);
+
   const scheduleFirstSubjectPrefetch = useCallback(
     (activeChildId: string, nextTree: CurriculumTree, epoch: number) => {
       const firstSub = nextTree.subjects.find((s) => s.enabled);
@@ -183,7 +187,7 @@ export function App() {
 
   const ensureParentLocked = useCallback(async (isUnlocked: boolean) => {
     if (!isUnlocked) return;
-    await apiClient.lockParentPin().catch(() => undefined);
+    await apiClient.lockParentPin();
     setSession((prev) => (prev ? { ...prev, parent_unlocked: false } : prev));
   }, []);
 
@@ -286,7 +290,8 @@ export function App() {
 
   const handleStartSubject = async (subjectId: string, mode: SessionMode, unitId?: string) => {
     await safeRun(async () => {
-      const childKey = session?.active_child_id || session?.child_id || '';
+      const childKey = getActiveChildId(session);
+      const epoch = requestEpochRef.current;
       const cacheKey = `${childKey}:${subjectId}:${mode}:${unitId ?? ''}`;
       const cached = prefetchCacheRef.current.get(cacheKey);
       if (cached) {
@@ -296,31 +301,37 @@ export function App() {
         return;
       }
       const playData = await apiClient.startSession(subjectId, mode, unitId);
+      if (!isCurrentChildRequest(childKey, epoch)) return;
       setActivePlay(playData);
       setView('play');
     });
   };
 
   const handleSelectTheme = async (themeId: ThemeId) => {
+    const targetChildId = getActiveChildId(session);
+    const epoch = requestEpochRef.current;
     await safeRun(async () => {
       const updated = await apiClient.updateRewardProfile({ theme_id: themeId });
-      setReward(updated);
       setSession((prev) => {
         if (!prev) return prev;
-        const activeId = prev.active_child_id || prev.child_id;
         return {
           ...prev,
           children: (prev.children ?? []).map((child) =>
-            child.id === activeId ? { ...child, theme_id: themeId } : child,
+            child.id === targetChildId ? { ...child, theme_id: themeId } : child,
           ),
         };
       });
+      if (!isCurrentChildRequest(targetChildId, epoch)) return;
+      setReward(updated);
     });
   };
 
   const handleClaimLoginBonus = async () => {
+    const targetChildId = getActiveChildId(session);
+    const epoch = requestEpochRef.current;
     await safeRun(async () => {
       const res = await apiClient.claimLoginBonus();
+      if (!isCurrentChildRequest(targetChildId, epoch)) return;
       setReward(res.state);
       if (!res.already_claimed) {
         setLoginBonusBanner(res);
@@ -330,25 +341,34 @@ export function App() {
 
   const handleToggleAccessory = async (itemId: string) => {
     if (!reward) return;
+    const targetChildId = getActiveChildId(session);
+    const epoch = requestEpochRef.current;
     await safeRun(async () => {
       const next = toggleIdInList(reward.equipped_accessories, itemId);
       const updated = await apiClient.updateRewardProfile({ equipped_accessories: next });
+      if (!isCurrentChildRequest(targetChildId, epoch)) return;
       setReward(updated);
     });
   };
 
   const handleToggleFurniture = async (itemId: string) => {
     if (!reward) return;
+    const targetChildId = getActiveChildId(session);
+    const epoch = requestEpochRef.current;
     await safeRun(async () => {
       const next = toggleIdInList(reward.room_furniture, itemId);
       const updated = await apiClient.updateRewardProfile({ room_furniture: next });
+      if (!isCurrentChildRequest(targetChildId, epoch)) return;
       setReward(updated);
     });
   };
 
   const handleSaveStickers = async (placements: StickerPlacement[]) => {
+    const targetChildId = getActiveChildId(session);
+    const epoch = requestEpochRef.current;
     await safeRun(async () => {
       const updated = await apiClient.saveStickers(placements);
+      if (!isCurrentChildRequest(targetChildId, epoch)) return;
       setReward(updated);
     });
   };
@@ -371,7 +391,7 @@ export function App() {
     const epoch = ++requestEpochRef.current;
     prefetchCacheRef.current.clear();
     const nextSess = await apiClient.switchActiveChild(childId);
-    const nextActiveId = nextSess.active_child_id || nextSess.child_id;
+    const nextActiveId = getActiveChildId(nextSess);
     try {
       const committed = await loadActiveChildData(nextActiveId, epoch);
       if (!committed) return false;
@@ -392,22 +412,25 @@ export function App() {
 
   const handleSelectProfileChild = async (childId: string) => {
     if (switchingChildRef.current || !session) return;
-    const activeId = getActiveChildId(session);
-    if (childId === activeId && tree && reward && loadedChildIdRef.current === childId) {
-      writeTabSelectedChildId(childId);
-      scheduleFirstSubjectPrefetch(childId, tree, requestEpochRef.current);
-      setView('home');
-      return;
-    }
     switchingChildRef.current = true;
     try {
-      let committed = false;
-      if (childId === activeId) {
+      const canReuseLoaded =
+        childId === getActiveChildId(session) &&
+        loadedChildIdRef.current === childId &&
+        Boolean(tree) &&
+        Boolean(reward);
+      if (canReuseLoaded && tree) {
+        await ensureOfflineQueueFlushed();
         const epoch = ++requestEpochRef.current;
-        committed = await loadActiveChildData(childId, epoch);
-      } else {
-        committed = await handleSwitchChild(childId);
+        const nextSess = await apiClient.switchActiveChild(childId);
+        if (epoch !== requestEpochRef.current) return;
+        setSession(nextSess);
+        writeTabSelectedChildId(childId);
+        scheduleFirstSubjectPrefetch(childId, tree, epoch);
+        setView('home');
+        return;
       }
+      const committed = await handleSwitchChild(childId);
       if (!committed) return;
       writeTabSelectedChildId(childId);
       setView('home');
@@ -417,9 +440,12 @@ export function App() {
   };
 
   const handleOpenProfileSelector = async () => {
-    clearTabSelectedChildId();
-    await ensureParentLocked(Boolean(session?.parent_unlocked));
-    setView('profile_select');
+    await safeRun(async () => {
+      requestEpochRef.current += 1;
+      await ensureParentLocked(Boolean(session?.parent_unlocked));
+      clearTabSelectedChildId();
+      setView('profile_select');
+    });
   };
 
   const handleRequestParentFromProfileSelector = async (intent: ParentGateIntent) => {
@@ -434,11 +460,51 @@ export function App() {
   };
 
   const handleExitParent = async () => {
-    await apiClient.lockParentPin().catch(() => undefined);
-    clearTabSelectedChildId();
-    setAutoFocusAddChild(false);
-    setSession((prev) => (prev ? { ...prev, parent_unlocked: false } : prev));
-    setView('profile_select');
+    await safeRun(async () => {
+      await apiClient.lockParentPin();
+      requestEpochRef.current += 1;
+      clearTabSelectedChildId();
+      setAutoFocusAddChild(false);
+      setSession((prev) => (prev ? { ...prev, parent_unlocked: false } : prev));
+      setView('profile_select');
+    });
+  };
+
+  const relockAfterPinLoadFailure = async (unlockedSess: AuthSession) => {
+    try {
+      await apiClient.lockParentPin();
+      setSession({ ...unlockedSess, parent_unlocked: false });
+    } catch {
+      setSession(unlockedSess);
+      throw new Error(
+        'データの読み込みと親PINの再ロックに失敗しました。通信を確認してやり直してください',
+      );
+    }
+  };
+
+  const handleVerifyParentPin = async (pin: string) => {
+    const nextSess = await apiClient.verifyParentPin(pin);
+    const nextActiveId = getActiveChildId(nextSess);
+    if (loadedChildIdRef.current !== nextActiveId || !tree || !reward) {
+      let committed = false;
+      try {
+        committed = await loadActiveChildData(nextActiveId, ++requestEpochRef.current);
+      } catch (loadErr) {
+        await relockAfterPinLoadFailure(nextSess);
+        throw loadErr;
+      }
+      if (!committed) {
+        await relockAfterPinLoadFailure(nextSess);
+        return;
+      }
+    }
+    const shouldFocusAdd = parentGateIntent === 'add_child';
+    parentDirectLinkRef.current = false;
+    setSession(nextSess);
+    setParentGateIntent('dashboard');
+    setAutoFocusAddChild(shouldFocusAdd);
+    setShowParentGate(false);
+    setView('parent');
   };
 
   const handleClosePlaySession = (milestoneAwards?: MilestoneAward[]) => {
@@ -526,13 +592,21 @@ export function App() {
           customMascotUrl={activeCustomMascot?.dataUrl}
           customMascotName={activeCustomMascot?.name}
           onPullGacha={async (useTicket) => {
+            const targetChildId = activeChildId;
+            const epoch = requestEpochRef.current;
             const res = await apiClient.pullGacha(useTicket);
-            setReward(res.state);
+            if (isCurrentChildRequest(targetChildId, epoch)) {
+              setReward(res.state);
+            }
             return res;
           }}
           onExchangeShard={async (itemId) => {
+            const targetChildId = activeChildId;
+            const epoch = requestEpochRef.current;
             const st = await apiClient.exchangeShard(itemId);
-            setReward(st);
+            if (isCurrentChildRequest(targetChildId, epoch)) {
+              setReward(st);
+            }
           }}
           onToggleAccessory={handleToggleAccessory}
           onToggleFurniture={handleToggleFurniture}
@@ -549,8 +623,12 @@ export function App() {
         <SecretLetters
           reward={reward}
           onMarkRead={async (letterId) => {
+            const targetChildId = activeChildId;
+            const epoch = requestEpochRef.current;
             const st = await apiClient.markLetterRead(letterId);
-            setReward(st);
+            if (isCurrentChildRequest(targetChildId, epoch)) {
+              setReward(st);
+            }
           }}
           onBack={() => setView('home')}
         />
@@ -591,22 +669,7 @@ export function App() {
             setSession(nextSess);
             await refreshCoreData({ resolveEntry: true });
           }}
-          onVerifyPin={async (pin) => {
-            const nextSess = await apiClient.verifyParentPin(pin);
-            const nextActiveId = getActiveChildId(nextSess);
-            if (loadedChildIdRef.current !== nextActiveId || !tree || !reward) {
-              const epoch = ++requestEpochRef.current;
-              const committed = await loadActiveChildData(nextActiveId, epoch);
-              if (!committed) return;
-            }
-            const shouldFocusAdd = parentGateIntent === 'add_child';
-            parentDirectLinkRef.current = false;
-            setSession(nextSess);
-            setParentGateIntent('dashboard');
-            setAutoFocusAddChild(shouldFocusAdd);
-            setShowParentGate(false);
-            setView('parent');
-          }}
+          onVerifyPin={handleVerifyParentPin}
           onClose={() => {
             if (session.authenticated) {
               parentDirectLinkRef.current = false;

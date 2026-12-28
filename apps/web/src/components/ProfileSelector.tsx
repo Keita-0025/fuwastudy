@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { canAddMoreChildren } from '../domain/childProfiles';
-import { playSparkleChime } from '../lib/audio';
+import { playSparkleChime, speakQuestion } from '../lib/audio';
 import { THEME_PALETTES } from '../lib/themes';
 import type { ChildProfile } from '../types/api';
 
@@ -83,7 +83,7 @@ export function ProfileSelector({
             だれが つかう？
           </h1>
           <p className="text-sm sm:text-base font-extrabold text-slate-600">
-            じぶんの キャラを タップしてね
+            じぶんの キャラを タップしてね（🔊で なまえが きけるよ）
           </p>
         </header>
 
@@ -104,35 +104,52 @@ export function ProfileSelector({
             const palette = THEME_PALETTES[child.theme_id] ?? THEME_PALETTES.sky;
             const isPending = pendingChildId === child.id;
             return (
-              <motion.button
-                key={child.id}
-                type="button"
-                disabled={busy}
-                whileTap={busy ? undefined : { scale: 0.96 }}
-                onClick={() => void handleSelect(child.id)}
-                className="fuwa-glass fuwa-btn rounded-[1.75rem] p-4 sm:p-6 flex flex-col items-center gap-2.5 sm:gap-3 text-center cursor-pointer min-w-0 disabled:opacity-65 disabled:cursor-wait"
-              >
-                <div
-                  className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-white shadow-lg ring-4 ${palette.ring} shrink-0`}
+              <div key={child.id} className="relative min-w-0">
+                <motion.button
+                  type="button"
+                  disabled={busy}
+                  whileTap={busy ? undefined : { scale: 0.96 }}
+                  onClick={() => void handleSelect(child.id)}
+                  className="fuwa-glass fuwa-btn w-full rounded-[1.75rem] p-4 sm:p-6 flex flex-col items-center gap-2.5 sm:gap-3 text-center cursor-pointer min-w-0 disabled:opacity-65 disabled:cursor-wait"
                 >
-                  <img
-                    src={palette.mascotImage}
-                    alt={`${child.name}（${palette.mascotName}）`}
-                    className="w-full h-full object-cover rounded-full"
-                  />
-                </div>
-                <span className="text-lg sm:text-xl font-black text-slate-800 max-w-full truncate">
-                  {child.name}
-                </span>
-                <span
-                  className={`px-3 py-0.5 rounded-full text-xs font-extrabold shadow-sm ${palette.badgeBg}`}
+                  <div
+                    className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-white shadow-lg ring-4 ${palette.ring} shrink-0`}
+                  >
+                    <img
+                      src={palette.mascotImage}
+                      alt={`${child.name}（${palette.mascotName}）`}
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  </div>
+                  <span className="text-lg sm:text-xl font-black text-slate-800 max-w-full truncate">
+                    {child.name}
+                  </span>
+                  <span
+                    className={`px-3 py-0.5 rounded-full text-xs font-extrabold shadow-sm ${palette.badgeBg}`}
+                  >
+                    {palette.name}
+                  </span>
+                  {isPending && (
+                    <span className="text-xs font-extrabold text-purple-600">じゅんびちゅう…</span>
+                  )}
+                </motion.button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-label={`${child.name}の なまえを きく`}
+                  title={`${child.name}の なまえを きく`}
+                  onClick={() => {
+                    void speakQuestion({
+                      text: `${child.name}の おへや`,
+                      lang: 'ja-JP',
+                      pitch: palette.voicePitch,
+                    });
+                  }}
+                  className="fuwa-btn absolute top-2.5 right-2.5 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 border border-slate-200 shadow-sm flex items-center justify-center text-sm sm:text-base cursor-pointer disabled:opacity-50"
                 >
-                  {palette.name}
-                </span>
-                {isPending && (
-                  <span className="text-xs font-extrabold text-purple-600">じゅんびちゅう…</span>
-                )}
-              </motion.button>
+                  🔊
+                </button>
+              </div>
             );
           })}
         </section>
@@ -151,7 +168,7 @@ export function ProfileSelector({
               type="button"
               disabled={busy}
               onClick={() => void handleParentAction(onOpenParentDashboard)}
-              className="fuwa-btn w-full rounded-2xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-800 text-white px-4 sm:px-5 py-3.5 sm:py-4 shadow-lg border border-indigo-400/30 flex items-center justify-between gap-2.5 sm:gap-3 cursor-pointer disabled:opacity-60"
+              className="fuwa-btn w-full rounded-2xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-800 text-white px-4 sm:px-5 py-3.5 sm:py-4 shadow-lg border border-indigo-400/30 flex items-center justify-between gap-2 sm:gap-3 cursor-pointer disabled:opacity-60"
             >
               <div className="flex items-center gap-2.5 sm:gap-3 text-left min-w-0">
                 <span
@@ -172,8 +189,8 @@ export function ProfileSelector({
                   </div>
                 </div>
               </div>
-              <span className="shrink-0 px-2.5 sm:px-3 py-1 rounded-full bg-indigo-500/40 border border-indigo-300/40 text-xs font-black text-indigo-100">
-                PIN 4けた
+              <span className="shrink-0 px-2.5 sm:px-3 py-1 rounded-full bg-indigo-500/40 border border-indigo-300/40 text-[11px] sm:text-xs font-black text-indigo-100 whitespace-nowrap">
+                PIN 4〜8けた
               </span>
             </button>
 
