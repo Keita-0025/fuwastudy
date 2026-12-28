@@ -1,6 +1,12 @@
 import { motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  type AudioPreferences,
+  JAPANESE_VOICES,
+  type JapaneseVoiceId,
+  VOICEVOX_CREDIT,
+} from '../domain/audioVoice';
+import {
   computeDaysUntilWeeklyBonus,
   computeLearningMilestoneSummary,
   computeNextTotalLoginMilestone,
@@ -9,7 +15,12 @@ import {
   countUnreadLetters,
   getHomeMascotSpeech,
 } from '../domain/rewardsAndHome';
-import { playSparkleChime } from '../lib/audio';
+import { playSparkleChime, speakVoicePreview, stopSpeaking } from '../lib/audio';
+import {
+  loadAudioPreferences,
+  subscribeAudioPreferences,
+  updateAudioPreferences,
+} from '../lib/audioPreferences';
 import { THEME_LIST, THEME_PALETTES } from '../lib/themes';
 import type {
   CurriculumTree,
@@ -33,6 +44,9 @@ interface HomeRoomProps {
   onDismissBanner?: () => void;
   customMascotUrl?: string | null;
   customMascotName?: string | null;
+  audioPrefs?: AudioPreferences;
+  onSelectVoice?: (voice: JapaneseVoiceId) => void;
+  onToggleBgm?: () => void;
   onSelectTheme: (theme: ThemeId) => void;
   onClaimLoginBonus: () => void;
   onStartSubject: (subjectId: string, mode: SessionMode, unitId?: string) => void;
@@ -70,6 +84,70 @@ function RealTicketsSection({ tickets }: { tickets: RealRewardTicket[] }) {
   );
 }
 
+function HomeAudioBar({
+  prefs,
+  onSelectVoice,
+  onToggleBgm,
+}: {
+  prefs: AudioPreferences;
+  onSelectVoice: (voice: JapaneseVoiceId) => void;
+  onToggleBgm: () => void;
+}) {
+  return (
+    <div className="rounded-2xl bg-white/80 border border-white px-3.5 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs font-black text-slate-700 mr-1">🎤 こえ</span>
+        {JAPANESE_VOICES.map((voice) => {
+          const active = prefs.jaVoice === voice.id;
+          return (
+            <button
+              key={voice.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                playSparkleChime('tap');
+                onSelectVoice(voice.id);
+              }}
+              className={`fuwa-btn px-2.5 py-1 rounded-full text-xs font-extrabold border transition cursor-pointer ${
+                active
+                  ? 'bg-pink-500 text-white border-pink-500 shadow-sm'
+                  : 'bg-white text-slate-700 border-pink-100 hover:border-pink-300'
+              }`}
+            >
+              {voice.emoji} {voice.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => void speakVoicePreview(prefs.jaVoice)}
+          className="fuwa-btn px-3 py-1 rounded-full text-xs font-black bg-sky-500 text-white shadow-sm cursor-pointer"
+        >
+          🔊 ためしぎき
+        </button>
+        <button
+          type="button"
+          aria-pressed={prefs.bgmEnabled}
+          onClick={() => {
+            playSparkleChime('tap');
+            onToggleBgm();
+          }}
+          className={`fuwa-btn px-3 py-1 rounded-full text-xs font-black border cursor-pointer ${
+            prefs.bgmEnabled
+              ? 'bg-violet-500 text-white border-violet-500 shadow-sm'
+              : 'bg-slate-100 text-slate-600 border-slate-200'
+          }`}
+        >
+          {prefs.bgmEnabled ? '🎵 BGM ON' : '🔇 BGM OFF'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function HomeRoom({
   childName,
   reward,
@@ -79,6 +157,9 @@ export function HomeRoom({
   onDismissBanner,
   customMascotUrl,
   customMascotName,
+  audioPrefs,
+  onSelectVoice,
+  onToggleBgm,
   onSelectTheme,
   onClaimLoginBonus,
   onStartSubject,
@@ -87,8 +168,27 @@ export function HomeRoom({
 }: HomeRoomProps) {
   const palette = THEME_PALETTES[reward.theme_id];
   const [holdPct, setHoldPct] = useState(0);
+  const [localAudioPrefs, setLocalAudioPrefs] = useState<AudioPreferences>(() =>
+    loadAudioPreferences(),
+  );
   const holdTimerRef = useRef<number | null>(null);
   const holdStartRef = useRef<number>(0);
+
+  const effectiveAudioPrefs = audioPrefs ?? localAudioPrefs;
+  const handleSelectVoice = (voice: JapaneseVoiceId) => {
+    if (onSelectVoice) {
+      onSelectVoice(voice);
+      return;
+    }
+    setLocalAudioPrefs(updateAudioPreferences({ jaVoice: voice }));
+  };
+  const handleToggleBgm = () => {
+    if (onToggleBgm) {
+      onToggleBgm();
+      return;
+    }
+    setLocalAudioPrefs(updateAudioPreferences({ bgmEnabled: !effectiveAudioPrefs.bgmEnabled }));
+  };
 
   const enabledSubjects = tree.subjects.filter((s) => s.enabled);
   const unreadLetters = countUnreadLetters(reward.letters);
@@ -122,7 +222,14 @@ export function HomeRoom({
     }, 50);
   };
 
-  useEffect(() => () => stopParentHold(), [stopParentHold]);
+  useEffect(() => {
+    const unsub = subscribeAudioPreferences(setLocalAudioPrefs);
+    return () => {
+      unsub();
+      stopParentHold();
+      stopSpeaking();
+    };
+  }, [stopParentHold]);
 
   return (
     <div className={`fuwa-kid-noselect min-h-screen bg-gradient-to-br ${palette.bgGradient} pb-28`}>
@@ -205,6 +312,12 @@ export function HomeRoom({
               ))}
             </div>
           </div>
+
+          <HomeAudioBar
+            prefs={effectiveAudioPrefs}
+            onSelectVoice={handleSelectVoice}
+            onToggleBgm={handleToggleBgm}
+          />
 
           <div className="flex flex-wrap items-center gap-2 mb-3 text-xs font-extrabold">
             <span className="px-3 py-1 rounded-full bg-white/85 text-purple-700 shadow-sm">
@@ -323,6 +436,10 @@ export function HomeRoom({
 
         <RealTicketsSection tickets={reward.real_tickets} />
       </main>
+
+      <footer className="max-w-4xl mx-auto px-4 mt-6 text-center text-[11px] font-semibold text-slate-500/80">
+        {VOICEVOX_CREDIT}
+      </footer>
     </div>
   );
 }

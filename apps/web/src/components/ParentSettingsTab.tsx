@@ -1,3 +1,11 @@
+import { useEffect, useState } from 'react';
+import { type AudioPreferences, JAPANESE_VOICES, VOICEVOX_CREDIT } from '../domain/audioVoice';
+import { speakVoicePreview, stopSpeaking } from '../lib/audio';
+import {
+  loadAudioPreferences,
+  subscribeAudioPreferences,
+  updateAudioPreferences,
+} from '../lib/audioPreferences';
 import {
   type LocalCustomAsset,
   deleteLocalCustomAsset,
@@ -12,6 +20,8 @@ interface ParentSettingsTabProps {
   assetKind: 'mascot' | 'sticker';
   assetName: string;
   localAssets: LocalCustomAsset[];
+  audioPrefs?: AudioPreferences;
+  onUpdateAudioPrefs?: (patch: Partial<AudioPreferences>) => void;
   onNewTicketTitleChange: (value: string) => void;
   onNewTicketCrownsChange: (value: number) => void;
   onAddTicket: () => Promise<void>;
@@ -23,6 +33,116 @@ interface ParentSettingsTabProps {
   onError: (msg: string) => void;
 }
 
+function ParentAudioSettingsCard({
+  prefs,
+  onUpdate,
+}: {
+  prefs: AudioPreferences;
+  onUpdate: (patch: Partial<AudioPreferences>) => void;
+}) {
+  return (
+    <section className="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-black text-slate-900">🔊 こえ・BGM せってい</h2>
+          <p className="text-xs text-slate-600 mt-1">
+            この端末での読み上げの声と、バックミュージック（BGM）を設定します。
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void speakVoicePreview(prefs.jaVoice)}
+          className="px-4 py-2 rounded-xl bg-sky-600 text-white font-bold text-xs sm:text-sm cursor-pointer shadow-sm"
+        >
+          🔊 いまの声で ためしぎき
+        </button>
+      </div>
+
+      <div>
+        <div className="text-xs font-bold text-slate-700 mb-2">🎤 ふだんの 読み上げボイス</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {JAPANESE_VOICES.map((voice) => {
+            const active = prefs.jaVoice === voice.id;
+            return (
+              <button
+                key={voice.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onUpdate({ jaVoice: voice.id })}
+                className={`text-left rounded-xl p-3 border-2 transition cursor-pointer ${
+                  active
+                    ? 'border-indigo-600 bg-indigo-50/70'
+                    : 'border-slate-200 bg-slate-50 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-black text-sm text-slate-900">
+                    {voice.emoji} {voice.label}
+                  </span>
+                  {active && (
+                    <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black">
+                      えらび中
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-slate-600 mt-1">{voice.description}</div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3.5 border border-slate-200">
+          <div>
+            <div className="font-bold text-sm text-slate-900">👑 ボスせん・テストの はっきり声</div>
+            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+              おうかんチャレンジ・リベンジ・ぬきうちマスターでは、くせの少ない聞き取りやすい声に自動で切り替えます。
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="ボスせん・テストの はっきり声"
+            aria-pressed={prefs.bossClearVoice}
+            onClick={() => onUpdate({ bossClearVoice: !prefs.bossClearVoice })}
+            className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer ${
+              prefs.bossClearVoice
+                ? 'bg-indigo-600 text-white'
+                : 'bg-white border border-slate-300 text-slate-700'
+            }`}
+          >
+            {prefs.bossClearVoice ? 'ON' : 'OFF'}
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3.5 border border-slate-200">
+          <div>
+            <div className="font-bold text-sm text-slate-900">🎵 バックミュージック（BGM）</div>
+            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+              読み上げ中は自動で音量を下げ、じぶんで読む問題（おとオフ）では自動で一時停止します。
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="バックミュージック（BGM）"
+            aria-pressed={prefs.bgmEnabled}
+            onClick={() => onUpdate({ bgmEnabled: !prefs.bgmEnabled })}
+            className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer ${
+              prefs.bgmEnabled
+                ? 'bg-pink-500 text-white'
+                : 'bg-white border border-slate-300 text-slate-700'
+            }`}
+          >
+            {prefs.bgmEnabled ? 'ON' : 'OFF'}
+          </button>
+        </div>
+      </div>
+
+      <p className="text-[11px] text-slate-400">{VOICEVOX_CREDIT}</p>
+    </section>
+  );
+}
+
 export function ParentSettingsTab({
   tickets,
   newTicketTitle,
@@ -30,6 +150,8 @@ export function ParentSettingsTab({
   assetKind,
   assetName,
   localAssets,
+  audioPrefs,
+  onUpdateAudioPrefs,
   onNewTicketTitleChange,
   onNewTicketCrownsChange,
   onAddTicket,
@@ -40,8 +162,31 @@ export function ParentSettingsTab({
   onLocalAssetsChange,
   onError,
 }: ParentSettingsTabProps) {
+  const [localAudioPrefs, setLocalAudioPrefs] = useState<AudioPreferences>(() =>
+    loadAudioPreferences(),
+  );
+
+  useEffect(() => {
+    const unsub = subscribeAudioPreferences(setLocalAudioPrefs);
+    return () => {
+      unsub();
+      stopSpeaking();
+    };
+  }, []);
+
+  const effectiveAudioPrefs = audioPrefs ?? localAudioPrefs;
+  const handleUpdateAudioPrefs = (patch: Partial<AudioPreferences>) => {
+    if (onUpdateAudioPrefs) {
+      onUpdateAudioPrefs(patch);
+      return;
+    }
+    setLocalAudioPrefs(updateAudioPreferences(patch));
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <ParentAudioSettingsCard prefs={effectiveAudioPrefs} onUpdate={handleUpdateAudioPrefs} />
+
       <section className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-4">
         <h2 className="font-black text-slate-900">🎟️ リアルご褒美チケット設定</h2>
         <div className="flex flex-col gap-2">
