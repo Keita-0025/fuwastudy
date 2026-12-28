@@ -103,7 +103,7 @@ paths:
 
   /api/v1/auth/active-child:
     post:
-      summary: セッションのアクティブな子どもプロフィールを切り替える（要 家族認証＋親PIN、同一家庭のみ）
+      summary: セッションのアクティブな子どもプロフィールを切り替える（要 家族認証・親PIN不要、同一家庭のみ）
       requestBody:
         required: true
         content:
@@ -119,8 +119,10 @@ paths:
                 $ref: '#/components/schemas/AuthSessionResponse'
         '400':
           description: child_id 未指定
+        '401':
+          description: 家族アカウント未ログイン
         '403':
-          description: 親PIN未認証または他家庭の子どもID指定
+          description: 他家庭の子どもID指定
 
   /api/v1/assets/{key}:
     get:
