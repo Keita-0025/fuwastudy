@@ -124,6 +124,41 @@ func (s *Store) CreateChild(ctx context.Context, child family.ChildProfile) erro
 	return err
 }
 
+func (s *Store) UpdateChildName(ctx context.Context, familyID, childID, name string) (family.ChildProfile, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return family.ChildProfile{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var updated family.ChildProfile
+	err = tx.QueryRow(ctx, `
+		UPDATE children
+		SET name = $1
+		WHERE family_id = $2 AND id = $3
+		RETURNING id, family_id, name, theme_id, started_at, created_at`,
+		name, familyID, childID,
+	).Scan(&updated.ID, &updated.FamilyID, &updated.Name, &updated.ThemeID, &updated.StartedAt, &updated.CreatedAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return family.ChildProfile{}, family.ErrChildNotFound
+		}
+		return family.ChildProfile{}, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE families
+		SET child_name = $1
+		WHERE id = $2 AND child_id = $3`,
+		name, familyID, childID,
+	); err != nil {
+		return family.ChildProfile{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return family.ChildProfile{}, err
+	}
+	return updated, nil
+}
+
 func (s *Store) UpdateChildTheme(ctx context.Context, familyID, childID, themeID string) error {
 	_, err := s.pool.Exec(ctx, `
 		UPDATE children SET theme_id = $1 WHERE family_id = $2 AND id = $3`,

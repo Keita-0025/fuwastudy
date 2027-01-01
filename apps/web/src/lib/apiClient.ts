@@ -133,6 +133,11 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  updateChildName: (childId: string, name: string) =>
+    requestJSON<ChildProfile>(`/api/v1/parent/children/${encodeURIComponent(childId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    }),
   switchActiveChild: (childId: string) =>
     requestJSON<AuthSession>('/api/v1/auth/active-child', {
       method: 'POST',

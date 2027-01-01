@@ -17,6 +17,7 @@ type Store interface {
 
 	ListChildren(ctx context.Context, familyID string) ([]ChildProfile, error)
 	CreateChild(ctx context.Context, child ChildProfile) error
+	UpdateChildName(ctx context.Context, familyID, childID, name string) (ChildProfile, error)
 	UpdateChildTheme(ctx context.Context, familyID, childID, themeID string) error
 
 	CreateSession(ctx context.Context, sess Session) error
@@ -128,6 +129,22 @@ func (s *MemoryStore) CreateChild(_ context.Context, child ChildProfile) error {
 	}
 	s.children[child.ID] = child
 	return nil
+}
+
+func (s *MemoryStore) UpdateChildName(_ context.Context, familyID, childID, name string) (ChildProfile, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c, ok := s.children[childID]
+	if !ok || c.FamilyID != familyID {
+		return ChildProfile{}, ErrChildNotFound
+	}
+	c.Name = name
+	s.children[childID] = c
+	if acc, accOK := s.accounts[familyID]; accOK && acc.ChildID == childID {
+		acc.ChildName = name
+		s.accounts[familyID] = acc
+	}
+	return c, nil
 }
 
 func (s *MemoryStore) UpdateChildTheme(_ context.Context, familyID, childID, themeID string) error {

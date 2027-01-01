@@ -10,6 +10,7 @@ import (
 
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/family"
 	"github.com/Keita-0025/fuwastudy/apps/api/internal/reward"
+	"github.com/go-chi/chi/v5"
 )
 
 const ctxActiveChildKey ctxKey = "family_active_child"
@@ -102,6 +103,32 @@ func (s *Server) handleCreateChild(w http.ResponseWriter, r *http.Request) {
 		log.Printf("sync initial theme for child %s: %v", created.ID, profErr)
 	}
 	writeJSON(w, http.StatusCreated, created)
+}
+
+func (s *Server) handleUpdateChild(w http.ResponseWriter, r *http.Request) {
+	acc := accountFromCtx(r.Context())
+	childID := chi.URLParam(r, "childId")
+	var body struct {
+		Name string `json:"name"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	updated, err := s.deps.Auth.UpdateChildName(r.Context(), acc, childID, body.Name)
+	if err != nil {
+		if errors.Is(err, family.ErrInvalidChildName) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if errors.Is(err, family.ErrChildNotFound) {
+			writeError(w, http.StatusNotFound, "指定された子どもプロフィールが見つかりません")
+			return
+		}
+		writeInternalError(w, "update child", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
 }
 
 func (s *Server) handleSwitchActiveChild(w http.ResponseWriter, r *http.Request) {

@@ -210,3 +210,120 @@ func TestPostgresLineReportFrequencyAndScheduledIdempotency(t *testing.T) {
 		t.Fatalf("unexpected retry history after upsert: %+v err=%v", history, err)
 	}
 }
+
+func TestPostgresUpdateChildNameAndFamilySync(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		return
+	}
+
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect postgres: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	store := familypostgres.NewStore(pool)
+	famA := "fam_pg_rename_a"
+	famB := "fam_pg_rename_b"
+	primaryA := "child_pg_rename_a1"
+	extraA := "child_pg_rename_a2"
+	primaryB := "child_pg_rename_b1"
+
+	for _, id := range []string{famA, famB} {
+		if _, err := pool.Exec(ctx, `DELETE FROM families WHERE id = $1`, id); err != nil {
+			t.Fatalf("cleanup stale family %s: %v", id, err)
+		}
+	}
+	t.Cleanup(func() {
+		for _, id := range []string{famA, famB} {
+			if _, err := pool.Exec(context.Background(), `DELETE FROM families WHERE id = $1`, id); err != nil {
+				t.Errorf("cleanup family %s: %v", id, err)
+			}
+		}
+	})
+
+	now := time.Date(2026, 12, 20, 11, 0, 0, 0, time.UTC)
+	for _, acc := range []family.Account{
+		{
+			ID:              famA,
+			Email:           "pg-rename-a@example.com",
+			PasswordHash:    "scrypt$deadbeef$deadbeef",
+			ParentPINHash:   "scrypt$deadbeef$deadbeef",
+			ChildID:         primaryA,
+			ChildName:       "ひまり",
+			Timezone:        "Asia/Tokyo",
+			DayRolloverHour: 4,
+			StartedAt:       now,
+		},
+		{
+			ID:              famB,
+			Email:           "pg-rename-b@example.com",
+			PasswordHash:    "scrypt$deadbeef$deadbeef",
+			ParentPINHash:   "scrypt$deadbeef$deadbeef",
+			ChildID:         primaryB,
+			ChildName:       "ゆうと",
+			Timezone:        "Asia/Tokyo",
+			DayRolloverHour: 4,
+			StartedAt:       now,
+		},
+	} {
+		if err := store.UpsertAccount(ctx, acc); err != nil {
+			t.Fatalf("UpsertAccount %s: %v", acc.ID, err)
+		}
+	}
+	for _, child := range []family.ChildProfile{
+		{ID: primaryA, FamilyID: famA, Name: "ひまり", ThemeID: "sky", StartedAt: now, CreatedAt: now},
+		{ID: extraA, FamilyID: famA, Name: "そうた", ThemeID: "lavender", StartedAt: now.Add(time.Minute), CreatedAt: now.Add(time.Minute)},
+		{ID: primaryB, FamilyID: famB, Name: "ゆうと", ThemeID: "pink", StartedAt: now, CreatedAt: now},
+	} {
+		if err := store.CreateChild(ctx, child); err != nil {
+			t.Fatalf("CreateChild %s: %v", child.ID, err)
+		}
+	}
+
+	updatedPrimary, err := store.UpdateChildName(ctx, famA, primaryA, "あかり")
+	if err != nil {
+		t.Fatalf("UpdateChildName primary: %v", err)
+	}
+	if updatedPrimary.ID != primaryA || updatedPrimary.Name != "あかり" || updatedPrimary.FamilyID != famA {
+		t.Fatalf("unexpected updated primary: %+v", updatedPrimary)
+	}
+	accA, ok, err := store.GetAccountByID(ctx, famA)
+	if err != nil || !ok || accA.ChildName != "あかり" {
+		t.Fatalf("expected families.child_name synced to あかり, got %+v ok=%v err=%v", accA, ok, err)
+	}
+
+	updatedExtra, err := store.UpdateChildName(ctx, famA, extraA, "りく")
+	if err != nil {
+		t.Fatalf("UpdateChildName extra: %v", err)
+	}
+	if updatedExtra.ID != extraA || updatedExtra.Name != "りく" {
+		t.Fatalf("unexpected updated extra: %+v", updatedExtra)
+	}
+	accA, ok, err = store.GetAccountByID(ctx, famA)
+	if err != nil || !ok || accA.ChildName != "あかり" {
+		t.Fatalf("renaming non-primary child must preserve families.child_name=あかり, got %q", accA.ChildName)
+	}
+
+	if _, err := store.UpdateChildName(ctx, famA, primaryB, "不正変更"); !errors.Is(err, family.ErrChildNotFound) {
+		t.Fatalf("cross-family UpdateChildName = %v, want ErrChildNotFound", err)
+	}
+	if _, err := store.UpdateChildName(ctx, famA, "child_nonexistent", "不在"); !errors.Is(err, family.ErrChildNotFound) {
+		t.Fatalf("missing child UpdateChildName = %v, want ErrChildNotFound", err)
+	}
+
+	accB, ok, err := store.GetAccountByID(ctx, famB)
+	if err != nil || !ok || accB.ChildName != "ゆうと" {
+		t.Fatalf("famB must remain untouched, got %+v ok=%v err=%v", accB, ok, err)
+	}
+	childrenA, err := store.ListChildren(ctx, famA)
+	if err != nil || len(childrenA) != 2 || childrenA[0].Name != "あかり" || childrenA[1].Name != "りく" {
+		t.Fatalf("expected persisted famA children [あかり, りく], got %+v err=%v", childrenA, err)
+	}
+	childrenB, err := store.ListChildren(ctx, famB)
+	if err != nil || len(childrenB) != 1 || childrenB[0].Name != "ゆうと" {
+		t.Fatalf("expected famB children untouched [ゆうと], got %+v err=%v", childrenB, err)
+	}
+}

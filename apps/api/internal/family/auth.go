@@ -47,13 +47,14 @@ type pinAttemptTracker struct {
 }
 
 type AuthService struct {
-	store       Store
-	clock       Clock
-	rng         Randomizer
-	devMode     bool
-	defaultAcc  *Account
-	pinMu       sync.Mutex
-	pinTrackers map[string]*pinAttemptTracker
+	store        Store
+	clock        Clock
+	rng          Randomizer
+	devMode      bool
+	defaultAccMu sync.RWMutex
+	defaultAcc   *Account
+	pinMu        sync.Mutex
+	pinTrackers  map[string]*pinAttemptTracker
 }
 
 func NewAuthService(store Store, clock Clock, rng Randomizer, devMode bool) *AuthService {
@@ -78,7 +79,10 @@ func (a *AuthService) BootstrapAccount(ctx context.Context, email, password, par
 		if _, err := a.EnsureDefaultChild(ctx, existing); err != nil {
 			return Account{}, err
 		}
-		a.defaultAcc = &existing
+		accCopy := existing
+		a.defaultAccMu.Lock()
+		a.defaultAcc = &accCopy
+		a.defaultAccMu.Unlock()
 		return existing, nil
 	}
 	pwHash, err := HashSecret(password, a.rng.Bytes)
@@ -106,7 +110,10 @@ func (a *AuthService) BootstrapAccount(ctx context.Context, email, password, par
 	if _, err := a.EnsureDefaultChild(ctx, acc); err != nil {
 		return Account{}, err
 	}
-	a.defaultAcc = &acc
+	accCopy := acc
+	a.defaultAccMu.Lock()
+	a.defaultAcc = &accCopy
+	a.defaultAccMu.Unlock()
 	return acc, nil
 }
 
@@ -192,6 +199,30 @@ func (a *AuthService) CreateChild(ctx context.Context, acc Account, name, themeI
 		return ChildProfile{}, err
 	}
 	return child, nil
+}
+
+func (a *AuthService) UpdateChildName(ctx context.Context, acc Account, childID, name string) (ChildProfile, error) {
+	targetID := strings.TrimSpace(childID)
+	if targetID == "" {
+		return ChildProfile{}, ErrChildNotFound
+	}
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" || utf8.RuneCountInString(trimmed) > maxChildNameRunes {
+		return ChildProfile{}, ErrInvalidChildName
+	}
+	if _, err := a.EnsureDefaultChild(ctx, acc); err != nil {
+		return ChildProfile{}, err
+	}
+	updated, err := a.store.UpdateChildName(ctx, acc.ID, targetID, trimmed)
+	if err != nil {
+		return ChildProfile{}, err
+	}
+	a.defaultAccMu.Lock()
+	if a.defaultAcc != nil && a.defaultAcc.ID == acc.ID && a.defaultAcc.ChildID == updated.ID {
+		a.defaultAcc.ChildName = updated.Name
+	}
+	a.defaultAccMu.Unlock()
+	return updated, nil
 }
 
 func (a *AuthService) UpdateChildTheme(ctx context.Context, familyID, childID, themeID string) error {
@@ -286,11 +317,21 @@ func (a *AuthService) Login(ctx context.Context, email, password string) (string
 }
 
 func (a *AuthService) EnsureDevSession(ctx context.Context) (string, Account, error) {
-	if !a.devMode || a.defaultAcc == nil {
+	a.defaultAccMu.RLock()
+	var acc Account
+	hasDefault := a.defaultAcc != nil
+	if hasDefault {
+		acc = *a.defaultAcc
+	}
+	a.defaultAccMu.RUnlock()
+	if !a.devMode || !hasDefault {
 		return "", Account{}, errors.New("dev session unavailable")
 	}
-	token, err := a.issueSession(ctx, *a.defaultAcc)
-	return token, *a.defaultAcc, err
+	if latest, ok, err := a.store.GetAccountByID(ctx, acc.ID); err == nil && ok {
+		acc = latest
+	}
+	token, err := a.issueSession(ctx, acc)
+	return token, acc, err
 }
 
 func (a *AuthService) ResolveSession(ctx context.Context, rawToken string) (Session, Account, bool, error) {

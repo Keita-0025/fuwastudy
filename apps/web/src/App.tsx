@@ -517,6 +517,40 @@ export function App() {
     await refreshCoreData();
   };
 
+  const handleRenameChild = async (childId: string, name: string) => {
+    const updated = await apiClient.updateChildName(childId, name);
+    const epoch = ++requestEpochRef.current;
+    setSession((prev) => {
+      if (!prev) return prev;
+      const existing = prev.children ?? [];
+      const hasTarget = existing.some((child) => child.id === updated.id);
+      const nextChildren = hasTarget
+        ? existing.map((child) =>
+            child.id === updated.id ? { ...child, name: updated.name } : child,
+          )
+        : [...existing, updated];
+      const activeId = getActiveChildId(prev);
+      return {
+        ...prev,
+        children: nextChildren,
+        child_name: activeId === updated.id ? updated.name : prev.child_name,
+      };
+    });
+    try {
+      const latestSess = await apiClient.getSession();
+      if (epoch === requestEpochRef.current && latestSess.authenticated) {
+        setSession(latestSess);
+        if (!latestSess.parent_unlocked) {
+          clearTabSelectedChildId();
+          setAutoFocusAddChild(false);
+          setView('profile_select');
+        }
+      }
+    } catch {
+      return;
+    }
+  };
+
   const handleExitParent = async () => {
     await safeRun(async () => {
       await apiClient.lockParentPin();
@@ -625,6 +659,7 @@ export function App() {
             await handleSwitchChild(childId);
           }}
           onCreateChild={handleCreateChild}
+          onRenameChild={handleRenameChild}
           onTicketsSaved={() => void refreshCoreData()}
           onExit={() => void handleExitParent()}
         />

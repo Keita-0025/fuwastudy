@@ -175,6 +175,7 @@ describe('ParentDashboard and ParentSettingsTab regression fixes', () => {
         onLocalAssetsChange={vi.fn()}
         onSwitchChild={vi.fn().mockResolvedValue(undefined)}
         onCreateChild={vi.fn().mockResolvedValue(undefined)}
+        onRenameChild={vi.fn().mockResolvedValue(undefined)}
         onTicketsSaved={vi.fn()}
         onExit={vi.fn()}
       />,
@@ -304,6 +305,7 @@ describe('ParentDashboard and ParentSettingsTab regression fixes', () => {
         onLocalAssetsChange={vi.fn()}
         onSwitchChild={vi.fn().mockResolvedValue(undefined)}
         onCreateChild={vi.fn().mockResolvedValue(undefined)}
+        onRenameChild={vi.fn().mockResolvedValue(undefined)}
         onTicketsSaved={vi.fn()}
         onExit={vi.fn()}
       />,

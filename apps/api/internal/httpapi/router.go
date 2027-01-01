@@ -109,6 +109,7 @@ func (s *Server) buildRouter() http.Handler {
 			parent.Use(s.requireParentUnlocked)
 			parent.Get("/api/v1/parent/children", s.handleListChildren)
 			parent.Post("/api/v1/parent/children", s.handleCreateChild)
+			parent.Patch("/api/v1/parent/children/{childId}", s.handleUpdateChild)
 			parent.Get("/api/v1/parent/analytics", s.handleParentAnalytics)
 			parent.Put("/api/v1/parent/rewards/tickets", s.handleSaveRealTickets)
 			parent.Get("/api/v1/parent/line-report/preview", s.handleLineReportPreview)
@@ -682,14 +683,33 @@ func accountFromCtx(ctx context.Context) family.Account {
 	return acc
 }
 
-func decodeJSON(r *http.Request, dst any) error {
-	defer func() { _ = r.Body.Close() }()
-	limited := io.LimitReader(r.Body, 4*1024*1024)
-	dec := json.NewDecoder(limited)
-	if err := dec.Decode(dst); err != nil && !errors.Is(err, io.EOF) {
+const maxJSONBodyBytes = 4 * 1024 * 1024
+
+func checkBodyLimit(limited *io.LimitedReader) error {
+	if _, err := io.Copy(io.Discard, limited); err != nil {
 		return err
 	}
+	if limited.N == 0 {
+		return errors.New("request body exceeds 4 MiB limit")
+	}
 	return nil
+}
+
+func decodeJSON(r *http.Request, dst any) error {
+	defer func() { _ = r.Body.Close() }()
+	limited := &io.LimitedReader{R: r.Body, N: maxJSONBodyBytes + 1}
+	dec := json.NewDecoder(limited)
+	if err := dec.Decode(dst); err != nil {
+		if errors.Is(err, io.EOF) {
+			return checkBodyLimit(limited)
+		}
+		return err
+	}
+	var extra any
+	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+		return errors.New("unexpected trailing JSON data")
+	}
+	return checkBodyLimit(limited)
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
