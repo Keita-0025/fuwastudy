@@ -504,4 +504,178 @@ describe('Child profile rename UI', () => {
     expect(screen.queryByLabelText('ひまりの新しい名前')).toBeNull();
     expect(screen.queryByText('一時的なセッション再同期エラー')).toBeNull();
   });
+
+  it('prevents an earlier in-flight refreshCoreData from reverting a committed rename', async () => {
+    let getSessionCalls = 0;
+    const staleTreeDeferred: { resolve: ((t: CurriculumTree) => void) | null } = { resolve: null };
+    let treeCalls = 0;
+
+    window.history.replaceState({}, '', '/?parent=1');
+    vi.spyOn(apiClient, 'getSession').mockImplementation(async () => {
+      getSessionCalls += 1;
+      const renamed = getSessionCalls >= 3;
+      const child = renamed ? { ...PRIMARY_CHILD, name: 'あかり' } : PRIMARY_CHILD;
+      return {
+        authenticated: true,
+        parent_unlocked: true,
+        child_id: child.id,
+        child_name: child.name,
+        active_child_id: child.id,
+        timezone: 'Asia/Tokyo',
+        day_rollover_hour: 4,
+        children: [child],
+        family_email: 'family@example.com',
+        dev_mode: true,
+      };
+    });
+    vi.spyOn(apiClient, 'getCurriculumTree').mockImplementation(() => {
+      treeCalls += 1;
+      if (treeCalls === 2) {
+        return new Promise<CurriculumTree>((resolve) => {
+          staleTreeDeferred.resolve = resolve;
+        });
+      }
+      return Promise.resolve(makeTree());
+    });
+    vi.spyOn(apiClient, 'getRewardState').mockResolvedValue(makeReward('sky'));
+    vi.spyOn(apiClient, 'startSession').mockResolvedValue(makePrefetchSession());
+    vi.spyOn(apiClient, 'getParentAnalytics').mockResolvedValue(makeEmptyAnalytics());
+    vi.spyOn(apiClient, 'getLineReportPreview').mockResolvedValue(makeLinePreview('ひまり'));
+    vi.spyOn(apiClient, 'saveRealTickets').mockResolvedValue([
+      { id: 'rt_1', title: 'アイス', required_crowns: 5, current_crowns: 0, redeemed: false },
+    ]);
+    vi.spyOn(apiClient, 'updateChildName').mockResolvedValue({
+      ...PRIMARY_CHILD,
+      name: 'あかり',
+    });
+
+    render(<App />);
+    await screen.findByText(/3層顕微鏡ダッシュボード（ひまり）/);
+
+    fireEvent.click(screen.getByRole('button', { name: /ご褒美・こえ・端末内キャラ/ }));
+    const ticketInput = await screen.findByPlaceholderText('例：週末にパフェを食べに行く');
+    fireEvent.change(ticketInput, { target: { value: 'アイス' } });
+    fireEvent.click(screen.getByRole('button', { name: '追加' }));
+    await waitFor(() => {
+      expect(staleTreeDeferred.resolve).not.toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'ひまりの名前を変更' }));
+    fireEvent.change(screen.getByLabelText('ひまりの新しい名前'), { target: { value: 'あかり' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await screen.findByText(/3層顕微鏡ダッシュボード（あかり）/);
+
+    staleTreeDeferred.resolve?.(makeTree());
+    await waitFor(() => {
+      expect(screen.getByText(/3層顕微鏡ダッシュボード（あかり）/)).toBeTruthy();
+    });
+    expect(screen.queryByText(/3層顕微鏡ダッシュボード（ひまり）/)).toBeNull();
+  });
+
+  it('transitions to ProfileSelector without blank screen when parent PIN expires during post-rename resync', async () => {
+    let getSessionCalls = 0;
+    window.history.replaceState({}, '', '/?parent=1');
+    vi.spyOn(apiClient, 'getSession').mockImplementation(async () => {
+      getSessionCalls += 1;
+      if (getSessionCalls === 1) {
+        return {
+          authenticated: true,
+          parent_unlocked: true,
+          child_id: PRIMARY_CHILD.id,
+          child_name: PRIMARY_CHILD.name,
+          active_child_id: PRIMARY_CHILD.id,
+          timezone: 'Asia/Tokyo',
+          day_rollover_hour: 4,
+          children: [PRIMARY_CHILD],
+          family_email: 'family@example.com',
+          dev_mode: true,
+        };
+      }
+      const renamed = { ...PRIMARY_CHILD, name: 'あかり' };
+      return {
+        authenticated: true,
+        parent_unlocked: false,
+        child_id: renamed.id,
+        child_name: renamed.name,
+        active_child_id: renamed.id,
+        timezone: 'Asia/Tokyo',
+        day_rollover_hour: 4,
+        children: [renamed],
+        family_email: 'family@example.com',
+        dev_mode: true,
+      };
+    });
+    vi.spyOn(apiClient, 'getCurriculumTree').mockResolvedValue(makeTree());
+    vi.spyOn(apiClient, 'getRewardState').mockResolvedValue(makeReward('sky'));
+    vi.spyOn(apiClient, 'startSession').mockResolvedValue(makePrefetchSession());
+    vi.spyOn(apiClient, 'getParentAnalytics').mockResolvedValue(makeEmptyAnalytics());
+    vi.spyOn(apiClient, 'getLineReportPreview').mockResolvedValue(makeLinePreview('ひまり'));
+    vi.spyOn(apiClient, 'updateChildName').mockResolvedValue({
+      ...PRIMARY_CHILD,
+      name: 'あかり',
+    });
+
+    render(<App />);
+    await screen.findByText(/3層顕微鏡ダッシュボード（ひまり）/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'ひまりの名前を変更' }));
+    fireEvent.change(screen.getByLabelText('ひまりの新しい名前'), { target: { value: 'あかり' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+
+    await screen.findByRole('heading', { name: 'だれが つかう？' });
+    expect(screen.getByRole('button', { name: /あかり.*そらいろ/ })).toBeTruthy();
+  });
+
+  it('keeps in-flight rename LINE preview when a concurrent test send fails', async () => {
+    const renamePreviewDeferred: { resolve: ((v: LineReportPreviewResponse) => void) | null } = {
+      resolve: null,
+    };
+    let previewCalls = 0;
+    vi.spyOn(apiClient, 'getParentAnalytics').mockResolvedValue(makeEmptyAnalytics());
+    vi.spyOn(apiClient, 'getLineReportPreview').mockImplementation(() => {
+      previewCalls += 1;
+      if (previewCalls === 1) {
+        return Promise.resolve(makeLinePreview('ひまり'));
+      }
+      return new Promise<LineReportPreviewResponse>((resolve) => {
+        renamePreviewDeferred.resolve = resolve;
+      });
+    });
+    vi.spyOn(apiClient, 'sendTestLineReport').mockRejectedValue(new Error('LINE送信エラー'));
+
+    render(
+      <ParentDashboard
+        childName="ひまり"
+        activeChildId={PRIMARY_CHILD.id}
+        childrenList={[PRIMARY_CHILD]}
+        timezone="Asia/Tokyo"
+        dayRolloverHour={4}
+        reward={makeReward('sky')}
+        initialTickets={[]}
+        localAssets={[]}
+        onLocalAssetsChange={vi.fn()}
+        onSwitchChild={vi.fn().mockResolvedValue(undefined)}
+        onCreateChild={vi.fn().mockResolvedValue(undefined)}
+        onRenameChild={vi.fn().mockResolvedValue(undefined)}
+        onTicketsSaved={vi.fn()}
+        onExit={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /家族LINEレポート/ }));
+    await screen.findByText('【ふわスタ きょうの ひまり レポート】');
+
+    fireEvent.click(screen.getByRole('button', { name: 'ひまりの名前を変更' }));
+    fireEvent.change(screen.getByLabelText('ひまりの新しい名前'), { target: { value: 'あかり' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => {
+      expect(renamePreviewDeferred.resolve).not.toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /📤 手動テスト送信/ }));
+    await screen.findByText('LINE送信エラー');
+
+    renamePreviewDeferred.resolve?.(makeLinePreview('あかり'));
+    await screen.findByText('【ふわスタ きょうの あかり レポート】');
+  });
 });

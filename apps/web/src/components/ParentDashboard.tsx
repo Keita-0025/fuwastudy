@@ -197,6 +197,31 @@ export function ParentDashboard({
     }
   };
 
+  const fetchAndCommitLinePreview = async (
+    childEpoch: number,
+    committedAtStart: number,
+  ): Promise<boolean> => {
+    const previewEpoch = ++linePreviewEpochRef.current;
+    const updated = await apiClient.getLineReportPreview();
+    return commitLinePreview(updated, childEpoch, previewEpoch, committedAtStart);
+  };
+
+  const isCurrentTestSend = (childEpoch: number, testEpoch: number) =>
+    childEpoch === childEpochRef.current && testEpoch === testSendEpochRef.current;
+
+  const performTestLineSend = async (
+    childEpoch: number,
+    testEpoch: number,
+    committedFreqAtStart: number,
+  ) => {
+    await apiClient.sendTestLineReport();
+    if (!isCurrentTestSend(childEpoch, testEpoch)) return;
+    await fetchAndCommitLinePreview(childEpoch, committedFreqAtStart);
+    if (isCurrentTestSend(childEpoch, testEpoch)) {
+      setStatusMsg('LINEレポートのテスト送信（未設定時はプレビュー保存）を完了しました。');
+    }
+  };
+
   const handleSendTestLine = async () => {
     if (sendingTestLine) return;
     setStatusMsg('');
@@ -204,19 +229,13 @@ export function ParentDashboard({
     setSendingTestLine(true);
     const childEpoch = childEpochRef.current;
     const testEpoch = ++testSendEpochRef.current;
-    const previewEpoch = ++linePreviewEpochRef.current;
     const committedFreqAtStart = frequencyCommittedEpochRef.current;
-    const isCurrent = () =>
-      childEpoch === childEpochRef.current && testEpoch === testSendEpochRef.current;
     try {
-      await apiClient.sendTestLineReport();
-      const updated = await apiClient.getLineReportPreview();
-      if (!isCurrent()) return;
-      commitLinePreview(updated, childEpoch, previewEpoch, committedFreqAtStart);
-      setStatusMsg('LINEレポートのテスト送信（未設定時はプレビュー保存）を完了しました。');
+      await performTestLineSend(childEpoch, testEpoch, committedFreqAtStart);
     } catch (err) {
-      if (!isCurrent()) return;
-      setErrorMsg(err instanceof Error ? err.message : '送信に失敗しました');
+      if (isCurrentTestSend(childEpoch, testEpoch)) {
+        setErrorMsg(err instanceof Error ? err.message : '送信に失敗しました');
+      }
     } finally {
       if (testEpoch === testSendEpochRef.current) {
         setSendingTestLine(false);

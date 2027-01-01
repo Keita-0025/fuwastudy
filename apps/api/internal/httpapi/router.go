@@ -687,8 +687,15 @@ func decodeJSON(r *http.Request, dst any) error {
 	defer func() { _ = r.Body.Close() }()
 	limited := io.LimitReader(r.Body, 4*1024*1024)
 	dec := json.NewDecoder(limited)
-	if err := dec.Decode(dst); err != nil && !errors.Is(err, io.EOF) {
+	if err := dec.Decode(dst); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
 		return err
+	}
+	var extra any
+	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
+		return errors.New("unexpected trailing JSON data")
 	}
 	return nil
 }

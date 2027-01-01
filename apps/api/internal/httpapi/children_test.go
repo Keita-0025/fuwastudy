@@ -162,6 +162,7 @@ func TestRenameChildProfileHTTP(t *testing.T) {
 		`{"name":"   "}`,
 		`{"name":"` + strings.Repeat("あ", 41) + `"}`,
 		`{not-json`,
+		`{"name":"あかり"} garbage`,
 	} {
 		if rec = patchChild(cookie, "child_primary", badBody); rec.Code != http.StatusBadRequest {
 			t.Fatalf("PATCH invalid body %s = %d, want 400 (resp=%s)", badBody, rec.Code, rec.Body.String())

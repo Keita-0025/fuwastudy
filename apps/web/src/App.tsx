@@ -519,6 +519,7 @@ export function App() {
 
   const handleRenameChild = async (childId: string, name: string) => {
     const updated = await apiClient.updateChildName(childId, name);
+    const epoch = ++requestEpochRef.current;
     setSession((prev) => {
       if (!prev) return prev;
       const existing = prev.children ?? [];
@@ -535,11 +536,15 @@ export function App() {
         child_name: activeId === updated.id ? updated.name : prev.child_name,
       };
     });
-    const epoch = requestEpochRef.current;
     try {
       const latestSess = await apiClient.getSession();
       if (epoch === requestEpochRef.current && latestSess.authenticated) {
         setSession(latestSess);
+        if (!latestSess.parent_unlocked) {
+          clearTabSelectedChildId();
+          setAutoFocusAddChild(false);
+          setView('profile_select');
+        }
       }
     } catch {
       return;
