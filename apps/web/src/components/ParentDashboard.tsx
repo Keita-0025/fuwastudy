@@ -37,6 +37,7 @@ interface ParentDashboardProps {
   onLocalAssetsChange: (assets: LocalCustomAsset[]) => void;
   onSwitchChild: (childId: string) => Promise<void>;
   onCreateChild: (name: string, themeId: ThemeId) => Promise<void>;
+  onRenameChild: (childId: string, name: string) => Promise<void>;
   onTicketsSaved: () => void;
   onExit: () => void;
 }
@@ -56,6 +57,7 @@ export function ParentDashboard({
   onLocalAssetsChange,
   onSwitchChild,
   onCreateChild,
+  onRenameChild,
   onTicketsSaved,
   onExit,
 }: ParentDashboardProps) {
@@ -73,6 +75,7 @@ export function ParentDashboard({
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(true);
   const childEpochRef = useRef(0);
+  const linePreviewEpochRef = useRef(0);
   const frequencyEpochRef = useRef(0);
   const frequencyCommittedEpochRef = useRef(0);
   const latestSavedFrequencyRef = useRef<LineReportFrequency | null>(null);
@@ -93,9 +96,23 @@ export function ParentDashboard({
     return next;
   };
 
+  const commitLinePreview = (
+    next: LineReportPreviewResponse,
+    childEpoch: number,
+    previewEpoch: number,
+    committedAtStart: number,
+  ): boolean => {
+    if (childEpoch !== childEpochRef.current || previewEpoch !== linePreviewEpochRef.current) {
+      return false;
+    }
+    setLineData(mergeCommittedFrequency(next, committedAtStart));
+    return true;
+  };
+
   useEffect(() => {
     let active = true;
     const childEpoch = ++childEpochRef.current;
+    const previewEpoch = ++linePreviewEpochRef.current;
     const committedFreqAtStart = frequencyCommittedEpochRef.current;
     setLoading(true);
     setAnalytics(null);
@@ -106,6 +123,7 @@ export function ParentDashboard({
       .then(([a, l]) => {
         if (!active || childEpoch !== childEpochRef.current) return;
         setAnalytics(a);
+        if (previewEpoch !== linePreviewEpochRef.current) return;
         const committedFreq = latestSavedFrequencyRef.current;
         setLineData(
           frequencyCommittedEpochRef.current !== committedFreqAtStart && committedFreq
@@ -139,6 +157,24 @@ export function ParentDashboard({
     setStatusMsg(`「${name}」を追加しました。上のボタンから切り替えできます。`);
   };
 
+  const handleRenameChild = async (childId: string, name: string) => {
+    setStatusMsg('');
+    setErrorMsg('');
+    await onRenameChild(childId, name);
+    setStatusMsg(`お名前を「${name}」に変更しました。`);
+    if (childId === activeChildId) {
+      const childEpoch = childEpochRef.current;
+      const previewEpoch = ++linePreviewEpochRef.current;
+      const committedFreqAtStart = frequencyCommittedEpochRef.current;
+      void apiClient
+        .getLineReportPreview()
+        .then((nextLine) => {
+          commitLinePreview(nextLine, childEpoch, previewEpoch, committedFreqAtStart);
+        })
+        .catch(() => undefined);
+    }
+  };
+
   const handleChangeLineFrequency = async (frequency: LineReportFrequency) => {
     setStatusMsg('');
     setErrorMsg('');
@@ -168,6 +204,7 @@ export function ParentDashboard({
     setSendingTestLine(true);
     const childEpoch = childEpochRef.current;
     const testEpoch = ++testSendEpochRef.current;
+    const previewEpoch = ++linePreviewEpochRef.current;
     const committedFreqAtStart = frequencyCommittedEpochRef.current;
     const isCurrent = () =>
       childEpoch === childEpochRef.current && testEpoch === testSendEpochRef.current;
@@ -175,7 +212,7 @@ export function ParentDashboard({
       await apiClient.sendTestLineReport();
       const updated = await apiClient.getLineReportPreview();
       if (!isCurrent()) return;
-      setLineData(mergeCommittedFrequency(updated, committedFreqAtStart));
+      commitLinePreview(updated, childEpoch, previewEpoch, committedFreqAtStart);
       setStatusMsg('LINEレポートのテスト送信（未設定時はプレビュー保存）を完了しました。');
     } catch (err) {
       if (!isCurrent()) return;
@@ -311,6 +348,7 @@ export function ParentDashboard({
           autoFocusAddForm={autoFocusAddChild}
           onSwitchChild={handleSwitchChild}
           onCreateChild={handleCreateChild}
+          onRenameChild={handleRenameChild}
         />
 
         {statusMsg && (

@@ -109,6 +109,7 @@ func (s *Server) buildRouter() http.Handler {
 			parent.Use(s.requireParentUnlocked)
 			parent.Get("/api/v1/parent/children", s.handleListChildren)
 			parent.Post("/api/v1/parent/children", s.handleCreateChild)
+			parent.Patch("/api/v1/parent/children/{childId}", s.handleUpdateChild)
 			parent.Get("/api/v1/parent/analytics", s.handleParentAnalytics)
 			parent.Put("/api/v1/parent/rewards/tickets", s.handleSaveRealTickets)
 			parent.Get("/api/v1/parent/line-report/preview", s.handleLineReportPreview)

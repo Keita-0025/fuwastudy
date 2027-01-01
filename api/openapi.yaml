@@ -378,6 +378,36 @@ paths:
         '403':
           description: 親PIN未認証
 
+  /api/v1/parent/children/{childId}:
+    patch:
+      summary: 子どもプロフィールの名前を変更する（要 家族認証＋親PIN）
+      parameters:
+        - name: childId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateChildRequest'
+      responses:
+        '200':
+          description: 更新後の子どもプロフィール
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChildProfile'
+        '400':
+          description: 名前の入力不正（空文字・40文字超・不正JSON）
+        '401':
+          description: 家族アカウント未ログイン
+        '403':
+          description: 親PIN未認証
+        '404':
+          description: 指定された子どもプロフィールが存在しない（他家庭ID含む）
+
   /api/v1/parent/analytics:
     get:
       summary: 親専用 3層顕微鏡アナリティクスを取得（要 家族認証＋親PIN）
@@ -521,6 +551,12 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 40 }
         theme_id: { type: string, enum: [sky, pink, lavender] }
+
+    UpdateChildRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 40 }
 
     SwitchActiveChildRequest:
       type: object
