@@ -175,3 +175,103 @@ func TestRenameChildProfileHTTP(t *testing.T) {
 		}
 	}
 }
+
+func TestRenameChildProfileHTTPBodyLimitBoundary(t *testing.T) {
+	const limit = 4 * 1024 * 1024
+	env := newTestEnv(t, time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC))
+	cookie := loginAndUnlockParent(t, env.srv)
+
+	patchChild := func(rawBody string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPatch, "/api/v1/parent/children/child_primary", strings.NewReader(rawBody))
+		req.AddCookie(cookie)
+		rec := httptest.NewRecorder()
+		env.srv.ServeHTTP(rec, req)
+		return rec
+	}
+
+	assertPrimaryName := func(want string) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/parent/children", nil)
+		req.AddCookie(cookie)
+		rec := httptest.NewRecorder()
+		env.srv.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET parent children status = %d", rec.Code)
+		}
+		var listResp struct {
+			Children []family.ChildProfile `json:"children"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &listResp); err != nil {
+			t.Fatalf("decode children list: %v", err)
+		}
+		for _, c := range listResp.Children {
+			if c.ID == "child_primary" {
+				if c.Name != want {
+					t.Fatalf("child_primary name = %q, want %q", c.Name, want)
+				}
+				return
+			}
+		}
+		t.Fatalf("child_primary not found in %+v", listResp.Children)
+	}
+
+	exactPayload := `{"name":"みお"}`
+	exactBody := exactPayload + strings.Repeat(" ", limit-len(exactPayload))
+	if len(exactBody) != limit {
+		t.Fatalf("exactBody length = %d, want %d", len(exactBody), limit)
+	}
+	rec := patchChild(exactBody)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PATCH exact 4 MiB body = %d, want 200 (resp=%s)", rec.Code, rec.Body.String())
+	}
+	var renamed family.ChildProfile
+	if err := json.Unmarshal(rec.Body.Bytes(), &renamed); err != nil {
+		t.Fatalf("decode renamed child: %v", err)
+	}
+	if renamed.Name != "みお" {
+		t.Fatalf("renamed name = %q, want みお", renamed.Name)
+	}
+	assertPrimaryName("みお")
+
+	overPayload := `{"name":"わるい"}`
+	cases := []struct {
+		name string
+		body string
+	}{
+		{
+			name: "4MiB_padded_then_garbage",
+			body: overPayload + strings.Repeat(" ", limit-len(overPayload)) + "garbage",
+		},
+		{
+			name: "4MiB_plus_1_padded_json",
+			body: overPayload + strings.Repeat(" ", limit+1-len(overPayload)),
+		},
+		{
+			name: "4MiB_plus_1_padded_then_garbage",
+			body: overPayload + strings.Repeat(" ", limit+1-len(overPayload)) + "garbage",
+		},
+		{
+			name: "4MiB_plus_1_whitespace_only",
+			body: strings.Repeat(" ", limit+1),
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := patchChild(tc.body)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("PATCH %s (len=%d) = %d, want 400 (resp=%s)", tc.name, len(tc.body), rec.Code, rec.Body.String())
+			}
+			var errResp struct {
+				Error string `json:"error"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &errResp); err != nil {
+				t.Fatalf("decode error response: %v", err)
+			}
+			if errResp.Error != "invalid request body" {
+				t.Fatalf("error message = %q, want %q", errResp.Error, "invalid request body")
+			}
+			assertPrimaryName("みお")
+		})
+	}
+}

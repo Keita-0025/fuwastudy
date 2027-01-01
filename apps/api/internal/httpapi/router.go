@@ -683,13 +683,25 @@ func accountFromCtx(ctx context.Context) family.Account {
 	return acc
 }
 
+const maxJSONBodyBytes = 4 * 1024 * 1024
+
+func checkBodyLimit(limited *io.LimitedReader) error {
+	if _, err := io.Copy(io.Discard, limited); err != nil {
+		return err
+	}
+	if limited.N == 0 {
+		return errors.New("request body exceeds 4 MiB limit")
+	}
+	return nil
+}
+
 func decodeJSON(r *http.Request, dst any) error {
 	defer func() { _ = r.Body.Close() }()
-	limited := io.LimitReader(r.Body, 4*1024*1024)
+	limited := &io.LimitedReader{R: r.Body, N: maxJSONBodyBytes + 1}
 	dec := json.NewDecoder(limited)
 	if err := dec.Decode(dst); err != nil {
 		if errors.Is(err, io.EOF) {
-			return nil
+			return checkBodyLimit(limited)
 		}
 		return err
 	}
@@ -697,7 +709,7 @@ func decodeJSON(r *http.Request, dst any) error {
 	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
 		return errors.New("unexpected trailing JSON data")
 	}
-	return nil
+	return checkBodyLimit(limited)
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
